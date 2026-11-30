@@ -7,6 +7,7 @@
 #' log fraction (mc_fp) above this this value
 #' @param use_abs take top k that are both enriched and anti-enriched
 #'
+#' @useDynLib MCView, .registration = TRUE
 #' @noRd
 calc_marker_genes <- function(mc_egc,
                               genes_per_metacell = 2,
@@ -16,6 +17,28 @@ calc_marker_genes <- function(mc_egc,
                               use_abs = TRUE) {
     if (nrow(mc_egc) == 0) {
         cli_abort("No genes with at least one value above the {.field minimal_max_log_fraction} threshold ({.val {.value minimal_max_log_fraction}})")
+    }
+
+    # The same values in one compiled pass over the genes (in parallel with OpenMP), with the same skip of the genes
+    # far below minimal_max_log_fraction as below. NULL when the egc has a missing, infinite or negative value.
+    if (is.matrix(mc_egc) && is.double(mc_egc) && ncol(mc_egc) > 0 && isTRUE(genes_per_metacell >= 1)) {
+        top <- .Call(
+            top_marker_folds, mc_egc, genes_per_metacell, 1e-5, 2^(minimal_max_log_fraction - 1e-3),
+            minimal_max_log_fraction, minimal_relative_log_fraction, fold_change_reg, use_abs
+        )
+        if (!is.null(top)) {
+            return(top_folds_tibble(
+                top,
+                head_rows = list(top$head),
+                n_rows = length(top$rows),
+                gene_names = rownames(mc_egc)[top$rows],
+                n_cols = ncol(mc_egc),
+                metacells = colnames(mc_egc),
+                has_gene_names = !is.null(rownames(mc_egc)),
+                genes_per_metacell = genes_per_metacell,
+                minimal_relative_log_fraction = minimal_relative_log_fraction
+            ))
+        }
     }
 
     # A gene is used when its largest log2(egc + 1e-5) is at least minimal_max_log_fraction. Skip the genes far
@@ -125,6 +148,14 @@ select_top_folds_by_blocks <- function(n_blocks, get_block, n_cols, metacells, h
         rm(block)
     }
 
+    top_folds_tibble(top, head_rows, n_rows, gene_names, n_cols, metacells, has_gene_names, genes_per_metacell, minimal_relative_log_fraction)
+}
+
+# The tibble of select_top_folds_by_blocks from the top folds of each metacell (top: row, col and fp, ordered by
+# column and rank), the first genes_per_metacell rows of the fold matrix (head_rows: a list of matrices to rbind), its
+# number of rows and its gene names (gene_names: a list of vectors to concatenate)
+top_folds_tibble <- function(top, head_rows, n_rows, gene_names, n_cols, metacells, has_gene_names, genes_per_metacell, minimal_relative_log_fraction) {
+    k <- genes_per_metacell
     if (n_rows == 0) {
         cli_abort("No genes with at least one value above the {.field minimal_relative_log_fraction} threshold ({.val {.value minimal_relative_log_fraction}})")
     }
