@@ -76,10 +76,29 @@ get_marker_candidates_egc <- function(dataset, metacells, minimal_max_log_fracti
     if (length(cols) == 0 || is.null(rownames(mc_mat)) || anyDuplicated(rownames(mc_mat)) > 0) {
         return(get_mc_egc(dataset, metacells = metacells))
     }
-    max_count <- matrixStats::rowMaxs(mc_mat, cols = cols)
-    min_sum <- min(get_mc_sum(dataset)[cols])
-    genes <- rownames(mc_mat)[is.na(max_count) | is.na(min_sum) | max_count / min_sum + 1e-5 >= 2^(minimal_max_log_fraction - 1e-3)]
-    get_mc_egc(dataset, genes = genes, metacells = metacells)
+    # a matrix of doubles takes two compiled passes over the counts (in parallel with OpenMP), without get_mc_egc's
+    # copies of the counts
+    compiled <- is.matrix(mc_mat) && is.double(mc_mat)
+    max_count <- if (compiled) .Call(row_maxs_at, mc_mat, cols) else matrixStats::rowMaxs(mc_mat, cols = cols)
+    mc_sum <- get_mc_sum(dataset)
+    min_sum <- min(mc_sum[cols])
+    rows <- which(is.na(max_count) | is.na(min_sum) | max_count / min_sum + 1e-5 >= 2^(minimal_max_log_fraction - 1e-3))
+    genes <- rownames(mc_mat)[rows]
+
+    # get_mc_egc's metacells and sums; names it can't subset by, or sums that don't match the metacells, take get_mc_egc
+    egc_metacells <- intersect(metacells, colnames(mc_mat))
+    sums <- as.double(unname(mc_sum[intersect(metacells, names(mc_sum))]))
+    names_ok <- !anyNA(c(genes, egc_metacells)) && all(nzchar(c(genes, egc_metacells)))
+    if (!compiled || !names_ok || length(sums) != length(egc_metacells)) {
+        return(get_mc_egc(dataset, genes = genes, metacells = metacells))
+    }
+    egc_cols <- match(egc_metacells, colnames(mc_mat))
+    egc <- .Call(egc_at, mc_mat, rows, egc_cols, sums)
+    dn <- dimnames(mc_mat)
+    dn[[1]] <- dn[[1]][rows]
+    dn[[2]] <- dn[[2]][egc_cols]
+    dimnames(egc) <- dn
+    egc
 }
 
 # The top genes_per_metacell genes of each metacell by fold (by absolute fold when use_abs) among the folds of at

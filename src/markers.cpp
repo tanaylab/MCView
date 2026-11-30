@@ -2,6 +2,8 @@
 // in one pass over the egc by blocks of genes, the blocks in parallel when OpenMP is available. Each value goes
 // through the same operations as in R, in the same order: log2(egc + eps), the largest log of the gene against
 // minimal_max_log_fraction, the median of the logs of the gene, and (log - median) + fold_change_reg.
+// Also the two passes over the counts of get_marker_candidates_egc: the largest count of each gene, and the egc of
+// the genes it keeps.
 #define R_NO_REMAP
 #include <R.h>
 #include <Rinternals.h>
@@ -241,9 +243,79 @@ extern "C" SEXP top_marker_folds(SEXP egc_, SEXP k_, SEXP eps_, SEXP prefilter_,
     return res;
 }
 
+// x: a matrix of doubles; cols: 1-based column indices. The largest value of each row of x among the columns cols, or
+// NA when the row has a missing value there: matrixStats::rowMaxs(x, cols = cols), the rows by blocks in parallel when
+// OpenMP is available.
+extern "C" SEXP row_maxs_at(SEXP x_, SEXP cols_) {
+    const std::size_t nrow = Rf_nrows(x_);
+    const double* const x = REAL(x_);
+    const int* const cols = INTEGER(cols_);
+    const R_xlen_t n = XLENGTH(cols_);
+    SEXP res = PROTECT(Rf_allocVector(REALSXP, nrow));
+    double* const m = REAL(res);
+
+    // blocks of 512 rows: each column is read 4 KB at a time
+    const std::size_t block = 512;
+    const long n_blocks = (nrow + block - 1) / block;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(dynamic, 1)
+#endif
+    for (long b = 0; b < n_blocks; b++) {
+        const std::size_t r0 = b * block, nb = std::min(block, nrow - r0);
+        double* const mb = m + r0;
+        std::fill(mb, mb + nb, -INFINITY);
+        for (R_xlen_t c = 0; c < n; c++) {
+            const double* const v = x + (std::size_t)(cols[c] - 1) * nrow + r0;
+            for (std::size_t r = 0; r < nb; r++) {
+                // a missing value stays the row's value
+                mb[r] = (v[r] > mb[r] || std::isnan(v[r])) ? v[r] : mb[r];
+            }
+        }
+        for (std::size_t r = 0; r < nb; r++) {
+            if (std::isnan(mb[r])) {
+                mb[r] = NA_REAL;
+            }
+        }
+    }
+
+    UNPROTECT(1);
+    return res;
+}
+
+// x: a matrix of doubles; rows, cols: 1-based row and column indices; sums: a double per column. x[rows, cols] with
+// each column divided by its sum, without dimnames: the same divisions as R's x[rows, cols] / rep(sums, each =
+// length(rows)), the columns in parallel when OpenMP is available.
+extern "C" SEXP egc_at(SEXP x_, SEXP rows_, SEXP cols_, SEXP sums_) {
+    const std::size_t nrow = Rf_nrows(x_);
+    const double* const x = REAL(x_);
+    const int* const rows = INTEGER(rows_);
+    const int* const cols = INTEGER(cols_);
+    const double* const sums = REAL(sums_);
+    const int nr = Rf_length(rows_), nc = Rf_length(cols_);
+    SEXP res = PROTECT(Rf_allocMatrix(REALSXP, nr, nc));
+    double* const out = REAL(res);
+
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static)
+#endif
+    for (int j = 0; j < nc; j++) {
+        const double* const src = x + (std::size_t)(cols[j] - 1) * nrow;
+        double* const dst = out + (std::size_t)j * nr;
+        const double s = sums[j];
+        for (int i = 0; i < nr; i++) {
+            dst[i] = src[rows[i] - 1] / s;
+        }
+    }
+
+    UNPROTECT(1);
+    return res;
+}
+
 extern "C" {
 static const R_CallMethodDef call_methods[] = {
     {"top_marker_folds", (DL_FUNC)&top_marker_folds, 8},
+    {"row_maxs_at", (DL_FUNC)&row_maxs_at, 2},
+    {"egc_at", (DL_FUNC)&egc_at, 4},
     {NULL, NULL, 0}};
 
 void R_init_MCView(DllInfo* dll) {
