@@ -1,3 +1,7 @@
+# MCView (development version)
+
+* Heatmaps: "Update genes" with Local values is several times faster on large datasets.
+
 # MCView 0.2.65
 
 Fixes:
