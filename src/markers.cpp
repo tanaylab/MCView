@@ -311,11 +311,14 @@ extern "C" SEXP egc_at(SEXP x_, SEXP rows_, SEXP cols_, SEXP sums_) {
     return res;
 }
 
+extern "C" SEXP reorder_uwmean(SEXP merge_, SEXP wts_, SEXP max_depth_, SEXP long_double_);  // reorder.cpp
+
 extern "C" {
 static const R_CallMethodDef call_methods[] = {
     {"top_marker_folds", (DL_FUNC)&top_marker_folds, 8},
     {"row_maxs_at", (DL_FUNC)&row_maxs_at, 2},
     {"egc_at", (DL_FUNC)&egc_at, 4},
+    {"reorder_uwmean", (DL_FUNC)&reorder_uwmean, 4},
     {NULL, NULL, 0}};
 
 void R_init_MCView(DllInfo* dll) {

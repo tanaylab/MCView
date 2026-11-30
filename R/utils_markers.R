@@ -491,13 +491,21 @@ reorder_clustering <- function(hc, feat, main_mark, second_mark, key) {
         }
     }
 
-    reorder.hclust <- utils::getFromNamespace("reorder.hclust", "vegan")
-    # reorder.hclust recurses along the tree, so a very deep tree (e.g. from many exactly tied distances) can
-    # overflow the stack: keep the clustering's own order then
-    ord <- tryCatch(
-        reorder.hclust(hc, as.numeric(feat[main_mark, ] - feat[second_mark, ]), agglo.FUN = "uwmean")$order,
-        error = function(e) hc$order
-    )
+    wts <- as.numeric(feat[main_mark, ] - feat[second_mark, ])
+    # reorder_uwmean (src/reorder.cpp) computes reorder.hclust's order in one pass, without its recursion along the
+    # tree. It returns NULL for trees deeper than 128 (a Ward clustering of 25K metacells is about 25 deep), far below
+    # the depth at which reorder.hclust's recursion fails (about 4600 with R 4.4.1's defaults, never more than
+    # options("expressions")), and for weights it does not take: reorder.hclust orders those as before.
+    ord <- .Call(reorder_uwmean, hc$merge, wts, 128L, capabilities("long.double"))
+    if (is.null(ord)) {
+        reorder.hclust <- utils::getFromNamespace("reorder.hclust", "vegan")
+        # reorder.hclust recurses along the tree, so a very deep tree (e.g. from many exactly tied distances) can
+        # overflow the stack: keep the clustering's own order then
+        ord <- tryCatch(
+            reorder.hclust(hc, wts, agglo.FUN = "uwmean")$order,
+            error = function(e) hc$order
+        )
+    }
 
     if (!is.null(cache)) {
         cache$set(order_key, ord)
