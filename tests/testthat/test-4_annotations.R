@@ -18,7 +18,8 @@ test_that("update_metacell_types works with missing cell types", {
     load_all_data(cache_dir = project_cache_dir(project_dir))
     orig_mc_types <- get_metacell_types_data("PBMC163k")
     metacell_types <- fread(fs::path(raw_dir, "metacell-types.csv"))
-    metacell_types <- metacell_types %>% filter(!(metacell %in% 1:50))
+    missing_mcs <- head(metacell_types$metacell, 50)
+    metacell_types <- metacell_types %>% filter(!(metacell %in% missing_mcs))
     test_file <- fs::path(raw_dir, "metacell-types-test.csv")
     tgutil::fwrite(metacell_types, test_file)
     withr::defer(unlink(test_file))
@@ -27,7 +28,7 @@ test_that("update_metacell_types works with missing cell types", {
     init_config(project = project_dir)
     load_all_data(cache_dir = project_cache_dir(project_dir))
     metacell_types <- get_metacell_types_data("PBMC163k")
-    f <- metacell_types$metacell %in% 1:50
+    f <- metacell_types$metacell %in% missing_mcs
     expect_equal(sum(f), 50)
     expect_true(all(metacell_types$cell_type[f] == "(Missing)"))
     expect_true(all(!is.na(metacell_types$cell_type[!f])))

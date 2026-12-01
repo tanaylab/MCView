@@ -84,61 +84,33 @@ test_that("cell_metadata_to_metacell works with categorical variable", {
 })
 
 test_that("cell_metadata_to_metacell_from_h5ad works", {
-    # Skip on ci
-    h5ad_file <- "/home/aviezerl/src/MCView_data/cells.h5ad"
-    skip_if(!fs::file_exists(h5ad_file))
+    h5ad_file <- write_test_cells_h5ad(fs::path(test_dir, "cells.h5ad"))
 
     metadata <- cell_metadata_to_metacell_from_h5ad(h5ad_file, c("pile", "properly_sampled_cell"))
-    expect_true(all(metadata$properly_sampled_cell == 1))
-    expect_equal(metadata$pile[1:5], c(0, 0, 1, 1, 1))
-    expect_equal(metadata$metacell, 0:1555)
+    expect_equal(as.character(metadata$metacell), c("M1", "M2"))
     expect_equal(colnames(metadata), c("metacell", "pile", "properly_sampled_cell"))
+    expect_equal(metadata$pile, c(0, 5 / 3)) # without the outlier
+    expect_true(all(metadata$properly_sampled_cell == 1))
 })
 
 test_that("cell_metadata_to_metacell_from_h5ad works with categorical=TRUE", {
-    # Skip on ci
-    h5ad_file <- "/home/aviezerl/src/MCView_data/cells.h5ad"
-    skip_if(!fs::file_exists(h5ad_file))
+    h5ad_file <- write_test_cells_h5ad(fs::path(test_dir, "cells.h5ad"))
 
     metadata <- cell_metadata_to_metacell_from_h5ad(h5ad_file, c("batch"), categorical = "batch")
-
-    expect_setequal(
-        colnames(metadata),
-        c(
-            "metacell",
-            paste0(
-                "batch: ",
-                c(
-                    "8batchall", "b_cells", "cd14", "cd34",
-                    "cd4_t_helper", "cd56_nk", "cyto_t", "memory_t", "naive_cyto",
-                    "naive_t", "reg_t"
-                )
-            )
-        )
-    )
-
-    sums <- metadata %>%
-        column_to_rownames("metacell") %>%
-        as.matrix() %>%
-        rowSums()
-    expect_equivalent(sums, rep(1, length(sums)))
-    expect_equal(metadata$metacell, 0:1555)
-    expect_equal(metadata[["batch: cd34"]][1:4], c(1, 1, 0, 1))
+    expect_equal(as.character(metadata$metacell), c("M1", "M2"))
+    expect_setequal(colnames(metadata), c("metacell", "batch: a", "batch: b"))
+    expect_equal(metadata[["batch: a"]], c(1 / 2, 2 / 3))
+    expect_equal(metadata[["batch: b"]], c(1 / 2, 1 / 3))
 })
-
 
 test_that("cell_metadata_to_metacell_from_h5ad works with custom function", {
-    # Skip on ci
-    h5ad_file <- "/home/aviezerl/src/MCView_data/cells.h5ad"
-    skip_if(!fs::file_exists(h5ad_file))
+    h5ad_file <- write_test_cells_h5ad(fs::path(test_dir, "cells.h5ad"))
 
     metadata <- cell_metadata_to_metacell_from_h5ad(h5ad_file, c("pile", "properly_sampled_cell"), func = function(x) median(x) * 2)
+    expect_equal(metadata$pile, c(0, 2))
     expect_true(all(metadata$properly_sampled_cell == 2))
-    expect_equal(metadata$pile[1:5], c(0, 0, 2, 2, 2))
-    expect_equal(metadata$metacell, 0:1555)
     expect_equal(colnames(metadata), c("metacell", "pile", "properly_sampled_cell"))
 })
-
 
 test_that("import_dataset works with metadata fields", {
     set.seed(60427)
@@ -149,7 +121,7 @@ test_that("import_dataset works with metadata fields", {
         dataset = dataset,
         anndata_file = fs::path(raw_dir, "metacells.h5ad"),
         cell_type_colors_file = fs::path(raw_dir, "cell-type-colors.csv"),
-        metadata_fields = c("grouped", "pile", "candidate"),
+        metadata_fields = c("grouped", "total_umis", "compatible_size"),
         calc_gg_cor = FALSE
     )
     test_dataset(project_dir, dataset)
@@ -165,7 +137,8 @@ test_that("import_dataset works with metadata fields", {
     expect_equivalent(
         adata$obs %>%
             rownames_to_column("metacell") %>%
-            select(metacell, grouped, pile, candidate),
+            filter(!hidden) %>% # the import leaves out the hidden metacells
+            select(metacell, grouped, total_umis, compatible_size),
         saved_md
     )
 

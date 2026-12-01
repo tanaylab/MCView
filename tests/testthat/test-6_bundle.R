@@ -1,18 +1,17 @@
 test_bundle <- function(project_bundle) {
     expect_true(fs::dir_exists(project_bundle))
-    expect_true(fs::dir_exists(fs::path(project_bundle, "project")))
-    expect_true(fs::dir_exists(fs::path(project_bundle, "project", "cache")))
-    expect_true(fs::dir_exists(fs::path(project_bundle, "project", "cache", "PBMC163k")))
-    expect_true(fs::dir_exists(fs::path(project_bundle, "project", "config")))
+    expect_true(fs::dir_exists(fs::path(project_bundle, "cache")))
+    expect_true(fs::dir_exists(fs::path(project_bundle, "cache", "PBMC163k")))
+    expect_true(fs::dir_exists(fs::path(project_bundle, "config")))
     expect_true(fs::file_exists(fs::path(project_bundle, "app.R")))
-    expect_true(fs::file_exists(fs::path(project_bundle, "project", "config", "config.yaml")))
-    expect_true(fs::file_exists(fs::path(project_bundle, "project", "config", "about.Rmd")))
+    expect_true(fs::file_exists(fs::path(project_bundle, "config", "config.yaml")))
+    expect_true(fs::file_exists(fs::path(project_bundle, "config", "about.Rmd")))
 
-    test_dataset(fs::path(project_bundle, "project"), "PBMC163k")
+    test_dataset(project_bundle, "PBMC163k")
 
     config_file <- project_config_file(project_dir)
     config <- yaml::read_yaml(config_file)
-    config_bundle <- yaml::read_yaml(fs::path(project_bundle, "project", "config", "config.yaml"))
+    config_bundle <- yaml::read_yaml(fs::path(project_bundle, "config", "config.yaml"))
 
     expect_equal(config, config_bundle)
 }

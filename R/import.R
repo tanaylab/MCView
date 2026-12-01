@@ -132,7 +132,8 @@ import_dataset <- function(project,
     }
 
     verbose <- !is.null(getOption("MCView.verbose")) && getOption("MCView.verbose")
-    project <- init_project_dir(project, create = TRUE, overwrite = overwrite, atlas = !is.null(atlas_project), ...)
+    # overwrite is about the dataset: an existing project is not recreated, which would delete its other datasets
+    project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
 
     if (missing(dataset)) {
         dataset <- basename(project)
@@ -157,6 +158,11 @@ import_dataset <- function(project,
     }
 
     cache_dir <- project_cache_dir(project)
+
+    # a failed import leaves no partial dataset, which would stop the app from loading the project
+    dataset_dir <- fs::path(cache_dir, dataset)
+    imported <- FALSE
+    on.exit(if (!imported && fs::dir_exists(dataset_dir)) fs::dir_delete(dataset_dir), add = TRUE)
 
     # if anndata is an anndata object - just use it
     if (inherits(anndata_file, "AnnDataR6")) {
@@ -642,6 +648,8 @@ import_dataset <- function(project,
     if (length(default_clusterings) > 0) {
         serialize_shiny_data(default_clusterings, "default_clusterings", dataset = dataset, cache_dir = cache_dir)
     }
+
+    imported <- TRUE
 
     # write the version of the package
     writeLines(
