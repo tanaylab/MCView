@@ -382,14 +382,16 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
             if (nrow(x) == 1) {
                 ct_ord <- 1
             } else {
-                ct_ord <- suppressWarnings(order_mc_by_most_var_genes(gene_folds[, x$metacell], notify_var_genes = FALSE))
+                ct_ord <- suppressWarnings(order_mc_by_most_var_genes(gene_folds[, x$metacell, drop = FALSE], epsilon = epsilon, log_transform = log_transform, notify_var_genes = FALSE))
+                ct_ord <- order(ct_ord) # the position of each metacell, not the metacell at each position
             }
 
             tibble(
                 metacell = x$metacell,
                 orig_ord = x$orig_ord,
                 glob_ord = x$glob_ord,
-                ct_ord = ct_ord
+                ct_ord = ct_ord,
+                rand = x$rand
             )
         }
 

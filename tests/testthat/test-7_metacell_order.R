@@ -132,6 +132,24 @@ test_that("order_mc_by_most_var_genes keeps each cell type together, at the mean
     )
 })
 
+test_that("order_mc_by_most_var_genes can order the metacells of each cell type by their own clustering", {
+    x <- grouped_folds(29, group_sizes = c(7, 6, 8))
+    n <- ncol(x$folds)
+    set.seed(2)
+    metacell_types <- tibble(metacell = colnames(x$folds), cell_type = sample(c("T1", "T2", "T3", "T4"), n, replace = TRUE))
+    glob <- order_mc_by_most_var_genes(x$folds, marks = c("g4", "g9"))
+    ct_mean <- tapply(match(seq_len(n), glob), metacell_types$cell_type, mean)
+    ord <- order_mc_by_most_var_genes(x$folds, marks = c("g4", "g9"), force_cell_type = TRUE, metacell_types = metacell_types, order_each_cell_type = TRUE)
+    expect_identical(sort(as.integer(ord)), seq_len(n))
+    # the cell types at the mean position of their metacells
+    expect_identical(unique(metacell_types$cell_type[ord]), names(sort(ct_mean)))
+    # inside each, the order of the clustering of its metacells alone
+    for (ct in names(ct_mean)) {
+        mcs <- which(metacell_types$cell_type == ct)
+        expect_identical(as.integer(ord[metacell_types$cell_type[ord] == ct]), mcs[order_mc_by_most_var_genes(x$folds[, mcs])], label = ct)
+    }
+})
+
 test_that("order_mc_by_most_var_genes can drop the genes without high folds first", {
     x <- grouped_folds(37)
     # genes below 0.5 in every metacell: dropped by filter_markers_mat
