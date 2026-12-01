@@ -13,3 +13,18 @@ get_test_metadata <- function(raw_dir) {
 
     return(metadata)
 }
+
+# A cells h5ad as the metacells python package writes it: 5 cells in metacells M1 and M2, and an outlier
+write_test_cells_h5ad <- function(file) {
+    obs <- data.frame(
+        metacell_name = c("M1", "M1", "M2", "M2", "M2", "M1"),
+        pile = c(0, 0, 1, 1, 3, 9),
+        properly_sampled_cell = c(1, 1, 1, 1, 1, 0),
+        batch = c("a", "b", "a", "a", "b", "b"),
+        outlier = c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE),
+        row.names = paste0("c", 1:6)
+    )
+    adata <- anndata::AnnData(X = matrix(0, 6, 1, dimnames = list(rownames(obs), "g1")), obs = obs)
+    adata$write_h5ad(file)
+    file
+}
