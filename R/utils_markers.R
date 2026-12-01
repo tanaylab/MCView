@@ -773,7 +773,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
     } else if (mode == "Proj") {
         mc_fp <- get_mc_data(dataset, "projected_fold")
         req(mc_fp)
-        mc_fp <- as.matrix(mc_fp[intersect(markers, rownames(mc_fp)[abs(Matrix::rowSums(mc_fp)) > 0]), , drop = FALSE])
+        mc_fp <- as.matrix(mc_fp[intersect(markers, rownames(mc_fp)[Matrix::rowSums(mc_fp != 0) > 0]), , drop = FALSE]) # signed folds: any non-zero fold, not a non-zero sum
         epsilon <- 1e-5
         log_transform <- FALSE
     } else if (mode == "Markers") {

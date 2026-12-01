@@ -234,6 +234,17 @@ test_that("the Inner, Stdev, Proj and Outliers heatmaps show the stored folds of
     }
 })
 
+test_that("the Proj heatmap keeps a marker whose signed folds sum to zero", {
+    data <- heatmap_data()
+    folds <- as.matrix(data$projected_fold)
+    folds["g1", ] <- 0
+    folds["g1", 1:4] <- c(1, -1, 0.5, -0.5)
+    data$projected_fold <- Matrix::Matrix(folds, sparse = TRUE)
+    local_heatmap_dataset(data)
+    m <- get_marker_matrix("toy", toy_markers, NULL, data$metacell_types, data$cell_type_colors, force_cell_type = FALSE, mode = "Proj")
+    expect_true("g1" %in% rownames(m))
+})
+
 test_that("a heatmap of a single metacell orders only the genes", {
     data <- heatmap_data()
     local_heatmap_dataset(data)
