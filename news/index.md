@@ -1,5 +1,13 @@
 # Changelog
 
+## MCView 0.2.66
+
+- Heatmaps: “Update genes” with Local values is several times faster on
+  large datasets.
+- [`import_dataset()`](../reference/import_dataset.md) no longer deletes
+  the project’s other datasets, and a failed import no longer leaves a
+  broken dataset.
+
 ## MCView 0.2.65
 
 Fixes:
