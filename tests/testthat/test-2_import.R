@@ -66,6 +66,7 @@ test_that("import_dataset fails with non existing cell type field", {
         ),
         "savta"
     )
+    expect_false("PBMC163k_ctf1" %in% dataset_ls(project_dir)) # no partial dataset is left
     withr::defer(gc())
 })
 

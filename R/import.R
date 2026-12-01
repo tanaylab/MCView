@@ -159,6 +159,11 @@ import_dataset <- function(project,
 
     cache_dir <- project_cache_dir(project)
 
+    # a failed import leaves no partial dataset, which would stop the app from loading the project
+    dataset_dir <- fs::path(cache_dir, dataset)
+    imported <- FALSE
+    on.exit(if (!imported && fs::dir_exists(dataset_dir)) fs::dir_delete(dataset_dir), add = TRUE)
+
     # if anndata is an anndata object - just use it
     if (inherits(anndata_file, "AnnDataR6")) {
         cli_alert_info("Using the provided anndata object")
@@ -643,6 +648,8 @@ import_dataset <- function(project,
     if (length(default_clusterings) > 0) {
         serialize_shiny_data(default_clusterings, "default_clusterings", dataset = dataset, cache_dir = cache_dir)
     }
+
+    imported <- TRUE
 
     # write the version of the package
     writeLines(
