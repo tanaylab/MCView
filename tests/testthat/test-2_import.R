@@ -49,6 +49,7 @@ test_that("import_dataset works with implicit cell type field", {
         calc_gg_cor = FALSE
     )
     test_dataset(project_dir, dataset)
+    expect_true("PBMC163k" %in% dataset_ls(project_dir)) # the other datasets are kept
     withr::defer(unlink(fs::path(project_dir, "cache", dataset)))
     withr::defer(gc())
 })

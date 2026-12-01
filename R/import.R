@@ -132,7 +132,8 @@ import_dataset <- function(project,
     }
 
     verbose <- !is.null(getOption("MCView.verbose")) && getOption("MCView.verbose")
-    project <- init_project_dir(project, create = TRUE, overwrite = overwrite, atlas = !is.null(atlas_project), ...)
+    # overwrite is about the dataset: an existing project is not recreated, which would delete its other datasets
+    project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
 
     if (missing(dataset)) {
         dataset <- basename(project)
