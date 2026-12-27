@@ -44,10 +44,10 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
     })
 
     # disjoined genes
-    atlas_mat <- get_mc_data(dataset, "mc_mat", atlas = TRUE)
-    query_mat <- get_mc_data(dataset, "mc_mat")
-    disjoined_genes_no_atlas <- setdiff(rownames(query_mat), rownames(atlas_mat))
-    disjoined_genes_no_query <- setdiff(rownames(atlas_mat), rownames(query_mat))
+    atlas_genes <- get_mc_dimnames(dataset, atlas = TRUE)$genes
+    query_genes <- get_mc_dimnames(dataset)$genes
+    disjoined_genes_no_atlas <- setdiff(query_genes, atlas_genes)
+    disjoined_genes_no_query <- setdiff(atlas_genes, query_genes)
 
     serialize_shiny_data(disjoined_genes_no_atlas, "disjoined_genes_no_atlas", dataset = dataset, cache_dir = cache_dir)
     serialize_shiny_data(disjoined_genes_no_query, "disjoined_genes_no_query", dataset = dataset, cache_dir = cache_dir)
@@ -66,6 +66,7 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
         mc_mat_corrected <- as.matrix(mc_mat_corrected)
     }
     serialize_shiny_data(mc_mat_corrected, "mc_mat_corrected", dataset = dataset, cache_dir = cache_dir)
+    rm(mc_mat_corrected)
 
     proj_weights <- fread_ids(projection_weights_file, id_columns = c("query", "atlas"))
     if (!all(rlang::has_name(proj_weights, c("query", "atlas", "weight")))) {
@@ -75,7 +76,7 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
 
     proj_types <- unique(query_md$projected_type)
     atlas_metacell_types <- get_mc_data(dataset, "metacell_types", atlas = TRUE)
-    validate_proj_weights(proj_weights, colnames(query_mat), atlas_metacell_types$metacell)
+    validate_proj_weights(proj_weights, dataset_metacell_names(dataset), atlas_metacell_types$metacell)
 
     query_atlas_cell_type_fracs <- proj_weights %>%
         left_join(
@@ -128,8 +129,8 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
     projected_mat_sum <- query$obs$total_atlas_umis
     serialize_shiny_data(projected_mat_sum, "projected_mat_sum", dataset = dataset, cache_dir = cache_dir)
     projected_mat <- t(query$layers[["projected_fraction"]] * projected_mat_sum)
-    rownames(projected_mat) <- colnames(query$X)
-    colnames(projected_mat) <- rownames(query$X)
+    rownames(projected_mat) <- query$var_names
+    colnames(projected_mat) <- query$obs_names
     if (!is.null(gene_names)) {
         rownames(projected_mat) <- modify_gene_names(rownames(projected_mat), gene_names)
     }
@@ -137,14 +138,15 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
     # projected_fraction is usually ~90% non-zero
     projected_mat <- densify_if_mostly_nonzero(projected_mat)
     serialize_shiny_data(projected_mat, "projected_mat", dataset = dataset, cache_dir = cache_dir)
+    rm(projected_mat)
 
     if (is.null(query$layers[["projected_fold"]])) {
         cli_abort("Query h5ad is missing the '{.file projected_fold}' layer")
     }
 
     projected_fold <- t(query$layers[["projected_fold"]])
-    rownames(projected_fold) <- colnames(query$X)
-    colnames(projected_fold) <- rownames(query$X)
+    rownames(projected_fold) <- query$var_names
+    colnames(projected_fold) <- query$obs_names
     if (!is.null(gene_names)) {
         rownames(projected_fold) <- modify_gene_names(rownames(projected_fold), gene_names)
     }

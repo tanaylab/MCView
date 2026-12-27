@@ -316,9 +316,10 @@ import_dataset <- function(project,
     default_markers_dist <- cor_dist(mc_fp_markers)
     serialize_shiny_data(default_markers_dist, "default_markers_dist", dataset = dataset, cache_dir = cache_dir)
     serialize_shiny_data(default_markers, "default_markers", dataset = dataset, cache_dir = cache_dir)
+    rm(m_norm, mc_fp_markers, default_markers_dist)
 
     # serialize the inner fold matrix (if exists)
-    if (!is.null(adata$layers[["inner_fold"]])) {
+    if ("inner_fold" %in% names(adata$layers)) {
         cli_alert_info("Processing inner-folds matrix")
         inner_fold_mat <- t(adata$layers[["inner_fold"]])
         rownames(inner_fold_mat) <- rownames(mc_mat)
@@ -337,7 +338,7 @@ import_dataset <- function(project,
         add_tab("Inner-fold", project)
     }
 
-    if (!is.null(adata$layers[["inner_stdev_log"]])) {
+    if ("inner_stdev_log" %in% names(adata$layers)) {
         cli_alert_info("Processing inner-stdev matrix")
         inner_stdev_mat <- t(adata$layers[["inner_stdev_log"]])
         rownames(inner_stdev_mat) <- rownames(mc_mat)
@@ -475,13 +476,14 @@ import_dataset <- function(project,
     }
     serialize_shiny_data(gene_modules, "gene_modules", dataset = dataset, cache_dir = cache_dir, flat = TRUE)
 
-    if (!is.null(adata$varp$var_similarity)) {
-        if (!methods::is(adata$varp$var_similarity, "sparseMatrix")) {
+    var_similarity <- adata$varp$var_similarity
+    if (!is.null(var_similarity)) {
+        if (!methods::is(var_similarity, "sparseMatrix")) {
             cli_abort("{.field var_similarity} matrix is not a sparse matrix. This probably means that you are running an old version of the {.field metacells} python moudle. Please update the module, rerun {.field compute_for_mcview} and try again.")
         }
         cli_alert_info("Loading previously calculated 30 correlated and anti-correlated genes for each gene")
 
-        gg_mc_top_cor <- Matrix::summary(adata$varp$var_similarity) %>%
+        gg_mc_top_cor <- Matrix::summary(var_similarity) %>%
             rlang::set_names(c("gene1", "gene2", "cor")) %>%
             mutate(
                 gene1 = adata$var_names[gene1],
@@ -542,7 +544,7 @@ import_dataset <- function(project,
         rownames_to_column("metacell") %>%
         select(metacell, umis = total_umis, cells = grouped)
 
-    if (!is.null(adata$layers[["inner_fold"]])) {
+    if ("inner_fold" %in% names(adata$layers)) {
         max_inner_fold <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes), , drop = FALSE]) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold")
         max_inner_fold_no_lateral <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes) & !(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE]) %>%
@@ -552,14 +554,16 @@ import_dataset <- function(project,
             left_join(max_inner_fold_no_lateral, by = "metacell")
     }
 
-    if (!is.null(adata$layers[["inner_stdev_log"]])) {
+    if ("inner_stdev_log" %in% names(adata$layers)) {
         max_inner_stdev_log <- col_maxs(inner_stdev_mat) %>%
             tibble::enframe(name = "metacell", value = "max_inner_stdev_log")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_stdev_log, by = "metacell")
     }
 
-    if (!is.null(adata$layers[["zeros"]]) && has_name(adata$obs, "__zeros_downsample_umis")) {
+    inner_fold_mat <- inner_stdev_mat <- NULL # not needed any more
+
+    if ("zeros" %in% names(adata$layers) && has_name(adata$obs, "__zeros_downsample_umis")) {
         zero_folds <- calc_zero_folds(adata$layers[["zeros"]], adata$X, adata$obs$`__zeros_downsample_umis`, adata$obs$grouped, genes = which(!noisy))
         gene_avgs <- log2(mean_egc + 1e-5)
 
