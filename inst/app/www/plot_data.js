@@ -38,3 +38,20 @@
         if (adapter && adapter.binding && !adapter.binding.mcviewDecompress) wrap(adapter.binding);
     });
 })();
+
+// What plotly sends to the server when the user points at a plot or selects points in it.
+$(document).on("shiny:inputchanged", function(e) {
+    // plotly clears its hover input whenever the pointer leaves a point. MCView doesn't use that input
+    // (see sanitize_plotly_download() in R/utils_plotly.R), and shiny goes over all the outputs for each message.
+    if (e.name.startsWith("plotly_hover-")) {
+        e.preventDefault();
+    }
+    // A selection has the coordinates and hover values of every point (2 MB for 15K metacells). Send only the
+    // ids, the first value of customdata, in the format plotly_event_ids() in R/utils_plotly_observers.R reads.
+    if (e.name.startsWith("plotly_selected-") && typeof e.value === "string") {
+        var ids = JSON.parse(e.value)
+            .map(function(point) { return [].concat(point.customdata)[0]; })
+            .filter(function(id) { return id !== undefined && id !== null; });
+        if (ids.length > 0) e.value = JSON.stringify({customdata: ids});
+    }
+});
