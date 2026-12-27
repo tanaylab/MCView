@@ -44,6 +44,7 @@
         var adapter = $(el).data("shiny-output-binding");
         if (!adapter || !adapter.binding || !el.mcviewValue) return;
         try {
+            if (window.mcviewRestoreZoom) window.mcviewRestoreZoom(el);
             // as when shiny sends the value: draws the plot and registers its events
             adapter.binding.renderValue(el, el.mcviewValue);
         } catch (err) {

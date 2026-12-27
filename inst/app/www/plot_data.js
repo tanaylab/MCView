@@ -14,12 +14,28 @@
         return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
     }
 
+    // Browsers without WebGL (e.g. Firefox on a computer without graphics drivers) showed only a message instead of
+    // the plots that use it: draw them as SVG, which is slower but the same.
+    var webgl = null;
+
+    function withoutWebGL(x) {
+        if (!x || !(x.data || []).some(function(trace) { return trace.type === "scattergl"; })) return;
+        if (webgl === null) webgl = !!document.createElement("canvas").getContext("webgl");
+        if (webgl) return;
+        x.data.forEach(function(trace) {
+            if (trace.type === "scattergl") trace.type = "scatter";
+        });
+    }
+
     function wrap(binding) {
         var renderValue = binding.renderValue;
         binding.mcviewDecompress = true;
         binding.renderValue = function(el, data) {
             el.mcviewLast = data;
-            if (!data || !data.gzip) return renderValue.call(this, el, data);
+            if (!data || !data.gzip) {
+                withoutWebGL(data && data.x);
+                return renderValue.call(this, el, data);
+            }
             // (shiny waits for the promise before it handles the next message)
             return decompress(data.gzip).then(function(value) {
                 // in place, so that drawing the same value again (webgl_contexts.js) doesn't decompress it
@@ -31,6 +47,7 @@
                 if (window.mcviewKeepZoom && data.x) window.mcviewKeepZoom(el, data.x);
                 if (window.mcviewSetLegend && data.x) window.mcviewSetLegend(el, data.x);
                 if (window.mcviewSetMinHeight && data.x) window.mcviewSetMinHeight(el, data.x);
+                withoutWebGL(data.x);
                 return renderValue.call(binding, el, data);
             });
         };

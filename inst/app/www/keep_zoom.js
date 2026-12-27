@@ -19,7 +19,7 @@
         el.mcviewZoom = {
             key: x.zoomKey,
             layout: layout,
-            sent: { dragmode: layout.dragmode }
+            sent: { dragmode: layout.dragmode, xaxis: sentRange(layout.xaxis), yaxis: sentRange(layout.yaxis) }
         };
         if (!last || !x.zoomKey || last.key !== x.zoomKey) {
             el.mcviewRanges = {};
@@ -31,9 +31,34 @@
         if (last.layout.dragmode !== last.sent.dragmode && layout.dragmode === last.sent.dragmode) {
             update.dragmode = last.layout.dragmode;
         }
-        if (Object.keys(update).length === 0) return;
+        relayoutWhenDrawn(el, layout, update);
+    };
 
-        // after the plot was drawn, so that "Reset axes" still shows all of it
+    // The same value is drawn again (webgl_contexts.js): from the ranges that were sent, then zoomed as the user did.
+    // Drawing it from the user's ranges made them those that "Reset axes" returns to.
+    window.mcviewRestoreZoom = function(el) {
+        var last = el.mcviewZoom;
+        if (!last) return;
+        ["xaxis", "yaxis"].forEach(function(name) {
+            var axis = last.layout[name], sent = last.sent[name];
+            if (!axis || !sent) return;
+            delete axis.range;
+            delete axis.autorange;
+            Object.assign(axis, sentRange(sent));
+        });
+        relayoutWhenDrawn(el, last.layout, ranges(el));
+    };
+
+    function sentRange(axis) {
+        var sent = {};
+        if (axis && axis.range) sent.range = axis.range.slice();
+        if (axis && axis.autorange !== undefined) sent.autorange = axis.autorange;
+        return sent;
+    }
+
+    // after the plot was drawn, so that "Reset axes" still shows all of it
+    function relayoutWhenDrawn(el, layout, update) {
+        if (Object.keys(update).length === 0) return;
         var tries = 0;
         (function apply() {
             if (el.mcviewZoom.layout !== layout) return; // another value came
@@ -43,7 +68,7 @@
                 setTimeout(apply, 25);
             }
         })();
-    };
+    }
 
     function ranges(el) {
         var update = {};
