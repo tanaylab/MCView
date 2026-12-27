@@ -201,13 +201,13 @@ import_dataset <- function(project,
         adata <- adata[!adata$obs$hidden, ]
     }
 
-    duplicated_genes <- unique(colnames(adata$X)[duplicated(colnames(adata$X))])
+    duplicated_genes <- unique(adata$var_names[duplicated(adata$var_names)])
     if (length(duplicated_genes) > 0) {
         cli_abort("Some gene names appear more than once in {.file {anndata_name}}: {.val {duplicated_genes}}. Please make them unique (e.g. using {.code adata.var_names_make_unique()} in python).")
     }
 
     # sort the gene names lexycographically
-    adata <- adata[, sort(colnames(adata$X))]
+    adata <- adata[, sort(adata$var_names)]
 
     cli_alert_info("Processing metacell matrix")
     if (is.null(adata$obs$total_umis)) {
@@ -226,7 +226,9 @@ import_dataset <- function(project,
 
     metacells <- colnames(mc_mat)
 
-    mc_egc <- t(t(mc_mat) / mc_sum)
+    # mc_mat is the only copy of the expression matrix that the import keeps: the fractions (egc) are computed for the
+    # genes that each step needs
+    get_egc <- function(genes = TRUE) metacell_fractions(mc_mat, mc_sum, genes)
 
     metadata <- load_metadata(metadata, metadata_fields, metacells, adata)
     if (!is.null(metadata)) {
@@ -252,7 +254,7 @@ import_dataset <- function(project,
     if (!is.null(layout) && !is.null(default_graph)) {
         update_2d_projection(project, dataset, layout, default_graph)
     } else {
-        load_default_2d_projection(project, dataset, adata, mc_egc, umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
+        load_default_2d_projection(project, dataset, adata, get_egc(), umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
         if (!is.null(layout) || !is.null(default_graph)) { # only one of them was given: take the other from the default
             mc2d <- load_shiny_data("mc2d", dataset, cache_dir)
             update_2d_projection(project, dataset, layout %||% mc2d_to_df(mc2d), default_graph %||% rename(mc2d$graph, from = mc1, to = mc2))
@@ -270,7 +272,7 @@ import_dataset <- function(project,
 
     if (!has_name(adata$var, lateral_field)) {
         lateral_genes <- c()
-        lateral <- rep(FALSE, nrow(mc_egc))
+        lateral <- rep(FALSE, nrow(mc_mat))
     } else {
         lateral <- adata$var[, lateral_field]
         lateral_genes <- rownames(adata$var)[adata$var[, lateral_field]]
@@ -284,7 +286,7 @@ import_dataset <- function(project,
         noisy_genes <- rownames(adata$var)[adata$var[, "noisy_gene"]]
         noisy_genes <- modify_gene_names(noisy_genes, gene_names)
     } else {
-        noisy <- rep(FALSE, nrow(mc_egc))
+        noisy <- rep(FALSE, nrow(mc_mat))
         noisy_genes <- c()
     }
 
@@ -292,9 +294,9 @@ import_dataset <- function(project,
 
 
     if (!has_name(adata$var, "marker_gene")) {
-        marker_genes <- calc_marker_genes(mc_egc[!lateral, ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
+        marker_genes <- calc_marker_genes(get_egc(!lateral), 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     } else {
-        marker_genes <- calc_marker_genes(mc_egc[adata$var[, "marker_gene"], ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
+        marker_genes <- calc_marker_genes(get_egc(adata$var[, "marker_gene"]), 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     }
     # without the genes that make up metacells with too few markers (they have no fold)
     markers_with_fold <- marker_genes %>% filter(!is.na(fp))
@@ -306,7 +308,7 @@ import_dataset <- function(project,
     # cache metacell correlations of default marker genes
     cli_alert_info("Calculating metacell correlations of default marker genes")
     default_markers <- choose_markers(marker_genes, 100)
-    m_norm <- mc_egc[default_markers, ] + 1e-5
+    m_norm <- get_egc(default_markers) + 1e-5
     mc_fp_markers <- m_norm / apply(m_norm, 1, median, na.rm = TRUE)
     zero_mcs <- colSums(abs(mc_fp_markers) > 0) < 2
     mc_fp_markers <- mc_fp_markers[, !zero_mcs, drop = FALSE]
@@ -396,7 +398,7 @@ import_dataset <- function(project,
                 as_tibble()
         } else if (cluster_metacells) {
             cli_alert_info("Clustering in order to get initial annotation.")
-            feat_mat <- mc_egc[choose_markers(marker_genes, 1e3), ]
+            feat_mat <- get_egc(choose_markers(marker_genes, 1e3))
 
             km <- cluster_egc(feat_mat, verbose = verbose, k = cluster_k)
             metacell_types <- km$clusters %>%
@@ -418,7 +420,7 @@ import_dataset <- function(project,
 
         if (length(missing_cell_types) > 0) {
             cli_alert_warning("The following cell types are missing from the color annotations: {.field {missing_cell_types}}. Adding them to the color annotations with random colors.")
-            new_cell_type_colors <- color_cell_types(adata, mc_egc, metacell_types, choose_markers(marker_genes, 1e3)) %>%
+            new_cell_type_colors <- color_cell_types(adata, metacell_types, get_egc(choose_markers(marker_genes, 1e3))) %>%
                 filter(cell_type %in% missing_cell_types) %>%
                 mutate(cell_type = as.character(cell_type))
 
@@ -447,7 +449,7 @@ import_dataset <- function(project,
                 cli_abort("The following cell types do not have colors at the atlas: {.field {types_without_colors}}. To fix it either provide {.code cell_type_colors_file} or add the cell type(s) to the atlas colors.")
             }
         } else {
-            cell_type_colors <- color_cell_types(adata, mc_egc, metacell_types, choose_markers(marker_genes, 1e3))
+            cell_type_colors <- color_cell_types(adata, metacell_types, get_egc(choose_markers(marker_genes, 1e3)))
         }
     }
 
@@ -461,7 +463,7 @@ import_dataset <- function(project,
 
     # filter metacell_types to contain only metacells that are included in mc_mat
     metacell_types <- metacell_types %>%
-        filter(metacell %in% colnames(mc_mat)) %>%
+        filter(metacell %in% metacells) %>%
         as_tibble()
 
     serialize_shiny_data(metacell_types, "metacell_types", dataset = dataset, cache_dir = cache_dir, flat = TRUE)
@@ -511,12 +513,21 @@ import_dataset <- function(project,
     } else {
         if (calc_gg_cor) {
             cli_alert_info("Calculating top 30 correlated and anti-correlated genes for each gene")
-            gg_mc_top_cor <- calc_gg_mc_top_cor(mc_egc, k = 30)
+            gg_mc_top_cor <- calc_gg_mc_top_cor(get_egc(), k = 30)
             serialize_shiny_data(gg_mc_top_cor, "gg_mc_top_cor", dataset = dataset, cache_dir = cache_dir)
         } else {
             cli_alert_info("Skipping calculation of top 30 correlated and anti-correlated genes for each gene. Some features in the app would not be available")
         }
     }
+
+    # by blocks of genes; the rest of the import doesn't need mc_mat
+    egc_stats <- purrr::map(gene_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
+        egc <- get_egc(.x)
+        list(mean = rowMeans(egc), max = matrixStats::rowMaxs(egc))
+    })
+    mean_egc <- unlist(purrr::map(egc_stats, "mean"))
+    max_egc <- unlist(purrr::map(egc_stats, "max"))
+    rm(mc_mat, egc_stats)
 
     # cell metadata
     if (!is.null(cell_metadata)) {
@@ -558,7 +569,7 @@ import_dataset <- function(project,
         zero_fold <- log(obs_zeros + 1) - log(exp_zeros + 1)
         gene_max_folds <- matrixStats::colMaxs(zero_fold)
         names(gene_max_folds) <- colnames(zero_fold)
-        gene_avgs <- log2(rowMeans(mc_egc) + 1e-5)
+        gene_avgs <- log2(mean_egc + 1e-5)
         idxs <- apply(zero_fold, 2, which.max)
 
         gene_zero_fold_df <- tibble::enframe(gene_max_folds, name = "gene", value = "zero_fold") %>%
@@ -612,7 +623,7 @@ import_dataset <- function(project,
 
     gene_qc <- gene_var %>%
         select(gene) %>%
-        mutate(max_expr = matrixStats::rowMaxs(mc_egc)) %>%
+        mutate(max_expr = max_egc) %>%
         mutate(type = case_when(
             (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
             gene %in% noisy_genes ~ "noisy",
@@ -734,6 +745,21 @@ dataset_rm <- function(project, dataset) {
     purrr::walk(fs::path(project_cache_dir(project), dataset), delete_dataset_dir)
 }
 
+# The fraction of the UMIs of each metacell in some of the genes (rows of mc_mat), filled in place: large matrices are
+# not copied more than once
+metacell_fractions <- function(mc_mat, mc_sum, genes = TRUE) {
+    egc <- mc_mat[genes, , drop = FALSE]
+    for (j in seq_len(ncol(egc))) {
+        egc[, j] <- egc[, j] / mc_sum[[j]]
+    }
+    egc
+}
+
+# Blocks of rows (genes), so that a dense matrix with n_cols columns is not copied whole
+gene_blocks <- function(n_genes, n_cols) {
+    unname(split(seq_len(n_genes), ceiling(seq_len(n_genes) / marker_block_size(n_cols))))
+}
+
 is_dataset_dir <- function(dir) {
     fs::dir_exists(dir) || fs::link_exists(dir)
 }
@@ -808,9 +834,9 @@ dataset_ls <- function(project) {
 #'
 #' @noRd
 calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
-    lfp <- log2(egc + egc_epsilon)
+    lfp <- t(log2(egc + egc_epsilon))
 
-    cm <- tgs_cor(t(lfp), y = t(lfp), pairwise.complete.obs = TRUE, spearman = FALSE)
+    cm <- tgs_cor(lfp, y = lfp, pairwise.complete.obs = TRUE, spearman = FALSE)
 
     top_cor <- tgs_knn(cm, knn = k, diag = FALSE) %>%
         rename(gene1 = col1, gene2 = col2, cor = val) %>%
@@ -828,11 +854,11 @@ calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
     return(gg_mc_top_cor)
 }
 
-color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
+# feat_mat: the marker genes the cell types are colored by. Not evaluated when the 3D umap is pre-calculated.
+color_cell_types <- function(adata, metacell_types, feat_mat) {
     cli_alert_info("Generating cell type colors using {.pkg chameleon} package.")
     # the metacells in the order of metacell_types, as their groups below
     metacells <- as.character(metacell_types$metacell)
-    feat_mat <- mc_egc[marker_genes, metacells]
 
     if (all(c("u", "v", "w") %in% colnames(adata$obs))) {
         cli_alert_info("Coloring using pre-calculated 3D umap")
@@ -840,7 +866,7 @@ color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
         color_of_clusters <- chameleon::data_colors(umap_data, groups = metacell_types$cell_type, run_umap = FALSE)
     } else {
         cli_alert_info("Coloring using umap on feature matrix")
-        color_of_clusters <- chameleon::data_colors(t(feat_mat), groups = metacell_types$cell_type)
+        color_of_clusters <- chameleon::data_colors(t(feat_mat[, metacells]), groups = metacell_types$cell_type)
     }
 
     # the default order: natural, so that cell types named by numbers are ordered 1, 2, 10 and not 1, 10, 2
