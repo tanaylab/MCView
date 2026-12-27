@@ -41,8 +41,11 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
+        # stay in the current tab when the menu is rendered again (another dataset or tabs): without a selected
+        # item the first tab is opened
+        current_tab <- isolate(input$tab_sidebar)
         items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
-            shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon))
+            shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon), selected = identical(.x$module_name, current_tab))
         })
 
         shinydashboard::sidebarMenu(
