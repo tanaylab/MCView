@@ -31,7 +31,23 @@
             var label = el.closest(".pretty, .material-switch").textContent;
             return el.labels && el.labels.length ? "" : label.trim();
         });
+        // the radio buttons inside the buttons of radioGroupButtons(), and the button of a file input
+        set(".radiobtn input, .btn-file input", function(el) { return el.parentElement.textContent.trim(); });
+        set(".input-numeric-range input", function(el) {
+            var label = el.closest(".shiny-input-container").querySelector("label");
+            var first = el === el.closest(".input-numeric-range").querySelector("input");
+            return (label ? label.textContent.trim() + ": " : "") + (first ? "from" : "to");
+        });
+        // virtualSelect calls all its selectors "Options list": the label of the input instead
+        document.querySelectorAll(".vscomp-wrapper[role='combobox']:not([aria-labelledby])").forEach(function(el) {
+            var container = el.closest(".shiny-input-container");
+            var label = container && container.querySelector("label[id]");
+            if (label && label.textContent.trim()) el.setAttribute("aria-labelledby", label.id);
+        });
     }
+
+    // (the language of the page, by which screen readers choose their voice)
+    if (!document.documentElement.lang) document.documentElement.lang = "en";
 
     // when the page is ready, and when renderUI() adds controls
     var timer = null;
