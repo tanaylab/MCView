@@ -238,7 +238,7 @@ globalVariables(unique(c(
     # plot_mc_mc_gene:
     "expr_breaks", "gene", "gene_name", "pval",
     # plot_mc_scatter:
-    "cell_type", "color", "color_values", "egc_epsilon", "expr_breaks", "metacell", "Metacell",
+    "cell_type", "color", "color_value", "color_values", "egc_epsilon", "expr_breaks", "metacell", "Metacell", "x_value", "y_value",
     # plot_mc_time_dist:
     "Metacell age (E[t])", "n_cells", "time_bin", "time_desc",
     # plot_obs_proj_scatter:
@@ -246,9 +246,9 @@ globalVariables(unique(c(
     # plot_propagation_net_metacell:
     "cell_type", "cell_type1", "edge_lwd", "edge_lwd_fg", "edge_type", "flow", "mc_col", "mc1", "mc2", "time1", "time2", "type1", "type2", "x1", "x2", "y1", "y2",
     # plot_sample_scatter:
-    "cell_type", "color", "color_values", "egc_epsilon", "expr_breaks", "frac", "metacell", "samp_id", "Sample",
+    "cell_type", "color", "color_values", "egc_epsilon", "color_value", "expr_breaks", "metacell", "samp_id", "Sample", "value", "x_value", "y_value",
     # plot_sample_scatter : get_var_md:
-    "samp_id",
+    "samp_id", "value",
     # plot_sample_stacked_types:
     "# of cells", "Cell type", "cell_type", "color", "Fraction", "metacell", "samp_id", "Sample",
     # plot_type_predictions_bar:
