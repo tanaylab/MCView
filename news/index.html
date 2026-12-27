@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.70</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.71</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,9 +35,23 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/tanaylab/MCView/blob/v0.2.70/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/tanaylab/MCView/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.71" id="mcview-0271">MCView 0.2.71<a class="anchor" aria-label="anchor" href="#mcview-0271"></a></h2>
+<ul><li>New look: white title bars, one color for everything that is selected or on, the open tab is marked in the sidebar, and notifications are not transparent.</li>
+<li>Cell types: readable with many cell types. Cell types with fewer than 12 metacells are shown as points only, categorical metadata has its own colors (<code>metadata_colors</code>), and the hover text shows the metacell or the statistics of the group.</li>
+<li>Heatmaps: the hover text stays inside the plot, “Reset zoom” and “Copy metacells” are in the title, the legend shows full names of many cell types, and a heatmap without metacells says why.</li>
+<li>Annotate: both plots mark all the selected metacells, and the changes from the project are listed. “Apply” is below the choice of the cell type.</li>
+<li>Heatmaps: “Order by” waits for “Update Heatmap”, like the other choices.</li>
+<li>Gene modules: “Update” stands out when there are changes that were not saved, and “New module” is next to it.</li>
+<li>Projection QC: the names of the cell types in “Fitted genes per cell type” can be read. Gene correlation: gene names don’t overlap.</li>
+<li>“Reset axes” works after coming back from another tab.</li>
+<li>Phones: the plots can be viewed (the page was blank).</li>
+<li>Plots are shown also in browsers without WebGL.</li>
+<li>Better use with the keyboard and with screen readers.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.70" id="mcview-0270">MCView 0.2.70<a class="anchor" aria-label="anchor" href="#mcview-0270"></a></h2>
 <ul><li>Annotations and gene modules that were not downloaded are kept in the browser: if the app disconnects or is closed, it asks whether to restore them when it is opened again.</li>
