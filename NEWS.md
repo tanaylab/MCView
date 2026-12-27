@@ -5,6 +5,7 @@
 * The app opens on the About tab, unless the project starts with another tab than the default (QC).
 * The default genes separate the cell types and differ from each other (when the config doesn't set `selected_gene1` and `selected_gene2`).
 * 2D projections: the legend is below the plot when it is too long to be next to it and there is room (#17). "Legend orientation" sets it.
+* 2D projections: the zoom stays the same when the colors, the legend or the size of the window change (it zoomed out a little each time).
 * Cell type names with characters such as "<" are shown correctly in the tables of metacells and in the tooltip of the heatmaps.
 
 # MCView 0.2.69

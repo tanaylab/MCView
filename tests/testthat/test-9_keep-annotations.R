@@ -128,12 +128,20 @@ test_that("Restore and Discard", {
     testServer(server, {
         # nothing valid: no question
         session$setInputs(kept_changes = "a")
-        session$setInputs(kept_changes = list(copies = list(5, list(id = "p0", datasets = list(toy = "a")))))
+        session$setInputs(kept_changes = list(copies = list(5)))
         expect_null(messages$modal)
+        # a copy with a name that isn't accepted can only be discarded
+        html <- kept_copy(edits)
+        html$cell_types$name[[1]] <- "CD3<low, ratio=2>"
+        session$setInputs(kept_changes = list(copies = list(list(id = "p0", when = "now", datasets = list(toy = html)))))
+        expect_match(messages$modal, "can't be read")
+        expect_no_match(messages$modal, "restore_kept_changes")
+        session$setInputs(discard_kept_changes = 1)
+        expect_equal(messages$`mcview-forget-changes`, "p0")
         # discard one of two, and restore the other
         session$setInputs(kept_changes = list(copies = list(valid, utils::modifyList(valid, list(id = "p2")))))
         expect_match(messages$modal, "Choose one of the copies")
-        session$setInputs(kept_copy = "p2", discard_kept_changes = 1)
+        session$setInputs(kept_copy = "p2", discard_kept_changes = 2)
         expect_equal(messages$`mcview-forget-changes`, "p2")
         expect_no_match(messages$modal, "Choose one of the copies")
         session$setInputs(restore_kept_changes = 1)

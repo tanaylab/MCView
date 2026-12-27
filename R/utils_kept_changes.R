@@ -242,11 +242,13 @@ kept_changes_reactives <- function(input, session, datasets, restore) {
     observeEvent(input$kept_changes, {
         req(is.list(input$kept_changes))
         purrr::walk(input$kept_changes$copies, function(copy) {
-            # a copy that isn't valid is ignored
+            # a copy that isn't valid can only be discarded
             tryCatch(
                 {
                     id <- kept_names(copy$id, 1)
-                    copies[[id]] <<- read_kept_copy(copy, datasets)
+                    copies[[id]] <<- tryCatch(read_kept_copy(copy, datasets), error = function(e) {
+                        list(edits = list(), can_restore = FALSE, description = p("A copy that can't be read, e.g. because of a name with HTML code."))
+                    })
                     if (is.null(copies[[id]])) {
                         forget(id)
                     }
