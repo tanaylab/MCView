@@ -29,6 +29,7 @@
                 // a newer value, or an error, can arrive meanwhile in shiny versions that don't wait
                 if (el.mcviewLast !== data) return;
                 if (window.mcviewKeepZoom && data.x) window.mcviewKeepZoom(el, data.x);
+                if (window.mcviewSetLegend && data.x) window.mcviewSetLegend(el, data.x);
                 return renderValue.call(binding, el, data);
             });
         };

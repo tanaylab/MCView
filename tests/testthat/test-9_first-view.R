@@ -152,3 +152,20 @@ test_that("the plot of the genes in About is drawn after the 2D projection", {
         expect_identical(drawn, c("projection", "genes"))
     })
 })
+
+test_that("the legend orientation is automatic by default, and an explicit choice is not changed by the browser", {
+    fig <- plotly::plot_ly(x = 1:2, y = 1:2, color = c("a", "b"), type = "scatter", mode = "markers")
+    built <- function(orientation) plotly::plotly_build(set_legend_orientation(fig, orientation))$x
+    expect_true(built("Automatic")$autoLegend)
+    expect_equal(built("Automatic")$layout$legend$orientation, "v")
+    for (orientation in c("Vertical", "Horizontal")) {
+        expect_null(built(orientation)$autoLegend)
+        expect_equal(built(orientation)$layout$legend$orientation, tolower(substr(orientation, 1, 1)))
+    }
+    for (ui in list(mod_atlas_ui("x"), mod_mc_mc_ui("x"), mod_manifold_ui("x"))) {
+        html <- gsub("\\s+", " ", as.character(ui))
+        choices <- regmatches(html, gregexpr('<input type="radio" name="x-legend_orientation"[^>]*>', html))[[1]]
+        expect_equal(sub('.*value="([^"]*)".*', "\\1", choices), c("Automatic", "Vertical", "Horizontal"))
+        expect_equal(grepl("checked", choices), c(TRUE, FALSE, FALSE))
+    }
+})
