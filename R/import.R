@@ -150,11 +150,9 @@ import_dataset <- function(project,
 
     cache_dir <- project_cache_dir(project)
     dataset_dir <- fs::path(cache_dir, dataset)
-    # the previous dataset is kept in a hidden directory (which dataset_ls() doesn't list) until the import succeeds
-    prev_dataset_dir <- fs::path(cache_dir, paste0(".", dataset, ".previous"))
 
     # if dataset directory already exists and overwrite is FALSE - throw an error
-    if (is_dataset_dir(dataset_dir) || is_dataset_dir(prev_dataset_dir)) {
+    if (is_dataset_dir(dataset_dir)) {
         if (!overwrite) {
             cli_abort("Dataset {.field {dataset}} already exists in project {.field {project}}. If you want to overwrite it, set {.field overwrite=TRUE}.")
         } else {
@@ -162,34 +160,16 @@ import_dataset <- function(project,
         }
     }
 
-    if (is_dataset_dir(prev_dataset_dir)) {
-        # left by an import that was killed: dataset_dir is only what that import wrote
-        delete_dataset_dir(dataset_dir)
-    } else if (is_dataset_dir(dataset_dir) && !file.rename(dataset_dir, prev_dataset_dir)) {
-        cli_abort("Could not move the existing dataset {.file {dataset_dir}}. Do you have write permissions?")
+    # The import writes to a hidden directory (which dataset_ls() doesn't list), and replaces the existing dataset only
+    # when it is complete. A failed import only deletes its own directory.
+    dataset_name <- dataset
+    dataset <- basename(tempfile(paste0(".", dataset_name, ".importing-"), tmpdir = cache_dir))
+    import_dir <- fs::path(cache_dir, dataset)
+    leftovers <- fs::dir_ls(cache_dir, all = TRUE, type = "directory", regexp = paste0("/\\.", gsub(".", "\\.", dataset_name, fixed = TRUE), "\\.(importing|old)-[^/]*$"))
+    if (length(leftovers) > 0) {
+        cli_alert_warning("Found directories of other imports of {.field {dataset_name}}: {.file {leftovers}}. If no other import is running, they were left by imports that were killed and can be deleted.")
     }
-
-    # a failed import leaves no partial dataset, which would stop the app from loading the project, and restores the
-    # previous dataset
-    imported <- FALSE
-    on.exit(
-        {
-            if (imported) {
-                # renamed first: prev_dataset_dir must not stay if it can't be deleted, since the next import would
-                # take it for the dataset to restore
-                old_dataset_dir <- tempfile(paste0(".", dataset, ".old-"), tmpdir = cache_dir)
-                if (is_dataset_dir(prev_dataset_dir) && file.rename(prev_dataset_dir, old_dataset_dir)) {
-                    tryCatch(delete_dataset_dir(old_dataset_dir), error = function(e) cli_warn("Could not delete {.file {old_dataset_dir}}, which holds the previous dataset: {conditionMessage(e)}"))
-                }
-            } else {
-                delete_dataset_dir(dataset_dir)
-                if (is_dataset_dir(prev_dataset_dir) && file.rename(prev_dataset_dir, dataset_dir)) {
-                    cli_alert_info("The import failed. The previous {.field {dataset}} dataset was restored.")
-                }
-            }
-        },
-        add = TRUE
-    )
+    on.exit(delete_dataset_dir(import_dir), add = TRUE)
 
     # if anndata is an anndata object - just use it
     if (inherits(anndata_file, "AnnDataR6")) {
@@ -693,7 +673,9 @@ import_dataset <- function(project,
         serialize_shiny_data(default_clusterings, "default_clusterings", dataset = dataset, cache_dir = cache_dir)
     }
 
-    imported <- TRUE
+    verify_qs2_files(import_dir)
+    replace_dataset_dir(import_dir, dataset_dir, overwrite = overwrite)
+    dataset <- dataset_name
 
     # write the version of the package
     writeLines(
@@ -763,6 +745,44 @@ delete_dataset_dir <- function(dir) {
         fs::link_delete(dir)
     } else if (fs::dir_exists(dir)) {
         fs::dir_delete(dir)
+    }
+}
+
+# qs2::qs_save() doesn't fail when the disk is full: read the files back
+verify_qs2_files <- function(dir) {
+    purrr::walk(fs::dir_ls(dir, glob = "*.qs2"), function(file) {
+        tryCatch(
+            invisible(qs2::qs_read(file, validate_checksum = TRUE)),
+            error = function(e) cli_abort("{.file {basename(file)}} was not written completely. Is the disk full?", parent = e)
+        )
+    })
+}
+
+# Move new_dir to dataset_dir, and then delete the dataset that was there.
+replace_dataset_dir <- function(new_dir, dataset_dir, overwrite = TRUE) {
+    old_dir <- NULL
+    suspendInterrupts({
+        if (is_dataset_dir(dataset_dir)) {
+            if (!overwrite) { # written by another import in the meantime
+                cli_abort("Dataset {.file {dataset_dir}} already exists. If you want to overwrite it, set {.field overwrite=TRUE}.")
+            }
+            old_dir <- tempfile(paste0(".", basename(dataset_dir), ".old-"), tmpdir = dirname(dataset_dir))
+            if (!file.rename(dataset_dir, old_dir)) {
+                cli_abort("Could not replace the existing dataset {.file {dataset_dir}}. Do you have write permissions?")
+            }
+        }
+        if (!file.rename(new_dir, dataset_dir)) {
+            if (!is.null(old_dir)) {
+                file.rename(old_dir, dataset_dir)
+            }
+            cli_abort("Could not write the dataset {.file {dataset_dir}}. Is another import of it running?")
+        }
+    })
+    if (!is.null(old_dir)) {
+        tryCatch(
+            delete_dataset_dir(old_dir),
+            error = function(e) cli_warn("Could not delete {.file {old_dir}}, which holds the previous dataset: {conditionMessage(e)}")
+        )
     }
 }
 

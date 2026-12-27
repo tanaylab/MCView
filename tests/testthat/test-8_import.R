@@ -59,14 +59,48 @@ test_that("a failed import keeps the previous dataset", {
     expect_equal(list.files(fs::path(project, "cache"), all.files = TRUE, no.. = TRUE), "ds")
 })
 
-test_that("the dataset that an interrupted import moved aside is restored", {
+test_that("an import in progress doesn't change the existing dataset", {
     project <- local_project()
     toy_import(project)
     dir <- fs::path(project, "cache", "ds")
-    file.rename(dir, fs::path(project, "cache", ".ds.previous"))
-    fs::dir_create(dir) # what the interrupted import wrote
-    expect_error(toy_import(project, fs::path(project, "no_such_file.h5ad")))
-    expect_true(fs::file_exists(fs::path(dir, "mc_mat.qs2")))
+    before <- tools::md5sum(list.files(dir, full.names = TRUE))
+    during <- NULL
+    clusterings <- calc_default_clusterings
+    local_mocked_bindings(calc_default_clusterings = function(...) { # one of the last steps
+        during <<- tools::md5sum(list.files(dir, full.names = TRUE))
+        clusterings(...)
+    })
+    toy_import(project, toy_adata(paste0("N", 1:40)))
+    expect_identical(during, before)
+    expect_equal(toy_file(project, "metacell_types.tsv")$metacell[1], "N1")
+})
+
+test_that("an import that fails keeps the dataset that another import wrote in the meantime", {
+    project <- local_project()
+    local_mocked_bindings(verify_qs2_files = function(dir) {
+        fs::dir_copy(dir, fs::path(project, "cache", "ds")) # the other import
+        cli::cli_abort("failed")
+    })
+    expect_error(toy_import(project), "failed")
+    expect_true(fs::file_exists(fs::path(project, "cache", "ds", "mc_mat.qs2")))
+    expect_equal(list.files(fs::path(project, "cache"), all.files = TRUE, no.. = TRUE), "ds")
+})
+
+test_that("an import with a file that was not written completely fails and keeps the previous dataset", {
+    project <- local_project()
+    toy_import(project)
+    dir <- fs::path(project, "cache", "ds")
+    before <- tools::md5sum(list.files(dir, full.names = TRUE))
+    verify <- verify_qs2_files
+    for (size in c(0, 100)) {
+        local_mocked_bindings(verify_qs2_files = function(dir) {
+            file <- fs::path(dir, "mc_mat.qs2")
+            writeBin(readBin(file, "raw", size), file)
+            verify(dir)
+        })
+        expect_error(toy_import(project), "not\\s+written\\s+completely")
+        expect_identical(tools::md5sum(list.files(dir, full.names = TRUE)), before)
+    }
 })
 
 test_that("deleting or importing over a linked dataset keeps the files it is linked to", {
