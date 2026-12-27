@@ -141,6 +141,9 @@ sanitize_plotly_download <- function(p, globals) {
     to_image_options <- list(format = globals$plotly_format, width = globals$plotly_width, height = globals$plotly_height, scale = globals$plotly_scale)
     # (done here because all our plotly outputs pass through this function)
     attr(p$x, "TOJSON_FUNC") <- plotly_to_json
+    # renderPlotly() builds the figure (plotly_build()), and the widget built it once more, to the same result,
+    # when shiny wrote it: ~0.15 s for the points of 25K metacells
+    p$preRenderHook <- NULL
     # By default plotly sends every hover, relayout and redraw of a plot to the server as an input,
     # and shiny goes over all the outputs of the session for each input it receives. Send only
     # the events that MCView observes (click, selection and restyle).
