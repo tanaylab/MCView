@@ -329,3 +329,9 @@ test_that("categories that are numbers can have colors", {
     suppressMessages(update_metadata_colors(project, "ds", list(leiden = rev(cluster_colors))))
     expect_equal(toy_file(project, "metadata_colors.qs2")$leiden, rev(cluster_colors))
 })
+
+test_that("a self-contained bundle uses the tag of the highest version", {
+    tags <- tibble(name = c("test", "v0.2.10", "v0.2.66", "v0.2.9"), commit = c("a", "b", "c", "d"))
+    expect_equal(latest_version_tag(tags)$name, "v0.2.66")
+    expect_equal(latest_version_tag(tags)$commit, "c")
+})

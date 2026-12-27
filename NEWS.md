@@ -16,6 +16,7 @@ Import and bundles:
 
 * `import_dataset()`: a failed import keeps the previous dataset; importing from the project's own `metacells.h5ad` no longer deletes it.
 * `create_bundle()` no longer deletes the project when the bundle has the project's path.
+* `create_bundle(self_contained = TRUE)` used the code of version 0.2.9 instead of the latest release, and the app didn't start.
 * `dataset_rm()` and re-importing a linked dataset no longer delete the files it links to.
 * Importing a query with an atlas failed when the projected folds were sparse.
 * `update_metacell_types()`: metacells that are not in the file keep their cell type. `update_metadata()` no longer drops metacells missing from the previous metadata.

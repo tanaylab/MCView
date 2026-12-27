@@ -370,7 +370,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         if (!is.null(branch) && branch == "latest_release") {
             gert::git_clone("git@github.com:tanaylab/MCView", path = code_dir, ...)
             tag_list <- gert::git_tag_list(repo = code_dir)
-            latest_tag <- utils::tail(tag_list, n = 1)
+            latest_tag <- latest_version_tag(tag_list)
             gert::git_branch_create(
                 branch = latest_tag$name,
                 ref = latest_tag$commit,
@@ -422,6 +422,12 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
     cli::cli_alert_success("created a bundle at {bundle_dir}")
     cli::cli_li("To deploy to shinyapps.io, run: {.field rsconnect::deployApp(appDir = \"{as.character(bundle_dir)}\")}")
     cli::cli_li("To deploy to another shiny-server service, upload {.path {bundle_dir}} to the service.")
+}
+
+# The tags are listed alphabetically, where v0.2.9 is after v0.2.66
+latest_version_tag <- function(tag_list) {
+    versions <- numeric_version(sub("^v", "", tag_list$name), strict = FALSE)
+    tag_list[which(versions == max(versions, na.rm = TRUE))[1], ]
 }
 
 add_to_config <- function(file, ...) {
