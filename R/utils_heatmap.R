@@ -769,13 +769,17 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 }
             })
 
+            # The cell types that metacells have, "(Missing)" included: metacells without a cell type are shown
+            present_cell_types <- function() {
+                types <- all_cell_types(cell_type_colors())
+                types[types %in% metacell_types()$cell_type]
+            }
+
             # Initialize applied_params with default values
             observe({
                 req(cell_type_colors())
                 if (is.null(applied_params())) {
-                    all_types <- cell_type_colors() %>%
-                        filter(cell_type %in% metacell_types()$cell_type) %>%
-                        pull(cell_type)
+                    all_types <- present_cell_types()
                     applied_params(list(
                         selected_cell_types = all_types,
                         selected_md = NULL,
@@ -795,10 +799,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             observe({
                 req(cell_type_colors())
                 req(metacell_types())
-                current <- cell_type_colors() %>%
-                    filter(cell_type %in% metacell_types()$cell_type) %>%
-                    pull(cell_type) %>%
-                    as.character()
+                current <- present_cell_types()
                 known <- isolate(known_cell_types())
                 known_cell_types(current)
                 params <- isolate(applied_params())
