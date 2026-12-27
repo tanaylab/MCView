@@ -188,12 +188,22 @@ get_samples_mc_weights <- function(cell_types, metacell_types, dataset, samples 
     return(weights)
 }
 
-# The UMIs of the samples: each sample's metacells of the chosen cell types, weighted by its cells in them. One
-# product with the whole matrix (zero weights for the other metacells): subsetting its columns first copied them.
+# mc_mat %*% weights. The metacells with zero weights are left out when they are most of the metacells (e.g. a few cell
+# types): otherwise copying the columns of the others takes longer than the product with the whole matrix.
+weighted_sums_of_metacells <- function(dataset, weights) {
+    mc_mat <- get_mc_data(dataset, "mc_mat")
+    used <- which(rowSums(weights != 0) > 0)
+    if (length(used) < nrow(weights) / 10) {
+        return(mc_mat[, used, drop = FALSE] %*% weights[used, , drop = FALSE])
+    }
+    return(mc_mat %*% weights)
+}
+
+# The UMIs of the samples: each sample's metacells of the chosen cell types, weighted by its cells in them.
 get_samples_mat <- function(cell_types, metacell_types, dataset, samples = NULL) {
     weights <- get_samples_mc_weights(cell_types, metacell_types, dataset, samples = samples)
 
-    samp_mat <- get_mc_data(dataset, "mc_mat") %*% weights
+    samp_mat <- weighted_sums_of_metacells(dataset, weights)
 
     return(samp_mat)
 }
@@ -204,7 +214,7 @@ get_samples_egc <- function(cell_types, metacell_types, dataset, samples = NULL)
     # egc %*% weights, folding the normalization into the weights instead of normalizing the matrix
     used <- which(rowSums(weights) > 0)
     weights[used, ] <- weights[used, , drop = FALSE] / get_mc_sum(dataset)[used]
-    samp_egc <- get_mc_data(dataset, "mc_mat") %*% weights
+    samp_egc <- weighted_sums_of_metacells(dataset, weights)
 
     return(samp_egc)
 }
