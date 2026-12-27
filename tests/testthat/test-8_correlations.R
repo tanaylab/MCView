@@ -48,3 +48,28 @@ test_that("the highest and lowest correlations share no gene", {
     res <- select_top_cors(cors, "both", n = 10)
     expect_identical(res$gene2, names(c(sort(cors, decreasing = TRUE)[1:10], sort(cors)[1:10])))
 })
+
+test_that("calc_samp_mc_count counts the cells of each sample and metacell", {
+    # the implementation before
+    old_calc_samp_mc_count <- function(metadata) {
+        metadata %>%
+            filter(metacell != -1) %>%
+            filter(!is.na(samp_id)) %>%
+            count(samp_id, metacell) %>%
+            tidyr::spread(metacell, n, fill = 0) %>%
+            column_to_rownames("samp_id") %>%
+            as.matrix()
+    }
+    set.seed(60427)
+    n <- 500
+    samples <- list(integer = c(10L, 2L, 5L), double = c(1.5, 10, 2), character = c("b", "A", "a", "B", "s10", "s2"))
+    metacells <- list(integer = c(-1L, 0:30), character = c("-1", "M10.1", "M9.2", "m1", "M100000.5"))
+    for (samp in samples) {
+        for (mc in metacells) {
+            metadata <- tibble(cell_id = seq_len(n), samp_id = sample(c(samp, NA), n, replace = TRUE), metacell = sample(c(mc, NA), n, replace = TRUE))
+            metadata <- metadata[!(metadata$samp_id %in% samp[1] & metadata$metacell %in% mc[2]), ] # an empty pair
+            local_toy_data(cell_metadata = metadata)
+            expect_identical(calc_samp_mc_count("toy"), old_calc_samp_mc_count(metadata))
+        }
+    }
+})

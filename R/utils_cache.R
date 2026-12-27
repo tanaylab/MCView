@@ -480,13 +480,16 @@ any_has_atlas <- function(project) {
 
 calc_samp_mc_count <- function(dataset) {
     metadata <- get_mc_data(dataset, "cell_metadata")
-    samp_mc_count <- metadata %>%
-        filter(metacell != -1) %>%
-        filter(!is.na(samp_id)) %>%
-        count(samp_id, metacell) %>%
-        spread(metacell, n, fill = 0) %>%
-        column_to_rownames("samp_id") %>%
-        as.matrix()
+    metadata <- metadata[which(metadata$metacell != -1 & !is.na(metadata$samp_id)), c("samp_id", "metacell")]
+    samples <- sort(unique(metadata$samp_id))
+    metacells <- sort(unique(metadata$metacell))
+    # the index of each cell's sample and metacell in the matrix
+    idxs <- match(metadata$samp_id, samples) + length(samples) * (match(metadata$metacell, metacells) - 1L)
+    samp_mc_count <- matrix(
+        as.double(tabulate(idxs, length(samples) * length(metacells))),
+        nrow = length(samples),
+        dimnames = list(as.character(samples), as.character(metacells))
+    )
     mc_data[[dataset]][["samp_mc_count"]] <<- samp_mc_count
     return(samp_mc_count)
 }
