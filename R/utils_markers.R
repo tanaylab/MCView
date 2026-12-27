@@ -109,7 +109,7 @@ select_top_fold_genes_per_metacell <- function(fold_matrix, genes_per_metacell =
     blocks <- split(seq_len(nrow(fold_matrix)), ceiling(seq_len(nrow(fold_matrix)) / marker_block_size(ncol(fold_matrix))))
     select_top_folds_by_blocks(
         length(blocks),
-        function(i) fold_matrix[blocks[[i]], , drop = FALSE] + fold_change_reg,
+        function(i) as.matrix(fold_matrix[blocks[[i]], , drop = FALSE]) + fold_change_reg, # folds can be sparse
         n_cols = ncol(fold_matrix),
         metacells = colnames(fold_matrix),
         has_gene_names = !is.null(rownames(fold_matrix)),
