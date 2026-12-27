@@ -79,17 +79,15 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
         globals$clipboard <- setdiff(globals$clipboard, shown[rows])
     })
 
+    clipboard_metacells <- reactive(metacell_types() %>% filter(metacell %in% globals$clipboard) %>% select(metacell, cell_type))
+
     output$clipboard_table <- DT::renderDataTable(
-        metacell_types() %>% filter(metacell %in% globals$clipboard) %>% select(metacell, cell_type),
+        clipboard_metacells(),
         escape = FALSE,
         server = FALSE,
         rownames = FALSE,
         filter = "top",
-        options = list(
-            dom = "t",
-            paging = FALSE,
-            language = list(emptyTable = "No metacells in clipboard")
-        )
+        options = metacell_table_options(NROW(clipboard_metacells()), "No metacells in clipboard")
     )
 
     output$download_clipboard <- downloadHandler(

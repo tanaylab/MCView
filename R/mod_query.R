@@ -648,10 +648,8 @@ group_selectors_mod_query <- function(input, output, session, dataset, ns, group
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(group()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%

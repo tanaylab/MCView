@@ -525,10 +525,8 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(groupA()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%
@@ -555,10 +553,8 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(groupB()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%

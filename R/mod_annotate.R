@@ -467,11 +467,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 server = FALSE,
                 rownames = FALSE,
                 filter = "top",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells")
-                )
+                options = metacell_table_options(NROW(to_show()), "Please select metacells")
             )
 
             output$cell_type_table <- DT::renderDataTable(
