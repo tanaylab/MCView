@@ -127,6 +127,13 @@ sanitize_plotly_buttons <- function(p,
     )
 }
 
+# Plots with the same ... (what sets the axes) keep the user's zoom and drag mode when they are drawn again:
+# see inst/app/www/keep_zoom.js
+keep_zoom <- function(fig, ...) {
+    fig$x$zoomKey <- rlang::hash(list(...))
+    fig
+}
+
 sanitize_plotly_download <- function(p, globals) {
     to_image_options <- list(format = globals$plotly_format, width = globals$plotly_width, height = globals$plotly_height, scale = globals$plotly_scale)
     # (done here because all our plotly outputs pass through this function)

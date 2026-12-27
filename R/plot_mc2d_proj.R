@@ -513,6 +513,9 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
         fig <- fig %>%
             sanitize_plotly_download(globals)
 
+        # (a recomputed projection has other coordinates)
+        fig <- keep_zoom(fig, dataset(), atlas, mc2d$mc_x, mc2d$mc_y)
+
         return(fig)
     })
 }

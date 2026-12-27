@@ -179,6 +179,8 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
                 plotly::layout(dragmode = dragmode)
         }
 
+        fig <- keep_zoom(fig, dataset(), atlas, input$x_axis_type, input$x_axis_var, input$y_axis_type, input$y_axis_var, input$use_atlas_limits, input$gene_gene_fixed_limits, input$use_corrected)
+
         # The legend is below the plot: on its right it took ~40% of the plot's width with long cell
         # type names, and most of it in a narrow box. With many categories (e.g. 40 cell types) it
         # would take most of the plot's height instead, so there is no legend (nor a "Show legend"
