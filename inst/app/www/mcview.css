@@ -674,3 +674,8 @@ input[type="radio"] {
     margin-left: 8px;
     text-decoration: underline;
 }
+
+/* Gene modules: "Gene modules (modified)" in the narrow box, next to its buttons */
+#gene_modules-gene_modules_box.box-warning .box-title {
+    font-size: 15px;
+}
