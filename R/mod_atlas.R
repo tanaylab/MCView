@@ -22,9 +22,8 @@ mod_atlas_ui <- function(id) {
                     closable = FALSE,
                     width = 12,
                     height = "80vh",
-                    sidebar = shinydashboardPlus::boxSidebar(
+                    sidebar = plot_box_sidebar(
                         startOpen = FALSE,
-                        width = 80,
                         id = ns("gene_projection_sidebar"),
                         uiOutput(ns("proj_stat_ui")),
                         uiOutput(ns("set_range_ui")),
@@ -32,10 +31,16 @@ mod_atlas_ui <- function(id) {
                         uiOutput(ns("enrich_range_ui")),
                         uiOutput(ns("point_size_ui")),
                         uiOutput(ns("stroke_ui")),
-                        uiOutput(ns("edge_distance_ui"))
+                        uiOutput(ns("edge_distance_ui")),
+                        legend_orientation_selector(ns)
                     ),
-                    shinycssloaders::withSpinner(
-                        plotly::plotlyOutput(ns("plot_mc_proj_2d"), height = "80vh")
+                    projection_legend_css(),
+                    # room for the legend's scrollbar (see projection_legend_css())
+                    div(
+                        style = "padding-right: 12px;",
+                        shinycssloaders::withSpinner(
+                            plotly::plotlyOutput(ns("plot_mc_proj_2d"), height = "80vh")
+                        )
                     )
                 )
             )
@@ -155,7 +160,7 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             # the query selectors are in the key only when coloring by them, so that their
             # initialization doesn't draw the plot a second time
-            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, atlas_metacell_types, atlas_colors, globals = globals, atlas = TRUE, query_types = metacell_types, atlas_gene_modules, source = "proj_mc_plot_atlas_tab") %>% bindCache("proj_mc_plot_atlas_tab", dataset(), input$color_proj, atlas_metacell_types(), atlas_colors(), metacell_types(), input$point_size, input$stroke, input$min_edge_size, input$set_range, input$proj_stat, input$expr_range, input$lfp, proj_color_var(input), if (isTRUE(input$color_proj %in% c("Query cell type", "Query metacell"))) list(input$selected_cell_types, input$selected_metacell, input$color_by_scale, input$query_threshold), input$graph_name, globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale)
+            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, atlas_metacell_types, atlas_colors, globals = globals, atlas = TRUE, query_types = metacell_types, atlas_gene_modules, source = "proj_mc_plot_atlas_tab") %>% bindCache("proj_mc_plot_atlas_tab", dataset(), input$color_proj, atlas_metacell_types(), atlas_colors(), metacell_types(), input$point_size, input$stroke, input$min_edge_size, input$set_range, input$proj_stat, input$expr_range, input$lfp, proj_color_var(input), if (isTRUE(input$color_proj %in% c("Query cell type", "Query metacell"))) list(input$selected_cell_types, input$selected_metacell, input$color_by_scale, input$query_threshold), input$graph_name, input$legend_orientation, globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale)
         }
     )
 }

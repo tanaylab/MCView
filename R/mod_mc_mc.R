@@ -61,7 +61,8 @@ mod_mc_mc_ui <- function(id) {
                         uiOutput(ns("projection_color_selectors")),
                         uiOutput(ns("point_size_ui")),
                         uiOutput(ns("stroke_ui")),
-                        uiOutput(ns("edge_distance_ui"))
+                        uiOutput(ns("edge_distance_ui")),
+                        legend_orientation_selector(ns)
                     ),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_proj_2d"))

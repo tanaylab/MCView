@@ -493,12 +493,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
             sanitize_plotly_download(globals)
 
         if (!is.null(input$legend_orientation)) {
-            if (input$legend_orientation == "Horizontal") {
-                orientation <- "h"
-            } else if (input$legend_orientation == "Vertical") {
-                orientation <- "v"
-            }
-            fig <- fig %>% plotly::layout(legend = list(orientation = orientation))
+            fig <- set_legend_orientation(fig, input$legend_orientation)
         }
 
         if (!is.null(input$show_legend_projection) && !input$show_legend_projection) {
