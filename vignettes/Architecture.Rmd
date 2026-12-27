@@ -93,7 +93,7 @@ Many times we would want to separate between a the 'development' version of an _
 
 ### selected_gene1/selected_gene2 (optional)
 
-The default genes that would be selected (in any screen with gene selection). If this parameter is missing, the 2 genes with highest max(expr)-min(expr) in the first dataset would be chosen. 
+The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen. 
 
 ### selected_mc1/selected_mc2
 

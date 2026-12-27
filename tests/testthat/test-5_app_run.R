@@ -8,21 +8,28 @@ test_that("app ui", {
     expect_shinytaglist(ui)
 })
 
-test_that("default genes are the two with the largest range of expression", {
+test_that("default genes are different marker genes that separate the cell types", {
     init_config(project = project_dir)
     load_all_data(cache_dir = project_cache_dir(project_dir))
     config$selected_gene1 <<- NULL
+    config$selected_gene2 <<- NULL
     init_selected_genes()
 
     dataset <- dataset_ls(project_dir)[1]
-    egc <- get_mc_egc(dataset)
-    egc <- egc[!(rownames(egc) %in% c(get_mc_data(dataset, "lateral_genes"), get_mc_data(dataset, "noisy_genes"))), ]
-    if (has_atlas(dataset)) {
-        egc <- egc[rownames(egc) %in% gene_names(dataset, atlas = TRUE), ]
+    genes <- c(default_gene1, default_gene2)
+    expect_length(unique(genes), 2)
+    expect_true(all(genes %in% get_mc_data(dataset, "marker_genes")$gene))
+    expect_false(any(genes %in% c(get_mc_data(dataset, "lateral_genes"), get_mc_data(dataset, "noisy_genes"))))
+
+    egc <- log2(t(get_mc_egc(dataset, genes = genes)) + 1e-5)
+    types <- get_mc_data(dataset, "metacell_types")
+    types <- types$cell_type[match(rownames(egc), types$metacell)]
+    for (gene in genes) {
+        # expressed in many metacells, and most of its variance is between the cell types
+        expect_gt(mean(egc[, gene] > min(egc[, gene]) + 3), 0.1)
+        expect_gt(summary(lm(egc[, gene] ~ types))$r.squared, 0.5)
     }
-    expr_range <- matrixStats::rowMaxs(egc) - matrixStats::rowMins(egc)
-    names(expr_range) <- rownames(egc)
-    expect_equal(c(default_gene1, default_gene2), names(head(sort(expr_range, decreasing = TRUE), n = 2)))
+    expect_lt(abs(cor(egc[, 1], egc[, 2])), 0.7)
 })
 
 test_that("app server", {
