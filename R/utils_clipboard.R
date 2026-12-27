@@ -29,6 +29,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
         input$clipboard_modal,
         showModal(modalDialog(
             title = "Clipboard",
+            p("A list of metacells that you collect, to look at them in other tabs: color plots by it (\"Color by: Metadata\", \"Clipboard\") or show only its metacells (\"Filter by clipboard\" in the settings of a plot)."),
             actionButton("clear_clipboard", "Clear clipboard"),
             actionButton("delete_clipboard_row", "Remove selected"),
             downloadButton("download_clipboard", "Download"),
