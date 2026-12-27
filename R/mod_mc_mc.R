@@ -159,6 +159,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
+            warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
             output$projection_color_selectors <- renderUI({

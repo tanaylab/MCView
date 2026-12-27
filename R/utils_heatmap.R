@@ -26,7 +26,8 @@ heatmap_box <- function(id,
                         label = "",
                         class = "btn-link",
                         style = "padding: 0 0 0 0; color: white; font-size: 16px; background: transparent; border: none;"
-                    )
+                    ),
+                    uiOutput(ns("shown_metacells"), inline = TRUE)
                 ),
                 status = "primary",
                 solidHeader = TRUE,
@@ -535,6 +536,7 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
 
     observeEvent(input$remove_genes, {
         req(markers())
+        req(genes_are_selected(input$selected_marker_genes))
         new_markers <- markers()[!(markers() %in% input$selected_marker_genes)]
         markers(new_markers)
         shinyWidgets::updateVirtualSelect(session = session, inputId = "genes_to_add", selected = c())
@@ -562,12 +564,44 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
     })
 
     observeEvent(input$add_genes, {
+        if (length(input$genes_to_add) == 0) {
+            showNotification("Please choose the genes to add first, in the box above the button", type = "warning")
+            req(FALSE)
+        }
         new_markers <- sort(unique(c(markers(), input$genes_to_add)))
         markers(new_markers)
         shinyWidgets::updateVirtualSelect(session = session, inputId = "genes_to_add", selected = character(0))
     })
 }
 
+
+# Whether genes are selected in the "Genes" list, telling the user when none are
+genes_are_selected <- function(genes) {
+    if (length(genes) == 0) {
+        showNotification("Please select genes in the \"Genes\" list first", type = "warning")
+        return(FALSE)
+    }
+    TRUE
+}
+
+# Whether the choices of the sidebar (a list like params) differ from params, the ones the heatmap was drawn with.
+# A NULL choice is one that this heatmap doesn't have, or that wasn't initialized.
+# Cell types that no metacell has (cell_types: the types of the metacells) don't matter.
+heatmap_changes_pending <- function(choices, params, cell_types) {
+    differ <- function(x, y) !setequal(as.character(x), as.character(y))
+    pending <- !is.null(choices$selected_cell_types) && differ(intersect(choices$selected_cell_types, cell_types), intersect(params$selected_cell_types, cell_types))
+    pending <- pending || differ(choices$selected_md, params$selected_md)
+    pending <- pending || !identical(choices$force_cell_type %||% TRUE, params$force_cell_type %||% TRUE)
+    if (isTruthy(choices$metadata_order_cell_type_var)) {
+        pending <- pending || differ(choices$metadata_order_cell_type_var, params$metadata_order_cell_type_var)
+    }
+    pending <- pending || isTRUE(choices$enable_categorical_filter) != isTRUE(params$enable_categorical_filter)
+    if (isTRUE(choices$enable_categorical_filter)) {
+        pending <- pending || differ(choices$categorical_filter_field, params$categorical_filter_field) ||
+            differ(choices$categorical_filter_values, params$categorical_filter_values)
+    }
+    pending
+}
 
 heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_type_colors, globals, markers, lfp_range, mode, genes = NULL, highlighted_genes = NULL, height = "80vh") {
     moduleServer(
@@ -816,18 +850,20 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
             # Dynamic UI for apply button
             output$apply_heatmap_changes_ui <- renderUI({
-                actionButton(
-                    ns("apply_heatmap_changes"),
-                    "🔄 Update Heatmap",
-                    class = "btn-primary",
-                    style = "font-weight: bold; margin-bottom: 5px; width: 85%;",
-                    title = "Click to apply all filtering and display changes from the sidebar."
+                tagList(
+                    actionButton(
+                        ns("apply_heatmap_changes"),
+                        "🔄 Update Heatmap",
+                        class = "btn-primary",
+                        style = "font-weight: bold; margin-bottom: 5px; width: 85%;",
+                        title = "Click to apply all filtering and display changes from the sidebar."
+                    ),
+                    shinyjs::hidden(div(id = ns("pending_changes"), style = "margin-left: 15px;", "The choices below are not applied yet"))
                 )
             })
 
-            # Observer for apply changes button
-            observeEvent(input$apply_heatmap_changes, {
-                applied_params(list(
+            sidebar_params <- reactive({
+                list(
                     selected_cell_types = input$selected_cell_types,
                     selected_md = input$selected_md,
                     force_cell_type = input$force_cell_type %||% TRUE,
@@ -835,9 +871,46 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     enable_categorical_filter = input$enable_categorical_filter,
                     categorical_filter_field = input$categorical_filter_field,
                     categorical_filter_values = input$categorical_filter_values
-                ))
+                )
+            })
+
+            observe({
+                req(applied_params())
+                pending <- heatmap_changes_pending(sidebar_params(), applied_params(), metacell_types()$cell_type)
+                shinyjs::toggleClass(id = "apply_heatmap_changes", class = "btn-warning", condition = pending)
+                shinyjs::toggle(id = "pending_changes", condition = pending)
+            })
+
+            # Observer for apply changes button
+            observeEvent(input$apply_heatmap_changes, {
+                applied_params(sidebar_params())
                 showNotification(glue("Applied changes - updating heatmap..."), type = "message")
             })
+
+            # In the title of the box: how many metacells are shown when some are not, and why
+            output$shown_metacells <- renderUI({
+                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+                params <- applied_params()
+                zoomed <- length(metacell_filter()) > 0
+                filters <- c(
+                    if (!all(metacell_types()$cell_type %in% params$selected_cell_types)) "cell types",
+                    if (isTRUE(params$enable_categorical_filter)) params$categorical_filter_field,
+                    if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) "clipboard",
+                    if (zoomed) "zoom"
+                )
+                req(length(filters) > 0) # before mat(), which a cached plot doesn't need
+                metacells <- colnames(mat())
+                if (zoomed) {
+                    metacells <- intersect(metacells, metacell_filter())
+                }
+                req(length(metacells) < nrow(metacell_types()))
+                span(
+                    style = "font-size: 14px; margin-left: 10px;",
+                    glue("{n} of {total} metacells ({filters})", n = scales::comma(length(metacells)), total = scales::comma(nrow(metacell_types())), filters = paste(filters, collapse = ", "))
+                )
+            })
+
+            warn_empty_clipboard_filter(input, globals)
 
             output$reset_zoom_ui <- renderUI({
                 div(
@@ -910,7 +983,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             observeEvent(input$highlight_genes, {
-                req(input$selected_marker_genes)
+                req(genes_are_selected(input$selected_marker_genes))
                 highlighted_genes(input$selected_marker_genes)
 
                 showNotification(

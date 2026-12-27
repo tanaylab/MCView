@@ -1,3 +1,12 @@
+# "Filter by clipboard" has no effect while the clipboard is empty: say so when it is turned on
+warn_empty_clipboard_filter <- function(input, globals) {
+    observeEvent(input$filter_by_clipboard, {
+        if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) == 0) {
+            showNotification("The clipboard is empty, so \"Filter by clipboard\" has no effect until metacells are added to it", type = "warning")
+        }
+    })
+}
+
 clipboard_changed_2d_reactive <- function(input, globals) {
     # We use this reactive in order to invalidate the cache only when needed
     reactive({

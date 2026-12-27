@@ -49,6 +49,7 @@ diff_expr_outputs <- function(input, output, session, dataset, metacell_types, c
     mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals)
 
     diff_expr_switch_metacells(dataset, input, output, session)
+    warn_empty_clipboard_filter(input, globals)
 
     output$plot_mc_mc_gene_scatter <- render_mc_mc_gene_plotly(input, output, session, ns, dataset, globals, gene_modules, mc_mc_gene_scatter_df, metacell_names, cell_type_colors, source_suffix = source_suffix, dragmode = dragmode, plotly_buttons = plotly_buttons)
 
