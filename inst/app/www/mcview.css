@@ -319,8 +319,13 @@ input[type="checkbox"]:focus-visible,
 .mcv-annotate-toolbar {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: 4px;
     margin-bottom: 10px;
+}
+
+.mcv-annotate-toolbar .form-group {
+    margin-bottom: 0 !important;
 }
 
 /* Annotate and Gene modules tabs: in a narrow window the plots (2/3 of the row) and the boxes next to them (1/3)
