@@ -355,6 +355,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 })
                 req(mc2d)
                 globals$mc2d <- mc2d
+                shinyjs::show("reset")
             })
 
 
@@ -379,6 +380,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 })
                 req(mc2d)
                 globals$mc2d <- mc2d
+                shinyjs::show("reset")
             })
 
             # Projection plots
