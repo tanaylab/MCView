@@ -5,10 +5,13 @@ $(document).on("shiny:disconnected", function() {
     setTimeout(function() {
         if ($("#ss-connect-dialog, #shiny-reconnect-dialog, #mcview-disconnected").length > 0) return;
         if (window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected()) return;
+        var changes = {
+            kept: " Your changes of the annotation and gene modules are kept in this browser, and the app will ask whether to restore them.",
+            lost: " Changes of the annotation and gene modules that were not downloaded are lost."
+        }[mcviewUnsavedChanges.lastState] || "";
         $('<div id="mcview-disconnected" role="alertdialog" aria-labelledby="mcview-disconnected-title">' +
             '<h4 id="mcview-disconnected-title">Disconnected from the app</h4>' +
-            "<p>The app stopped responding or was closed. Reload the page to start again. " +
-            "Annotations and gene modules that were not downloaded are lost.</p>" +
+            "<p>The app stopped responding or was closed. Reload the page to start again." + changes + "</p>" +
             '<button type="button" class="btn btn-primary">Reload the page</button></div>')
             .appendTo("body")
             .find("button").on("click", function() { location.reload(); }).trigger("focus");

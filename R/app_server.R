@@ -114,26 +114,10 @@ app_server <- function(input, output, session) {
             return()
         }
 
-        initial_cell_type_colors <- get_cell_type_data(dataset())
-        initial_metacell_types <- get_metacell_types_data(dataset())
-        initial_gene_modules <- get_mc_data(dataset(), "gene_modules")
-
-        if (!is.null(initial_gene_modules)) {
-            initial_gene_modules <- initial_gene_modules %>%
-                filter(gene %in% gene_names(dataset())) %>%
-                mutate(gene = as.character(gene))
-        }
-
-        # remove metacell color column if exists
-        initial_metacell_types$mc_col <- NULL
-
-        # add cell type color from initial cell type annotation
-        initial_metacell_types <- initial_metacell_types %>%
-            left_join(initial_cell_type_colors %>% select(cell_type, mc_col = color), by = "cell_type")
-
-        metacell_types(initial_metacell_types)
-        cell_type_colors(initial_cell_type_colors)
-        gene_modules(initial_gene_modules)
+        initial <- project_edits(dataset())
+        metacell_types(initial$metacell_types)
+        cell_type_colors(initial$cell_type_colors)
+        gene_modules(initial$gene_modules)
     })
 
     observe({
@@ -150,7 +134,20 @@ app_server <- function(input, output, session) {
         insertUI("body", "beforeEnd", htmltools::attachDependencies(tags$span(style = "display: none;"), plotly::plot_ly()$dependencies), immediate = TRUE, session = session)
     }, once = TRUE)
 
-    unsaved_changes_reactives(dataset, session, metacell_types, cell_type_colors, gene_modules, globals)
+    set_restored <- unsaved_changes_reactives(dataset, session, metacell_types, cell_type_colors, gene_modules, globals)
+
+    kept_changes_reactives(input, session, datasets, function(edited_dataset, edits) {
+        if (edited_dataset == shown_dataset) {
+            metacell_types(edits$metacell_types)
+            cell_type_colors(edits$cell_type_colors)
+            gene_modules(edits$gene_modules)
+            globals$restored <- (globals$restored %||% 0) + 1
+        } else {
+            # shown when the user switches to the dataset
+            dataset_edits[[edited_dataset]] <<- edits
+            set_restored(edited_dataset, edits)
+        }
+    })
 
     # start a tab's server once: when the tab is first opened, so tabs the user never visits don't compute
     # anything or send data to the browser, or when another tab needs its results (globals$load_tab, e.g. the
@@ -196,24 +193,30 @@ app_server <- function(input, output, session) {
 }
 
 # The annotation and the gene modules live in the session: tell the browser when some were changed and not
-# downloaded since, so that it asks before the page is refreshed or closed (see inst/app/www/unsaved_changes.js).
+# downloaded since, so that it asks before the page is refreshed or closed, and send it a copy of the changes, to
+# restore them when the app is opened again (see inst/app/www/unsaved_changes.js and R/utils_kept_changes.R).
 # globals$downloaded() marks one of them ("annotation", "cell_types" or "gene_modules") as downloaded.
+# Returns a function that adds changes that were restored in a dataset that is not shown.
 unsaved_changes_reactives <- function(dataset, session, metacell_types, cell_type_colors, gene_modules, globals) {
-    # the state of each part of each dataset when it was loaded or last downloaded
+    # the state of each part of each dataset in the project, and when it was loaded or last downloaded
+    project_states <- list()
     saved <- list()
     unsaved <- list()
+    kept <- reactiveVal(list())
     current <- function() {
-        gm <- gene_modules()
-        list(
-            annotation = as.character(metacell_types()$cell_type),
-            cell_types = list(as.character(cell_type_colors()$cell_type), as.character(cell_type_colors()$color)),
-            gene_modules = split(as.character(gm$gene), factor(as.character(gm$module), levels = as.character(levels(gm$module)))) %>% purrr::map(sort)
-        )
+        list(metacell_types = metacell_types(), cell_type_colors = cell_type_colors(), gene_modules = gene_modules())
     }
-    update <- function(state) {
-        changed <- purrr::map2_lgl(state, saved[[dataset()]], ~ !identical(.x, .y))
-        unsaved[[dataset()]] <<- names(state)[changed]
+    set_initial <- function(dataset, state) {
+        project_states[[dataset]] <<- state
+        saved[[dataset]] <<- state
+    }
+    update <- function(dataset, edits, state = edits_state(edits)) {
+        changed <- purrr::map2_lgl(state, saved[[dataset]], ~ !identical(.x, .y))
+        unsaved[[dataset]] <<- names(state)[changed]
         session$sendCustomMessage("mcview-unsaved", any(lengths(unsaved) > 0))
+        copies <- isolate(kept())
+        copies[[dataset]] <- if (any(changed)) changes_to_keep(edits, state, project_states[[dataset]])
+        kept(copies)
     }
 
     # the low priority: after the observers that set the annotation of a new dataset
@@ -221,19 +224,35 @@ unsaved_changes_reactives <- function(dataset, session, metacell_types, cell_typ
         req(metacell_types(), cell_type_colors())
         # (as a factor: it is turned into one after it is loaded)
         req(is.null(gene_modules()) || is.factor(gene_modules()$module))
-        state <- current()
+        edits <- current()
+        state <- edits_state(edits)
         if (is.null(saved[[dataset()]])) {
-            saved[[dataset()]] <<- state
+            set_initial(dataset(), state)
         }
-        update(state)
+        update(dataset(), edits, state)
     })
 
+    send_kept <- function(copies) {
+        copies <- purrr::imap(copies, ~ c(.x, id_metacells = metacells_id(.y)))
+        # (FALSE and not NULL, which is not sent)
+        session$sendCustomMessage("mcview-keep-changes", if (length(copies) > 0) copies else FALSE)
+    }
+    kept_later <- debounce(kept, 500)
+    observeEvent(kept_later(), send_kept(kept_later()), ignoreInit = TRUE)
+
     globals$downloaded <- function(parts) {
-        state <- isolate(current())
         isolate({
-            saved[[dataset()]][parts] <<- state[parts]
-            update(state)
+            edits <- current()
+            saved[[dataset()]][parts] <<- edits_state(edits)[parts]
+            update(dataset(), edits)
+            # now, also if the page is closed after the download
+            if (length(kept()) == 0) send_kept(list())
         })
+    }
+
+    function(dataset, edits) {
+        set_initial(dataset, edits_state(project_edits(dataset)))
+        update(dataset, edits)
     }
 }
 
