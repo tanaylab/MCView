@@ -74,6 +74,24 @@
     }
 }
 
+/* The buttons at the top right of a plot (zoom, download...) cover the title and the top of narrow plots: there
+   they are shown while the mouse is over the plot. */
+.js-plotly-plot {
+    container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+    .js-plotly-plot .plotly .modebar {
+        opacity: 0;
+        transition: opacity 0.2s;
+        background: rgba(255, 255, 255, 0.85);
+    }
+
+    .js-plotly-plot .plotly:hover .modebar {
+        opacity: 1;
+    }
+}
+
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
    --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
    shrinks with its box so that the numbers fit in it. */
