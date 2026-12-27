@@ -7,10 +7,9 @@ read_metacell_graphs <- function(graph_list, metacells) {
         cli_abort("The graph name 'metacell' is reserved.")
     }
     cli_alert_info("graph names: {.val {graph_names}}")
-    cl <- purrr::map_chr(graph_list, class)
-    if (all(cl == "character")) {
+    if (all(purrr::map_lgl(graph_list, is.character))) {
         cli_alert_info("Reading graph files: {.val {paste0(graph_list, collapse = ', ')}}")
-        graph_list <- purrr::map(graph_list, fread)
+        graph_list <- purrr::map(graph_list, fread_ids, id_columns = c("from", "to"))
     }
 
     graphs <- purrr::map(graph_list, function(g) {

@@ -138,9 +138,14 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
 
     flat_file <- fs::path(cache_dir, glue("{name}.tsv"))
     if (fs::file_exists(flat_file)) {
-        object <- fread(flat_file) %>% as_tibble()
-        if (has_name(object, "metacell")) {
-            object$metacell <- as.character(object$metacell)
+        object <- fread_ids(flat_file)
+        if (name == "metadata" && has_mc_data(dataset, "metadata_colors", atlas = atlas)) {
+            # categories that are numbers are read as numbers
+            for (field in names(purrr::keep(get_mc_data(dataset, "metadata_colors", atlas = atlas), is_category_colors))) {
+                if (is_numeric_field(object, field)) {
+                    object[[field]] <- as.character(object[[field]])
+                }
+            }
         }
     } else {
         qs2_file <- fs::path(cache_dir, glue("{name}.qs2"))
@@ -327,6 +332,11 @@ get_cell_type_data <- function(dataset, atlas = FALSE) {
         filter(!is.na(cell_type)) %>%
         mutate(cell_type = as.character(cell_type))
 
+    # the rows of an imported file can be in another order than its order field
+    if (rlang::has_name(cell_type_colors, "order")) {
+        cell_type_colors <- cell_type_colors %>% arrange(order)
+    }
+
     # Projects imported before the default order was natural have cell types named by numbers in the order
     # of sort() (1, 10, 11, ..., 2): show them as 1, 2, ..., 10. Any other order is the user's and is kept.
     ord <- cell_types_display_order(cell_type_colors$cell_type)
@@ -480,13 +490,16 @@ any_has_atlas <- function(project) {
 
 calc_samp_mc_count <- function(dataset) {
     metadata <- get_mc_data(dataset, "cell_metadata")
-    samp_mc_count <- metadata %>%
-        filter(metacell != -1) %>%
-        filter(!is.na(samp_id)) %>%
-        count(samp_id, metacell) %>%
-        spread(metacell, n, fill = 0) %>%
-        column_to_rownames("samp_id") %>%
-        as.matrix()
+    metadata <- metadata[which(metadata$metacell != -1 & !is.na(metadata$samp_id)), c("samp_id", "metacell")]
+    samples <- sort(unique(metadata$samp_id))
+    metacells <- sort(unique(metadata$metacell))
+    # the index of each cell's sample and metacell in the matrix
+    idxs <- match(metadata$samp_id, samples) + length(samples) * (match(metadata$metacell, metacells) - 1L)
+    samp_mc_count <- matrix(
+        as.double(tabulate(idxs, length(samples) * length(metacells))),
+        nrow = length(samples),
+        dimnames = list(as.character(samples), as.character(metacells))
+    )
     mc_data[[dataset]][["samp_mc_count"]] <<- samp_mc_count
     return(samp_mc_count)
 }
@@ -534,7 +547,7 @@ calc_samples_list <- function(dataset) {
         return(NULL)
     }
     samp_md <- get_samp_metadata(dataset)
-    samp_list <- sort(unique(samp_md$samp_id))
+    samp_list <- natural_sort_cell_types(unique(stats::na.omit(samp_md$samp_id)))
     mc_data[[dataset]][["samp_list"]] <<- samp_list
     return(samp_list)
 }

@@ -109,7 +109,7 @@ select_top_fold_genes_per_metacell <- function(fold_matrix, genes_per_metacell =
     blocks <- split(seq_len(nrow(fold_matrix)), ceiling(seq_len(nrow(fold_matrix)) / marker_block_size(ncol(fold_matrix))))
     select_top_folds_by_blocks(
         length(blocks),
-        function(i) fold_matrix[blocks[[i]], , drop = FALSE] + fold_change_reg,
+        function(i) as.matrix(fold_matrix[blocks[[i]], , drop = FALSE]) + fold_change_reg, # folds can be sparse
         n_cols = ncol(fold_matrix),
         metacells = colnames(fold_matrix),
         has_gene_names = !is.null(rownames(fold_matrix)),
@@ -279,6 +279,7 @@ filter_markers_mat <- function(gene_folds) {
 }
 
 get_top_marks <- function(feat, notify_var_genes = TRUE) {
+    feat <- feat[, !is.nan(colSums(feat)), drop = FALSE] # metacells without UMIs have no folds
     g_ncover <- apply(feat > 1, 1, sum)
     main_mark <- names(g_ncover)[which.max(g_ncover)]
     f <- feat[main_mark, , drop = FALSE] < 0.25
@@ -328,15 +329,14 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
         return(1)
     }
 
-    zero_mcs <- colSums(abs(feat) > 0) < 2
+    zero_mcs <- is.nan(colSums(feat)) | colSums(abs(feat) > 0, na.rm = TRUE) < 2
+    if (ncol(feat) - sum(zero_mcs) < 2) { # nothing to cluster: keep the order of the metacells
+        zero_mcs[] <- TRUE
+    }
     if (any(zero_mcs)) {
         feat_all <- feat
         feat <- feat_all[, !zero_mcs, drop = FALSE]
         feat_zero <- feat_all[, zero_mcs, drop = FALSE]
-    }
-
-    if (ncol(feat) == 0) { # all the metacells do not have enough non-zero values
-        return(1:ncol(feat_all))
     }
 
     # The key of the clustering in the app cache and in the clusterings stored with the dataset (calc_default_clusterings).
@@ -351,10 +351,14 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
     #   version of R that wrote it and the minimal version that reads it), the only part that depends on the R
     #   version. Version 3 adds the native encoding to the header. Changing either changes every key, which
     #   invalidates all the stored and shared clusterings.
-    key <- list("cluster_metacells", gene_folds[order(rownames(gene_folds), method = "radix"), , drop = FALSE], epsilon, log_transform, !is.null(cached_dist))
-    key <- qs2::xxhash_raw(serialize(key, NULL, xdr = FALSE, version = 2)[-(1:14)])
-    hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings)
-    ord <- reorder_clustering(hc, feat, main_mark, second_mark, key)
+    if (ncol(feat) > 0) {
+        key <- list("cluster_metacells", gene_folds[order(rownames(gene_folds), method = "radix"), , drop = FALSE], epsilon, log_transform, !is.null(cached_dist))
+        key <- qs2::xxhash_raw(serialize(key, NULL, xdr = FALSE, version = 2)[-(1:14)])
+        hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings)
+        ord <- reorder_clustering(hc, feat, main_mark, second_mark, key)
+    } else {
+        ord <- integer(0)
+    }
 
     if (any(zero_mcs)) {
         mc_order <- c(colnames(feat)[ord], colnames(feat_zero))
@@ -840,7 +844,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
                 cell_type_order <- get_mc_data(dataset, "metadata") %>%
                     left_join(metacell_types, by = "metacell") %>%
                     group_by(cell_type) %>%
-                    summarise(ord_mean = mean(!!sym(cell_type_metadata_order))) %>%
+                    summarise(ord_mean = mean(!!sym(cell_type_metadata_order), na.rm = TRUE)) %>%
                     arrange(ord_mean) %>%
                     pull(cell_type)
             }
@@ -852,10 +856,13 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
             secondary_order <- get_mc_data(dataset, "metadata") %>%
                 arrange(!!sym(metadata_order)) %>%
                 pull(metacell)
+            if (!any(secondary_order %in% colnames(mat))) { # e.g. the columns of the Outliers heatmap are cells
+                secondary_order <- NULL
+            }
         }
 
         if (!is.null(secondary_order) && !force_cell_type) {
-            mc_order <- intersect(secondary_order, colnames(mat))
+            mc_order <- union(intersect(secondary_order, colnames(mat)), colnames(mat))
             # transform to match the order of mat
             mc_order <- match(mc_order, colnames(mat))
         } else {

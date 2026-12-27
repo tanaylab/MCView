@@ -140,7 +140,8 @@ projection_selectors <- function(ns, dataset, output, input, gene_modules, globa
         shinyWidgets::updateVirtualSelect(
             session = session,
             inputId = "color_proj_metadata",
-            choices = c("Clipboard", dataset_metadata_fields(dataset(), atlas = atlas)),
+            # the clipboard has metacells of the query, not of the atlas
+            choices = c(if (!atlas) "Clipboard", dataset_metadata_fields(dataset(), atlas = atlas)),
             selected = dataset_metadata_fields(dataset(), atlas = atlas)[1]
         )
     })

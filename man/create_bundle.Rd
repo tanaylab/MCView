@@ -87,16 +87,16 @@ Note: when deploying to these services - make sure you have the MCView package i
 }
 \examples{
 \dontrun{
-MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC")
+MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC_bundle")
 
 # latest release
-MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC", self_contained = TRUE)
+MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC_bundle", self_contained = TRUE)
 
 # development version
 MCView::create_bundle(
     project = "PBMC",
     path = getwd(),
-    name = "PBMC",
+    name = "PBMC_bundle",
     self_contained = TRUE,
     branch = NULL
 )
@@ -105,7 +105,7 @@ MCView::create_bundle(
 MCView::create_bundle(
     project = "PBMC",
     path = getwd(),
-    name = "PBMC",
+    name = "PBMC_bundle",
     self_contained = TRUE,
     branch = "feat@atlas-projection"
 )

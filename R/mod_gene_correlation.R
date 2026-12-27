@@ -344,6 +344,8 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             # Reactive values
             parsed_genes <- reactiveVal(character(0))
             correlation_results <- reactiveVal(NULL)
+            # the parameters of correlation_results (the inputs can change after the calculation)
+            calculation <- reactiveVal(NULL)
             calculation_status <- reactiveVal("")
 
             # Parse genes from input
@@ -504,6 +506,11 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                     # Module mode - no additional limit beyond existing logic
                 }
 
+                if (isTRUE(input$enable_cell_type_filter) && length(input$selected_cell_types) == 0) {
+                    showNotification("Please choose at least one cell type, or turn off \"Filter by cell types\"", type = "error")
+                    return()
+                }
+
                 # Show progress
                 calculation_status("Calculating correlations...")
 
@@ -561,6 +568,15 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
 
                             incProgress(0.2, detail = "Finalizing")
 
+                            calculation(list(
+                                mode = input$correlation_mode,
+                                analysis_type = input$analysis_type %||% "find_genes",
+                                direction = input$correlation_direction,
+                                threshold = input$cor_threshold,
+                                genes = valid_genes,
+                                cell_types = cell_type_filter,
+                                metacells = if (!is.null(cell_type_filter)) metacell_types()$metacell[metacell_types()$cell_type %in% cell_type_filter]
+                            ))
                             correlation_results(results)
                             calculation_status(paste("Calculated correlations for", length(valid_genes), "genes"))
 
@@ -577,6 +593,11 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                     )
                 })
             })
+
+            # Gene-gene correlations are not filtered by direction
+            is_gene_gene <- function() {
+                calculation()$mode == "individual" && calculation()$analysis_type == "gene_gene_cor"
+            }
 
             # Status display
             output$status_display <- renderUI({
@@ -629,9 +650,10 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                     cluster = input$cluster_heatmap,
                     max_genes = input$heatmap_top_genes,
                     mask_low_correlations = input$mask_low_correlations,
-                    correlation_mode = input$correlation_mode
+                    correlation_mode = calculation()$mode,
+                    metacells = calculation()$metacells
                 )
-            }) %>% bindCache(req_plot_size(), correlation_results(), dataset(), input$heatmap_top_genes, input$cluster_heatmap, input$mask_low_correlations, input$correlation_mode, sizePolicy = plot_size_policy)
+            }) %>% bindCache(req_plot_size(), correlation_results(), dataset(), input$heatmap_top_genes, input$cluster_heatmap, input$mask_low_correlations, calculation()$mode, calculation()$metacells, sizePolicy = plot_size_policy)
 
             # Barplot visualization
             output$correlation_barplot <- plotly::renderPlotly({
@@ -653,8 +675,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                 filtered_data <- correlation_results()
 
                 # Apply direction filter (except for gene-gene correlations)
-                if (input$correlation_mode == "individual" &&
-                    !is.null(input$analysis_type) && input$analysis_type == "gene_gene_cor") {
+                if (is_gene_gene()) {
                     # For gene-gene correlations, don't apply direction filter
                 } else {
                     if (input$correlation_direction == "positive") {
@@ -704,8 +725,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                 all_genes <- correlation_results()
 
                 # Apply direction filter (except for gene-gene correlations)
-                if (input$correlation_mode == "individual" &&
-                    !is.null(input$analysis_type) && input$analysis_type == "gene_gene_cor") {
+                if (is_gene_gene()) {
                     # For gene-gene correlations, don't apply direction filter
                 } else {
                     if (input$correlation_direction == "positive") {
@@ -735,7 +755,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             # Export functionality
             output$download_correlations <- downloadHandler(
                 filename = function() {
-                    mode_suffix <- ifelse(input$correlation_mode == "individual", "individual", "module")
+                    mode_suffix <- ifelse(calculation()$mode == "individual", "individual", "module")
                     paste0("gene_correlations_", mode_suffix, "_", Sys.Date(), ".csv")
                 },
                 content = function(file) {
@@ -744,8 +764,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                     data <- correlation_results()
 
                     # Apply direction filter (except for gene-gene correlations)
-                    if (input$correlation_mode == "individual" &&
-                        !is.null(input$analysis_type) && input$analysis_type == "gene_gene_cor") {
+                    if (is_gene_gene()) {
                         # For gene-gene correlations, don't apply direction filter
                     } else {
                         if (input$correlation_direction == "positive") {
@@ -770,11 +789,13 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                     writeLines(c(
                         "# MCView Gene Correlation Export",
                         paste("# Date:", Sys.time()),
-                        paste("# Mode:", input$correlation_mode),
-                        paste("# Analysis type:", if (!is.null(input$analysis_type)) input$analysis_type else "find_genes"),
-                        paste("# Direction:", input$correlation_direction),
-                        paste("# Threshold:", input$cor_threshold),
-                        paste("# Input genes:", paste(parsed_genes(), collapse = ", ")),
+                        paste("# Mode:", calculation()$mode),
+                        paste("# Analysis type:", calculation()$analysis_type),
+                        # the results are filtered by the direction of the calculation, then by the current one
+                        paste("# Direction:", if (calculation()$direction == "both") input$correlation_direction else calculation()$direction),
+                        paste("# Threshold:", calculation()$threshold),
+                        paste("# Input genes:", paste(calculation()$genes, collapse = ", ")),
+                        paste("# Cell types:", if (is.null(calculation()$cell_types)) "all" else paste(calculation()$cell_types, collapse = ", ")),
                         paste("# Total correlations:", nrow(data)),
                         ""
                     ), file)

@@ -136,38 +136,46 @@ import_dataset <- function(project,
     project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
 
     if (missing(dataset)) {
-        dataset <- basename(project)
+        dataset <- basename(fs::path_abs(project))
         cli::cli_alert_info("Setting dataset name to {.field {dataset}}. Set {.field dataset} to a different name if you want to change it.")
     }
 
-    if (!grepl("^[A-Za-z0-9_.-]+$", dataset)) {
-        cli_abort("Dataset name can only contain letters, numbers, '.', '-' and '_'")
+    # a name that starts with a dot is a hidden directory (which dataset_ls() doesn't list), or the cache directory
+    # itself ('.') or the project ('..')
+    if (!grepl("^[A-Za-z0-9_-][A-Za-z0-9_.-]*$", dataset)) {
+        cli_abort("Dataset name can only contain letters, numbers, '.', '-' and '_', and cannot start with '.'")
     }
 
     cli_alert_info("Importing {.field {dataset}}")
 
+    cache_dir <- project_cache_dir(project)
+    dataset_dir <- fs::path(cache_dir, dataset)
+
     # if dataset directory already exists and overwrite is FALSE - throw an error
-    if (fs::dir_exists(fs::path(project_cache_dir(project), dataset))) {
+    if (is_dataset_dir(dataset_dir)) {
         if (!overwrite) {
             cli_abort("Dataset {.field {dataset}} already exists in project {.field {project}}. If you want to overwrite it, set {.field overwrite=TRUE}.")
         } else {
             cli_alert_warning("Dataset {.field {dataset}} already exists in project {.field {project}}. Overwriting it.")
         }
-        # delete the dataset directory
-        fs::dir_delete(fs::path(project_cache_dir(project), dataset))
     }
 
-    cache_dir <- project_cache_dir(project)
-
-    # a failed import leaves no partial dataset, which would stop the app from loading the project
-    dataset_dir <- fs::path(cache_dir, dataset)
-    imported <- FALSE
-    on.exit(if (!imported && fs::dir_exists(dataset_dir)) fs::dir_delete(dataset_dir), add = TRUE)
+    # The import writes to a hidden directory (which dataset_ls() doesn't list), and replaces the existing dataset only
+    # when it is complete. A failed import only deletes its own directory.
+    dataset_name <- dataset
+    dataset <- basename(tempfile(paste0(".", dataset_name, ".importing-"), tmpdir = cache_dir))
+    import_dir <- fs::path(cache_dir, dataset)
+    leftovers <- fs::dir_ls(cache_dir, all = TRUE, type = "directory", regexp = paste0("/\\.", gsub(".", "\\.", dataset_name, fixed = TRUE), "\\.(importing|old)-[^/]*$"))
+    if (length(leftovers) > 0) {
+        cli_alert_warning("Found directories of other imports of {.field {dataset_name}}: {.file {leftovers}}. If no other import is running, they were left by imports that were killed and can be deleted.")
+    }
+    on.exit(delete_dataset_dir(import_dir), add = TRUE)
 
     # if anndata is an anndata object - just use it
     if (inherits(anndata_file, "AnnDataR6")) {
         cli_alert_info("Using the provided anndata object")
         adata <- anndata_file
+        anndata_name <- "anndata object"
     } else {
         if (!fs::file_exists(anndata_file)) {
             cli_abort("{.file {anndata_file}} doesn't exist. Maybe there is a typo?")
@@ -175,18 +183,27 @@ import_dataset <- function(project,
 
         cli_alert_info("Reading {.file {anndata_file}}")
         adata <- read_h5ad(anndata_file)
+        anndata_name <- anndata_file
     }
 
-    if (is.null(adata$uns$mcview_format)) {
-        cli_abort("The anndata file {.file {anndata_file}} is missing the {.field mcview_format} field. Did you run the {.code compute_for_mcview()} function in the {.pkg metacells} package?")
+    # read before adata is subsetted: missing fields of a view are an error rather than NULL
+    uns <- adata$uns
+
+    if (is.null(uns$mcview_format)) {
+        cli_abort("The anndata file {.file {anndata_name}} is missing the {.field mcview_format} field. Did you run the {.code compute_for_mcview()} function in the {.pkg metacells} package?")
     }
 
-    if (adata$uns$mcview_format != "1.0") {
-        cli_abort("The file {.file {anndata_file}} was created by an old version of {.pkg metacells}. Please convert it to the new format and try again. The conversion script can be found at: {.url https://github.com/tanaylab/metacells/blob/master/bin/convert_0.8_to_0.9.py}")
+    if (uns$mcview_format != "1.0") {
+        cli_abort("The file {.file {anndata_name}} was created by an old version of {.pkg metacells}. Please convert it to the new format and try again. The conversion script can be found at: {.url https://github.com/tanaylab/metacells/blob/master/bin/convert_0.8_to_0.9.py}")
     }
 
     if (rlang::has_name(adata$obs, "hidden")) {
         adata <- adata[!adata$obs$hidden, ]
+    }
+
+    duplicated_genes <- unique(colnames(adata$X)[duplicated(colnames(adata$X))])
+    if (length(duplicated_genes) > 0) {
+        cli_abort("Some gene names appear more than once in {.file {anndata_name}}: {.val {duplicated_genes}}. Please make them unique (e.g. using {.code adata.var_names_make_unique()} in python).")
     }
 
     # sort the gene names lexycographically
@@ -194,7 +211,7 @@ import_dataset <- function(project,
 
     cli_alert_info("Processing metacell matrix")
     if (is.null(adata$obs$total_umis)) {
-        cli_abort("The file {.file {anndata_file}} doesn't contain the metacell sum. Please convert it to the new format and try again.")
+        cli_abort("The file {.file {anndata_name}} doesn't contain the metacell sum. Please convert it to the new format and try again.")
     }
     mc_sum <- adata$obs$total_umis
     names(mc_sum) <- rownames(adata$obs)
@@ -225,7 +242,7 @@ import_dataset <- function(project,
     if (!is.null(metadata_colors)) {
         cli_alert_info("Processing metadata colors")
         if (is.character(metadata_colors)) {
-            metadata_colors <- yaml::read_yaml(metadata_colors) %>% as_tibble()
+            metadata_colors <- yaml::read_yaml(metadata_colors)
         }
         metadata_colors <- parse_metadata_colors(metadata_colors, metadata)
         serialize_shiny_data(metadata_colors, "metadata_colors", dataset = dataset, cache_dir = cache_dir)
@@ -236,6 +253,10 @@ import_dataset <- function(project,
         update_2d_projection(project, dataset, layout, default_graph)
     } else {
         load_default_2d_projection(project, dataset, adata, mc_egc, umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
+        if (!is.null(layout) || !is.null(default_graph)) { # only one of them was given: take the other from the default
+            mc2d <- load_shiny_data("mc2d", dataset, cache_dir)
+            update_2d_projection(project, dataset, layout %||% mc2d_to_df(mc2d), default_graph %||% rename(mc2d$graph, from = mc1, to = mc2))
+        }
     }
 
     if (!is.null(metacell_graphs)) {
@@ -247,7 +268,7 @@ import_dataset <- function(project,
     cli_alert_info("Calculating top genes per metacell (marker genes)")
     lateral_field <- "lateral_gene"
 
-    if (is.null(adata$var[, lateral_field])) {
+    if (!has_name(adata$var, lateral_field)) {
         lateral_genes <- c()
         lateral <- rep(FALSE, nrow(mc_egc))
     } else {
@@ -270,10 +291,15 @@ import_dataset <- function(project,
     serialize_shiny_data(noisy_genes, "noisy_genes", dataset = dataset, cache_dir = cache_dir)
 
 
-    if (is.null(adata$var[, "marker_gene"])) {
+    if (!has_name(adata$var, "marker_gene")) {
         marker_genes <- calc_marker_genes(mc_egc[!lateral, ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     } else {
         marker_genes <- calc_marker_genes(mc_egc[adata$var[, "marker_gene"], ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
+    }
+    # without the genes that make up metacells with too few markers (they have no fold)
+    markers_with_fold <- marker_genes %>% filter(!is.na(fp))
+    if (length(unique(markers_with_fold$gene)) >= 2) {
+        marker_genes <- markers_with_fold
     }
     serialize_shiny_data(marker_genes, "marker_genes", dataset = dataset, cache_dir = cache_dir)
 
@@ -341,7 +367,7 @@ import_dataset <- function(project,
             cli_alert_warning("{.field cell_type_field} was ignored since {.field metacell_types_file} was set.")
         }
         cli_alert_info("Loading metacell type annotations from {.file {metacell_types_file}}")
-        metacell_types <- fread(metacell_types_file)
+        metacell_types <- fread_ids(metacell_types_file)
         if (has_name(metacell_types, "color")) {
             if (is.null(cell_type_colors_file)) {
                 cli_alert_info("Loading cell type colors from the 'color' field at {.file {metacell_types_file}}")
@@ -539,8 +565,8 @@ import_dataset <- function(project,
             mutate(
                 gene = modify_gene_names(gene, gene_names),
                 avg = gene_avgs[gene],
-                obs = purrr::map2_dbl(gene, idxs, ~ obs_zeros[.y, .x]),
-                exp = purrr::map2_dbl(gene, idxs, ~ exp_zeros[.y, .x]),
+                obs = obs_zeros[cbind(idxs, seq_along(idxs))],
+                exp = exp_zeros[cbind(idxs, seq_along(idxs))],
                 metacell = rownames(obs_zeros)[idxs],
                 type = case_when(
                     (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
@@ -568,7 +594,7 @@ import_dataset <- function(project,
     serialize_shiny_data(mc_qc_metadata, "mc_qc_metadata", dataset = dataset, cache_dir = cache_dir)
 
     qc_stats <- list(
-        n_outliers = adata$uns$outliers,
+        n_outliers = uns$outliers,
         n_cells = sum(mc_qc_metadata$cells),
         n_umis = sum(mc_qc_metadata$umis),
         median_umis_per_metacell = median(mc_qc_metadata$umis, na.rm = TRUE),
@@ -580,8 +606,11 @@ import_dataset <- function(project,
         cli::cli_abort("A column named {.field 'gene'} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
     }
 
-    gene_qc <- adata$var %>%
+    gene_var <- adata$var %>%
         rownames_to_column("gene") %>%
+        mutate(gene = modify_gene_names(gene, gene_names))
+
+    gene_qc <- gene_var %>%
         select(gene) %>%
         mutate(max_expr = matrixStats::rowMaxs(mc_egc)) %>%
         mutate(type = case_when(
@@ -600,19 +629,13 @@ import_dataset <- function(project,
     }
 
     if (has_name(adata$var, "correction_factor")) {
-        if (has_name(adata$var, "gene")) {
-            cli::cli_abort("A column named {.field gene} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
-        }
         gene_qc <- gene_qc %>%
-            left_join(adata$var %>% rownames_to_column("gene") %>% select(gene, correction_factor), by = "gene")
+            left_join(gene_var %>% select(gene, correction_factor), by = "gene")
     }
 
     if (any(grepl("^fitted_gene", colnames(adata$var)))) {
-        if (has_name(adata$var, "gene")) {
-            cli::cli_abort("A column named {.field gene} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
-        }
         gene_qc <- gene_qc %>%
-            left_join(adata$var %>% rownames_to_column("gene") %>% select(gene, starts_with("fitted_gene")), by = "gene")
+            left_join(gene_var %>% select(gene, starts_with("fitted_gene")), by = "gene")
     }
 
     serialize_shiny_data(gene_qc, "gene_qc", dataset = dataset, cache_dir = cache_dir)
@@ -650,7 +673,9 @@ import_dataset <- function(project,
         serialize_shiny_data(default_clusterings, "default_clusterings", dataset = dataset, cache_dir = cache_dir)
     }
 
-    imported <- TRUE
+    verify_qs2_files(import_dir)
+    replace_dataset_dir(import_dir, dataset_dir, overwrite = overwrite)
+    dataset <- dataset_name
 
     # write the version of the package
     writeLines(
@@ -659,12 +684,12 @@ import_dataset <- function(project,
     )
     cli::cli_alert_info("MCView version: {.field {utils::packageVersion('MCView')}}")
 
-    if (!is.null(adata$uns$metacells_algorithm)) {
+    if (!is.null(uns$metacells_algorithm)) {
         writeLines(
-            as.character(adata$uns$metacells_algorithm),
+            as.character(uns$metacells_algorithm),
             project_metacells_algorithm_file(project)
         )
-        cli::cli_alert_info("Metacells algorithm version: {.field {adata$uns$metacells_algorithm}}")
+        cli::cli_alert_info("Metacells algorithm version: {.field {uns$metacells_algorithm}}")
     }
 
     # Add app.R file to make the project ready for direct deployment
@@ -702,7 +727,63 @@ import_dataset <- function(project,
 #'
 #' @export
 dataset_rm <- function(project, dataset) {
-    fs::dir_delete(fs::path(project_cache_dir(project), dataset))
+    missing_datasets <- setdiff(dataset, dataset_ls(project))
+    if (length(missing_datasets) > 0) {
+        cli_abort("Dataset {.field {missing_datasets}} doesn't exist in project {.field {project}}.")
+    }
+    purrr::walk(fs::path(project_cache_dir(project), dataset), delete_dataset_dir)
+}
+
+is_dataset_dir <- function(dir) {
+    fs::dir_exists(dir) || fs::link_exists(dir)
+}
+
+# Delete a dataset's directory if it exists. When it is a link (e.g. to a dataset of another project), only the link
+# is deleted.
+delete_dataset_dir <- function(dir) {
+    if (fs::link_exists(dir)) {
+        fs::link_delete(dir)
+    } else if (fs::dir_exists(dir)) {
+        fs::dir_delete(dir)
+    }
+}
+
+# qs2::qs_save() doesn't fail when the disk is full: read the files back
+verify_qs2_files <- function(dir) {
+    purrr::walk(fs::dir_ls(dir, glob = "*.qs2"), function(file) {
+        tryCatch(
+            invisible(qs2::qs_read(file, validate_checksum = TRUE)),
+            error = function(e) cli_abort("{.file {basename(file)}} was not written completely. Is the disk full?", parent = e)
+        )
+    })
+}
+
+# Move new_dir to dataset_dir, and then delete the dataset that was there.
+replace_dataset_dir <- function(new_dir, dataset_dir, overwrite = TRUE) {
+    old_dir <- NULL
+    suspendInterrupts({
+        if (is_dataset_dir(dataset_dir)) {
+            if (!overwrite) { # written by another import in the meantime
+                cli_abort("Dataset {.file {dataset_dir}} already exists. If you want to overwrite it, set {.field overwrite=TRUE}.")
+            }
+            old_dir <- tempfile(paste0(".", basename(dataset_dir), ".old-"), tmpdir = dirname(dataset_dir))
+            if (!file.rename(dataset_dir, old_dir)) {
+                cli_abort("Could not replace the existing dataset {.file {dataset_dir}}. Do you have write permissions?")
+            }
+        }
+        if (!file.rename(new_dir, dataset_dir)) {
+            if (!is.null(old_dir)) {
+                file.rename(old_dir, dataset_dir)
+            }
+            cli_abort("Could not write the dataset {.file {dataset_dir}}. Is another import of it running?")
+        }
+    })
+    if (!is.null(old_dir)) {
+        tryCatch(
+            delete_dataset_dir(old_dir),
+            error = function(e) cli_warn("Could not delete {.file {old_dir}}, which holds the previous dataset: {conditionMessage(e)}")
+        )
+    }
 }
 
 #' List datasets in a project
@@ -749,11 +830,13 @@ calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
 
 color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
     cli_alert_info("Generating cell type colors using {.pkg chameleon} package.")
-    feat_mat <- mc_egc[marker_genes, ]
+    # the metacells in the order of metacell_types, as their groups below
+    metacells <- as.character(metacell_types$metacell)
+    feat_mat <- mc_egc[marker_genes, metacells]
 
     if (all(c("u", "v", "w") %in% colnames(adata$obs))) {
         cli_alert_info("Coloring using pre-calculated 3D umap")
-        umap_data <- adata$obs %>% select(any_of(c("u", "v", "w")))
+        umap_data <- adata$obs[metacells, c("u", "v", "w")]
         color_of_clusters <- chameleon::data_colors(umap_data, groups = metacell_types$cell_type, run_umap = FALSE)
     } else {
         cli_alert_info("Coloring using umap on feature matrix")

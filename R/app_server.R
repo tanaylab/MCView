@@ -5,27 +5,26 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
-    if (length(dataset_ls(project)) > 1) {
+    # listed once: dataset() is called many times, and the project can be on a slow file system
+    datasets <- dataset_ls(project)
+    if (length(datasets) > 1) {
         dataset <- reactive(input$dataset)
     } else {
-        dataset <- function() {
-            dataset_ls(project)[1]
-        }
+        dataset <- function() datasets[1]
     }
 
-    globals <- reactiveValues()
+    # the choices of the user that a dataset switch keeps
+    globals <- reactiveValues(active_tabs = config$tabs, plotly_scale = 1, plotly_format = "svg")
 
     observe({
         globals$screen_width <- input$screen_width
         globals$screen_height <- input$screen_height
+    })
+
+    observe({
         globals$clipboard <- character(0)
-        globals$active_tabs <- config$tabs
         globals$mc2d <- get_mc_data(dataset(), "mc2d")
         globals$anchor_genes <- get_mc_data(dataset(), "umap_anchors")
-        globals$plotly_scale <- 1
-        globals$plotly_format <- "svg"
-        globals$plotly_width <- NULL
-        globals$plotly_height <- NULL
     })
 
     observe({
@@ -36,7 +35,7 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
-        items_list <- purrr::map(tab_defs[globals$active_tabs], ~ {
+        items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
             shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon))
         })
 
@@ -141,6 +140,11 @@ app_server <- function(input, output, session) {
         #     Rprof(NULL)
         # })
     }
+}
+
+# The tabs to show in the menu: without the ones that the user added in another dataset, if this one has no data for them
+menu_tabs <- function(active_tabs, dataset) {
+    active_tabs[active_tabs %in% c(config$tabs, available_tabs(dataset))]
 }
 
 # The tabs that dataset has the data for

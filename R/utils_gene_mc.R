@@ -105,8 +105,8 @@ calc_top_cors_uncached <- function(dataset, gene, type, data_vec, metacell_filte
 }
 
 # Pearson correlations of each column of x (a row per metacell) with log2(egc + egc_epsilon) of every gene
-# in `genes`, over `metacells`, skipping metacells with missing values in x. Computed in chunks of genes,
-# so the full genes x metacells log2 egc matrix is never built.
+# in `genes`, over `metacells`, skipping metacells with missing values in x. Computed in blocks of genes
+# (in parallel with OpenMP, up to 4 threads), so the full genes x metacells log2 egc matrix is never built.
 # Returns a genes x ncol(x) matrix.
 cor_log_egc <- function(dataset, x, genes, metacells, atlas = FALSE) {
     stopifnot(nrow(x) == length(metacells))
@@ -115,7 +115,6 @@ cor_log_egc <- function(dataset, x, genes, metacells, atlas = FALSE) {
 
     complete <- rowSums(is.na(x)) == 0
     cols <- match(metacells[complete], colnames(mc_mat))
-    all_cols <- identical(cols, seq_len(ncol(mc_mat)))
     x <- x[complete, , drop = FALSE]
     # A constant column (e.g. a gene without counts) has no correlations (NaN, as stats::cor gives NA). Zero it
     # explicitly: scale() centers by colMeans(), which sums in double precision where long double is the same as
@@ -124,31 +123,31 @@ cor_log_egc <- function(dataset, x, genes, metacells, atlas = FALSE) {
     x <- scale(x, scale = FALSE)
     x[, constant] <- 0
     x_norm <- sqrt(colSums(x^2))
+    rows <- match(genes, rownames(mc_mat))
+    stopifnot(!anyNA(rows), !anyNA(cols))
+    if (!is.matrix(mc_mat) || !is.double(mc_mat)) { # imports store a matrix of doubles
+        mc_mat <- as.matrix(mc_mat)
+        storage.mode(mc_mat) <- "double"
+    }
     # log(egc / egc_epsilon + 1), i.e. log2(egc + egc_epsilon) shifted and scaled, which doesn't change the
     # correlation. Zero counts are exactly 0, so all-zero genes get NaN.
-    mc_scale <- 1 / (unname(mc_sum[cols]) * egc_epsilon)
-    chunk_size <- 200
-    rows <- match(genes, rownames(mc_mat))
-    cors <- do.call(rbind, lapply(split(rows, ceiling(seq_along(rows) / chunk_size)), function(chunk) {
-        # one expression without intermediate variables: R then writes the product and the log1p into
-        # the memory of the temporary subset instead of allocating a new matrix for each
-        lfp <- log1p((if (all_cols) mc_mat[chunk, , drop = FALSE] else mc_mat[chunk, cols, drop = FALSE]) * rep(mc_scale, each = length(chunk)))
-        lfp_norm <- sqrt(matrixStats::rowVars(lfp) * (nrow(x) - 1))
-        (lfp %*% x) / outer(lfp_norm, x_norm)
-    }))
+    mc_scale <- as.double(1 / (unname(mc_sum[cols]) * egc_epsilon))
+    cors <- .Call(cor_log1p, mc_mat, rows, cols, mc_scale, x, as.double(x_norm))
     dimnames(cors) <- list(genes, colnames(x))
 
     return(cors)
 }
 
-# The n highest and/or lowest correlations
+# The n highest and/or lowest correlations. With both, a gene is returned once also when there are fewer than 2 * n.
 select_top_cors <- function(cors, type, n = 30) {
     if (type == "pos") {
         cors <- head(sort(cors, decreasing = TRUE), n = n)
     } else if (type == "neg") {
         cors <- head(sort(cors), n = n)
     } else {
-        cors <- c(head(sort(cors, decreasing = TRUE), n = n), head(sort(cors), n = n))
+        highest <- head(order(cors, decreasing = TRUE, na.last = NA), n = n)
+        lowest <- head(order(cors, na.last = NA), n = n)
+        cors <- cors[union(highest, lowest)]
     }
     # not enframe(): c() of two empty vectors drops their names, and enframe() then numbers the rows
     df <- tibble(gene2 = names(cors) %||% character(0), cor = unname(cors))
@@ -387,9 +386,12 @@ calc_gene_gene_correlations <- function(dataset, genes, cell_type_filter = NULL,
 #' @param dataset Dataset name
 #' @param cluster Whether to cluster genes
 #' @param max_genes Maximum number of genes to include in heatmap
+#' @param mask_low_correlations Show the absolute correlations below 0.3 as neutral
+#' @param correlation_mode "individual" or "module": how the input genes are labelled
+#' @param metacells Metacells to compute the correlations on (default: all)
 plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
                                      cluster = TRUE, max_genes = 50, mask_low_correlations = FALSE,
-                                     correlation_mode = "individual") {
+                                     correlation_mode = "individual", metacells = NULL) {
     # Get top correlated genes across all input genes
     top_genes <- correlation_results %>%
         arrange(desc(abs(cor))) %>%
@@ -405,7 +407,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
     }
 
     # Get expression matrix for these genes
-    mc_egc <- get_mc_egc(dataset, genes = all_genes)
+    mc_egc <- get_mc_egc(dataset, genes = all_genes, metacells = metacells)
     genes_in_data <- intersect(all_genes, rownames(mc_egc))
 
     if (length(genes_in_data) < 2) {
@@ -446,16 +448,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         )
     }
 
-    # Safety check for clustering - disable clustering if too many NAs
-    if (cluster && mask_low_correlations) {
-        na_proportion <- sum(is.na(cor_matrix_display)) / length(cor_matrix_display)
-        if (na_proportion > 0.5) {
-            cluster <- FALSE
-            warning("Disabled clustering due to too many masked correlations (>50% NAs)")
-        }
-    }
-
-    # Additional safety check - ensure matrix is suitable for clustering
+    # Safety check - ensure matrix is suitable for clustering
     if (cluster) {
         # Check if we have enough non-NA values for clustering
         min_complete_pairs <- apply(cor_matrix_display, 1, function(x) sum(!is.na(x)))
@@ -470,6 +463,12 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         breaks = c(-1, -0.5, 0, 0.5, 1),
         colors = c("#313695", "#74ADD1", "white", "#F46D43", "#A50026")
     )
+    if (mask_low_correlations) { # only the colors, so that the clustering uses all the correlations
+        breaks <- c(-1, -0.5, -0.3, -0.3 + 1e-6, 0.3 - 1e-6, 0.3, 0.5, 1)
+        colors <- col_fun(breaks)
+        colors[4:5] <- "white"
+        col_fun <- circlize::colorRamp2(breaks = breaks, colors = colors)
+    }
 
     # Annotation colors
     if (correlation_mode == "module") {
@@ -515,7 +514,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         if (requireNamespace("pheatmap", quietly = TRUE)) {
             pheatmap::pheatmap(
                 cor_matrix_display,
-                color = colorRampPalette(c("#313695", "#74ADD1", "white", "#F46D43", "#A50026"))(100),
+                color = col_fun(seq(-0.99, 0.99, length.out = 100)),
                 breaks = seq(-1, 1, length.out = 101),
                 na_col = "grey90",
                 cluster_rows = cluster,
@@ -532,7 +531,9 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
             # Simple base R heatmap
             heatmap(cor_matrix_display,
                 main = "Gene Correlations",
-                col = colorRampPalette(c("blue", "white", "red"))(50)
+                scale = "none",
+                zlim = c(-1, 1),
+                col = col_fun(seq(-0.99, 0.99, length.out = 100))
             )
         }
     }

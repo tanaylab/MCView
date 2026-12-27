@@ -13,7 +13,7 @@ test_that("update_metacell_types works", {
     expect_true(all(metacell_types$cell_type[1:50] == 1))
 })
 
-test_that("update_metacell_types works with missing cell types", {
+test_that("update_metacell_types keeps the cell types of metacells that are missing from the file", {
     init_config(project = project_dir)
     load_all_data(cache_dir = project_cache_dir(project_dir))
     orig_mc_types <- get_metacell_types_data("PBMC163k")
@@ -30,7 +30,8 @@ test_that("update_metacell_types works with missing cell types", {
     metacell_types <- get_metacell_types_data("PBMC163k")
     f <- metacell_types$metacell %in% missing_mcs
     expect_equal(sum(f), 50)
-    expect_true(all(metacell_types$cell_type[f] == "(Missing)"))
+    orig_types <- orig_mc_types$cell_type[match(metacell_types$metacell[f], orig_mc_types$metacell)]
+    expect_equal(as.character(metacell_types$cell_type[f]), as.character(orig_types))
     expect_true(all(!is.na(metacell_types$cell_type[!f])))
 
     expect_equal(nrow(metacell_types %>% filter(!f) %>% anti_join(metacell_types %>% filter(!f))), 0)

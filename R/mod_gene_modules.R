@@ -457,18 +457,18 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     })
 
     observeEvent(input$add_genes, {
-        add_genes_to_gene_module(input$genes_to_add, gene_modules, genes)
+        add_genes_to_gene_module(input$genes_to_add, gene_modules, genes, dataset())
         shinyWidgets::updateVirtualSelect(session = session, inputId = "genes_to_add", selected = character(0))
     })
 
     # Add from top-correlated list
     observeEvent(input$add_genes_from_top_cor_list, {
-        add_genes_to_gene_module(input$selected_top_genes, gene_modules, genes)
+        add_genes_to_gene_module(input$selected_top_genes, gene_modules, genes, dataset())
     })
 
     # Add from Diff. Expr selection
     observeEvent(input$add_selected_genes, {
-        add_genes_to_gene_module(selected_genes(), gene_modules, genes)
+        add_genes_to_gene_module(selected_genes(), gene_modules, genes, dataset())
     })
 
     # Move genes
@@ -482,7 +482,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
                     ns("selected_gene_module_move"),
                     "Selected a gene module to move the gene(s) to:",
                     inline = TRUE,
-                    choices = values$module_list,
+                    choices = setdiff(values$module_list, input$selected_gene_module),
                     selected = NULL,
                     multiple = FALSE
                 ),
@@ -496,6 +496,8 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
 
     observeEvent(input$move_genes, {
         req(input$selected_gene_module_move)
+        # moving to the same module would remove the genes from it
+        req(input$selected_gene_module_move != input$selected_gene_module)
         rows <- input$genes_table_rows_selected
         req(!is.null(rows) && length(rows) > 0)
         req(genes())
@@ -550,7 +552,9 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     )
 }
 
-add_genes_to_gene_module <- function(new_genes_input, gene_modules, genes) {
+add_genes_to_gene_module <- function(new_genes_input, gene_modules, genes, dataset) {
+    # e.g. genes selected in a plot of the previous dataset
+    new_genes_input <- new_genes_input[new_genes_input %in% gene_names(dataset)]
     req(new_genes_input)
     to_add <- unique(new_genes_input[!(new_genes_input %in% gene_modules()$gene)])
     to_add <- to_add[!(to_add %in% genes())]

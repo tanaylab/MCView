@@ -33,7 +33,7 @@ update_metadata <- function(project,
     cli_alert_info("Processing metadata")
 
     init_config(project = project)
-    load_all_data(cache_dir = cache_dir)
+    load_all_data(cache_dir = cache_dir, datasets = dataset)
 
     metacells <- get_metacell_ids(project, dataset)
     metadata <- load_metadata(metadata, metadata_fields, metacells, adata)
@@ -41,14 +41,11 @@ update_metadata <- function(project,
     prev_metadata_file <- fs::path(cache_dir, dataset, "metadata.tsv")
     if (fs::file_exists(prev_metadata_file) && !overwrite) {
         cli_alert_info("Merging with previous metadata")
-        prev_metadata <- fread(prev_metadata_file) %>%
-            mutate(metacell = as.character(metacell)) %>%
-            as_tibble()
+        prev_metadata <- fread_ids(prev_metadata_file)
         metadata <- prev_metadata %>%
             select(-any_of(setdiff(colnames(metadata), "metacell"))) %>%
-            left_join(metadata, by = "metacell")
+            full_join(metadata, by = "metacell")
     }
-
 
     serialize_shiny_data(
         metadata %>% select(metacell, everything()),
@@ -80,11 +77,11 @@ update_metadata_colors <- function(project,
     if (!fs::file_exists(prev_metadata_file)) {
         cli_abort("No metadata found for project {.field {project}}. Please call {.code update_metadata} to add it and then run {.code update_metadata_colors} again.")
     }
-    metadata <- tgutil::fread(prev_metadata_file) %>% as_tibble()
+    metadata <- fread_ids(prev_metadata_file)
 
     cli_alert_info("Processing metadata colors")
     if (is.character(metadata_colors)) {
-        metadata_colors <- yaml::read_yaml(metadata_colors) %>% as_tibble()
+        metadata_colors <- yaml::read_yaml(metadata_colors)
     }
 
     new_metadata_colors <- parse_metadata_colors(metadata_colors, metadata)
@@ -139,7 +136,7 @@ update_metadata_colors <- function(project,
 #' @export
 import_cell_metadata <- function(project, dataset, cell_metadata, cell_to_metacell = NULL, summarise_md = FALSE, add_samples_tab = TRUE, ...) {
     if (is.character(cell_metadata)) {
-        cell_metadata <- tgutil::fread(cell_metadata) %>% as_tibble()
+        cell_metadata <- fread_ids(cell_metadata)
     }
 
     if (colnames(cell_metadata)[1] != "cell_id") {
@@ -147,7 +144,7 @@ import_cell_metadata <- function(project, dataset, cell_metadata, cell_to_metace
     }
 
     if (is.character(cell_to_metacell)) {
-        cell_to_metacell <- tgutil::fread(cell_to_metacell) %>% as_tibble()
+        cell_to_metacell <- fread_ids(cell_to_metacell)
     }
 
     if (is.null(cell_to_metacell)) {
@@ -170,7 +167,13 @@ import_cell_metadata <- function(project, dataset, cell_metadata, cell_to_metace
         cli_alert_warning("The following metacells from {.field cell_to_metacell} do not exist in the dataset: {.file {mcs}}")
     }
 
+    cell_to_metacell <- cell_to_metacell %>%
+        filter(metacell %in% metacells)
+
     # make sure there are no duplicated cell ids
+    if (anyDuplicated(cell_to_metacell$cell_id) > 0) {
+        cli_abort("There are duplicated cell ids in {.field cell_to_metacell}. Please make sure each cell belongs to a single metacell.")
+    }
     if (anyDuplicated(cell_metadata$cell_id) > 0) {
         cli_abort("There are duplicated cell ids in {.field cell_metadata}. Please make sure each cell has a unique id.")
     }
@@ -181,6 +184,9 @@ import_cell_metadata <- function(project, dataset, cell_metadata, cell_to_metace
 
     cell_metadata <- cell_metadata %>%
         filter(metacell %in% metacells)
+    if (has_name(cell_metadata, "samp_id") && !is.factor(cell_metadata$samp_id)) {
+        cell_metadata <- cell_metadata %>% mutate(samp_id = as.character(samp_id))
+    }
 
     if (nrow(cell_metadata) == 0) {
         cli_abort("No cells left after filtering non-existing metacells. Please check your {.field cell_to_metacell} data frame.")
@@ -308,11 +314,11 @@ add_tab <- function(tab, project) {
 #' @export
 cell_metadata_to_metacell <- function(cell_metadata, cell_to_metacell, func = mean, categorical = c()) {
     if (is.character(cell_metadata)) {
-        cell_metadata <- tgutil::fread(cell_metadata) %>% as_tibble()
+        cell_metadata <- fread_ids(cell_metadata)
     }
 
     if (is.character(cell_to_metacell)) {
-        cell_to_metacell <- tgutil::fread(cell_to_metacell) %>% as_tibble()
+        cell_to_metacell <- fread_ids(cell_to_metacell)
     }
 
     if (colnames(cell_metadata)[1] != "cell_id") {
@@ -466,7 +472,7 @@ load_metadata <- function(metadata, metadata_fields, metacells, adata = NULL) {
     metadata_df <- NULL
     if (!is.null(metadata)) {
         if (is.character(metadata)) {
-            metadata <- tgutil::fread(metadata) %>% as_tibble()
+            metadata <- fread_ids(metadata)
         }
         metadata_df <- parse_metadata(metadata, metacells)
     }
@@ -533,11 +539,19 @@ parse_metadata <- function(metadata, metacells) {
         cli_warn("Some metacells are missing from metadata: {.field {mcs}}")
     }
 
+    # cells without a metacell are sometimes summarised as metacell -1
+    metadata <- metadata %>% filter(metacell %in% metacells)
+
     fields <- metadata %>%
         select(-metacell) %>%
         colnames()
 
     return(metadata)
+}
+
+# Whether the colors of a metadata field are a color for each category, and not a list of colors and breaks
+is_category_colors <- function(colors) {
+    !is.null(names(colors)) && (all(lengths(colors) == 1) || identical(names(colors), c("colors", "categories")))
 }
 
 parse_metadata_colors <- function(metadata_colors, metadata) {
@@ -554,7 +568,7 @@ parse_metadata_colors <- function(metadata_colors, metadata) {
             cli_abort("{.field {.y}} in {.code metadata_colors} does not contain any colors.")
         }
 
-        if (is_numeric_field(metadata, .y)) {
+        if (is_numeric_field(metadata, .y) && !is_category_colors(.x)) {
             if (length(.x[[1]]) == 0) {
                 cli_abort("{.field {.y}} in {.code metadata_colors} does not contain any colors.")
             }
@@ -584,7 +598,7 @@ parse_metadata_colors <- function(metadata_colors, metadata) {
                     cli_abort("In metadata colors field {.field {.y}}, color vector doesn't have any names.")
                 }
 
-                res <- .x
+                res <- unlist(.x)
             }
             return(res)
         }

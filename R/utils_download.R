@@ -1,16 +1,15 @@
-#' create a bundle for current project
+#' zip the current project
 #'
-#' @return path to the new bundle
+#' The project is zipped in place, so several downloads can run at the same time.
+#'
+#' @return path to the zip file
 #'
 #' @noRd
 download_project <- function(file, project) {
-    dir <- tempdir()
-    bundle_dir <- fs::path(dir, project)
-
-    fs::dir_copy(project, bundle_dir)
-    on.exit(fs::dir_delete(bundle_dir))
+    project <- fs::path_abs(project)
     zip::zip(file,
-        bundle_dir,
+        fs::path_file(project),
+        root = fs::path_dir(project),
         include_directories = TRUE,
         recurse = TRUE,
         mode = "cherry-pick",

@@ -640,8 +640,9 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                             input$boxplot_axis_var,
                             dataset(),
                             color_by = input$confusion_color_by,
-                            cell_types = input$boxplot_cell_types,
-                            metacell_types = metacell_types()
+                            cell_types = if (input$x_axis_type == "cell_types") input$boxplot_cell_types else input$cell_type_filter,
+                            metacell_types = metacell_types(),
+                            cell_type_colors = cell_type_colors()
                         )
                     }
                 }

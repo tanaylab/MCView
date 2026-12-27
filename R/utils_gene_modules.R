@@ -113,19 +113,20 @@ calc_gene_modules <- function(mat, k = NULL, n_genes = 1000, minimal_max_log_fra
 select_top_fold_genes <- function(mat, n_genes = 1000,
                                   minimal_max_log_fraction = -13, minimal_relative_log_fraction = 3,
                                   egc_epsilon = 1e-5) {
-    egc <- t(t(mat) / colSums(mat))
+    totals <- colSums(mat)
 
-    legc <- log2(egc + egc_epsilon)
-    fold_matrix <- sweep(legc, 1, matrixStats::rowMedians(legc, na.rm = TRUE))
-    fold_matrix <- abs(fold_matrix)
-
-    max_log_fractions_of_genes <- matrixStats::rowMaxs(legc, na.rm = TRUE, useNames = TRUE)
-    max_relative_fraction_of_genes <- matrixStats::rowMaxs(fold_matrix, na.rm = TRUE, useNames = TRUE)
-
-    interesting_genes_mask <- (max_log_fractions_of_genes >= minimal_max_log_fraction) &
-        (max_relative_fraction_of_genes >= minimal_relative_log_fraction)
-
-    fold_matrix <- fold_matrix[interesting_genes_mask, ]
+    # by blocks of genes, keeping only the folds of the interesting genes
+    blocks <- split(seq_len(nrow(mat)), ceiling(seq_len(nrow(mat)) / marker_block_size(ncol(mat))))
+    folds <- lapply(unname(blocks), function(i) {
+        egc <- mat[i, , drop = FALSE]
+        legc <- log2(egc / rep(totals, each = nrow(egc)) + egc_epsilon)
+        fold <- abs(legc - matrixStats::rowMedians(legc, na.rm = TRUE))
+        interesting <- matrixStats::rowMaxs(legc, na.rm = TRUE) >= minimal_max_log_fraction &
+            matrixStats::rowMaxs(fold, na.rm = TRUE) >= minimal_relative_log_fraction
+        fold[interesting, , drop = FALSE]
+    })
+    fold_matrix <- do.call(rbind, folds)
+    rm(folds)
 
     if (nrow(fold_matrix) > n_genes) {
         gene_ranks <- matrixStats::colRanks(fold_matrix, useNames = TRUE, preserveShape = TRUE, ties.method = "first")
@@ -136,9 +137,8 @@ select_top_fold_genes <- function(mat, n_genes = 1000,
             head(n = n_genes) %>%
             names()
     } else {
-        cand_genes <- rownames(fold_matrix)
         # sort cand genes by maximum relative fraction
-        cand_genes <- names(sort(max_relative_fraction_of_genes[cand_genes], decreasing = TRUE))
+        cand_genes <- names(sort(matrixStats::rowMaxs(fold_matrix, na.rm = TRUE, useNames = TRUE), decreasing = TRUE))
     }
 
     return(cand_genes)

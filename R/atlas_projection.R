@@ -67,9 +67,7 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
     }
     serialize_shiny_data(mc_mat_corrected, "mc_mat_corrected", dataset = dataset, cache_dir = cache_dir)
 
-    proj_weights <- tgutil::fread(projection_weights_file) %>%
-        mutate(atlas = as.character(atlas), query = as.character(query)) %>%
-        as_tibble()
+    proj_weights <- fread_ids(projection_weights_file, id_columns = c("query", "atlas"))
     if (!all(rlang::has_name(proj_weights, c("query", "atlas", "weight")))) {
         cli_abort(".{file {projection_weights_file}} should have fields named 'query', 'atlas' and 'weight'")
     }

@@ -4,7 +4,8 @@
 #'
 #' This is usually done after a first iteration of annotation using the "Annotate" tab in the MCView annotation, which can export a valid \code{metacell_types_file}.
 #' The file should have a column named "metacell" with the metacell ids and another
-#' column named "cell_type" or "cluster" with the cell type assignment.
+#' column named "cell_type" or "cluster" with the cell type assignment. Metacells that are not in the file keep their
+#' current cell type.
 #'
 #' Note that the exported file from the __MCView__ app contains additional fields
 #' which will be ignored in this function.
@@ -37,12 +38,16 @@ update_metacell_types <- function(project, dataset, metacell_types_file) {
     prev_metacell_types <- prev_metacell_types %>%
         mutate(metacell = as.character(metacell))
 
-    raw_df <- fread(metacell_types_file)
+    raw_df <- fread_ids(metacell_types_file)
     metacell_types <- parse_metacell_types(raw_df)
 
+    rows <- match(prev_metacell_types$metacell, metacell_types$metacell)
+    n_kept <- sum(is.na(rows))
+    if (n_kept > 0) {
+        cli_alert_warning("{.val {n_kept}} metacells of the dataset are not in {.file {metacell_types_file}}. They keep their current cell type.")
+    }
     metacell_types <- prev_metacell_types %>%
-        select(-cell_type) %>%
-        left_join(metacell_types %>% select(metacell, cell_type), by = "metacell")
+        mutate(cell_type = ifelse(is.na(rows), as.character(cell_type), as.character(metacell_types$cell_type)[rows]))
 
     serialize_shiny_data(metacell_types, "metacell_types", dataset = dataset, cache_dir = project_cache_dir(project), flat = TRUE)
 
@@ -145,7 +150,7 @@ parse_cell_type_colors <- function(cell_type_colors) {
 
 parse_metacell_types <- function(metacell_types, metacells = NULL) {
     if (is.character(metacell_types)) {
-        metacell_types <- fread(metacell_types) %>% as_tibble()
+        metacell_types <- fread_ids(metacell_types)
     }
 
     if (!has_name(metacell_types, "metacell")) {
@@ -171,6 +176,11 @@ parse_metacell_types <- function(metacell_types, metacells = NULL) {
 
     metacell_types <- metacell_types %>%
         mutate(metacell = as.character(metacell))
+
+    duplicated_metacells <- unique(metacell_types$metacell[duplicated(metacell_types$metacell)])
+    if (length(duplicated_metacells) > 0) {
+        cli_abort("Some metacells appear more than once in the metacell types: {.field {duplicated_metacells}}")
+    }
 
     if (!is.null(metacells)) {
         unknown_metacells <- metacell_types$metacell[!(metacell_types$metacell %in% metacells)]

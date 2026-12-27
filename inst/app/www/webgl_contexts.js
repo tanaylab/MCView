@@ -57,6 +57,11 @@
         setTimeout(sync, 0);
     });
 
+    // A freed plot can also be shown without a tab switch, e.g. when its collapsed box is expanded.
+    $(document).on("shiny:visualchange", function(e) {
+        if (e.visible && e.target.mcviewReleased && e.target.offsetParent !== null) restore(e.target);
+    });
+
     // A plot that is redrawn several times (e.g. a new comparison) makes new contexts before the browser
     // collects those of its previous draws, so the browser can still drop the context of a plot that is
     // shown. Draw such a plot again. (The canvases of freed plots are not in the page: only the context

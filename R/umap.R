@@ -139,7 +139,7 @@ update_2d_projection <- function(project, dataset, layout, graph) {
 layout_and_graph_to_mc2d <- function(layout, graph, metacells, warn_function = cli_warn, error_function = cli_abort) {
     if (is.character(layout)) {
         cli_alert_info("Loading layout from {.val {layout}}")
-        layout <- fread(layout)
+        layout <- fread_ids(layout)
     }
 
     columns_ok <- purrr::map_lgl(c("metacell", "x", "y"), ~ {
@@ -163,7 +163,7 @@ layout_and_graph_to_mc2d <- function(layout, graph, metacells, warn_function = c
 
     if (is.character(graph)) {
         cli_alert_info("Loading graph from {.val {graph}}")
-        graph <- fread(graph)
+        graph <- fread_ids(graph, id_columns = c("from", "to"))
     }
 
     columns_ok <- purrr::map_lgl(c("from", "to", "weight"), ~ {

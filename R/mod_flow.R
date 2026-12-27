@@ -110,7 +110,7 @@ mod_flow_server <- function(id, dataset, metacell_types, cell_type_colors, gene_
             ns <- session$ns
 
             metacell_names <- metacell_names_reactive(dataset)
-            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types)
+            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
             output$metacell_selector <- colored_metacell_selector(dataset, ns, "selected_metacell", "Metacell", metacell_colors, metacell_names)
 
@@ -166,7 +166,8 @@ mod_flow_server <- function(id, dataset, metacell_types, cell_type_colors, gene_
                     cell_type_colors <- get_cell_type_data(dataset())
 
                     color_order <- cell_type_colors$color
-                    if (input$vein_gene_foc_type == "All") {
+                    # (the focus selector is shown only when coloring by cell type)
+                    if (input$color_gene_vein == "Gene" || input$vein_gene_foc_type == "All") {
                         foc_type <- NULL
                         vein_rm_cell_types <- get_mc_config(dataset(), "vein_rm_cell_types")
                         if (!is.null(vein_rm_cell_types)) {
