@@ -300,7 +300,7 @@ get_top_marks <- function(feat, notify_var_genes = TRUE) {
 #'
 #' @noRd
 #' @return named vector with metacell order
-order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers = FALSE, force_cell_type = FALSE, metacell_types = NULL, order_each_cell_type = FALSE, epsilon = 0, notify_var_genes = FALSE, log_transform = TRUE, cached_dist = NULL, secondary_order = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL) {
+order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers = FALSE, force_cell_type = FALSE, metacell_types = NULL, order_each_cell_type = FALSE, epsilon = 0, notify_var_genes = FALSE, log_transform = TRUE, cached_dist = NULL, secondary_order = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL, on_clustered = NULL) {
     if (filter_markers) {
         gene_folds <- filter_markers_mat(gene_folds)
     }
@@ -319,10 +319,6 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
     } else {
         main_mark <- marks[1]
         second_mark <- marks[2]
-    }
-
-    if (notify_var_genes) {
-        showNotification(glue("Ordering metacells based on {main_mark} vs {second_mark}"))
     }
 
     if (ncol(feat) == 1) {
@@ -354,10 +350,15 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
     if (ncol(feat) > 0) {
         key <- list("cluster_metacells", gene_folds[order(rownames(gene_folds), method = "radix"), , drop = FALSE], epsilon, log_transform, !is.null(cached_dist))
         key <- qs2::xxhash_raw(serialize(key, NULL, xdr = FALSE, version = 2)[-(1:14)])
-        hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings, clusterings_dir)
+        hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings, clusterings_dir, on_clustered)
         ord <- reorder_clustering(hc, feat, main_mark, second_mark, key)
     } else {
         ord <- integer(0)
+    }
+
+    # after the clustering, which can stop here to continue in the background
+    if (notify_var_genes) {
+        showNotification(glue("Ordering metacells based on {main_mark} vs {second_mark}"))
     }
 
     if (any(zero_mcs)) {
@@ -441,7 +442,10 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
 # features. It is called only when the clustering is neither cached nor stored, since reading them is slow.
 # precomputed_clusterings: clusterings stored with the dataset (calc_default_clusterings), by key.
 # clusterings_dir: NULL, or the directory where the app keeps the clusterings it computes (see stored_clustering).
-cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL) {
+# on_clustered: NULL, or a function for clustering many metacells in a background process: a clustering that has to be
+# computed then stops with a "clustering_running" condition, and on_clustered is called when it is time to try again
+# (see cluster_in_background).
+cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL, on_clustered = NULL) {
     cache <- shiny::getShinyOption("cache")
     if (!is.null(cache)) {
         hc <- cache$get(key)
@@ -478,27 +482,195 @@ cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_cluster
         }
     }
 
-    if (!is.null(cached_dist)) {
-        hc <- fastcluster::hclust(subset_dist(cached_dist(), colnames(feat)), method = "ward.D2")
-    } else {
-        hc <- fastcluster::hclust(cor_dist(feat), method = "ward.D2")
+    keep <- function(hc) {
+        if (!is.null(cache)) {
+            cache$set(key, hc)
+        }
+        if (!is.null(shared)) {
+            try(shared$set(key, hc), silent = TRUE)
+        }
+        if (!is.null(clusterings_dir)) {
+            store_clustering(hc, clusterings_dir, key)
+        }
     }
 
-    if (!is.null(cache)) {
-        cache$set(key, hc)
+    if (!is.null(on_clustered) && !is.null(cache) && ncol(feat) >= background_clustering_min_metacells) {
+        # returns only when the clustering should be computed here
+        cluster_in_background(feat, key, cached_dist, on_clustered, function(hc) {
+            keep(hc)
+            !cachem::is.key_missing(cache$get(key))
+        })
     }
-    if (!is.null(shared)) {
-        try(shared$set(key, hc), silent = TRUE)
-    }
-    if (!is.null(clusterings_dir)) {
-        store_clustering(hc, clusterings_dir, key)
-    }
+
+    hc <- compute_clustering(feat, cached_dist)
+    keep(hc)
     return(hc)
 }
 
-# A running app keeps the last clusterings it computed (seconds for 25K metacells, during which the other sessions
-# wait) in the dataset's directory, when it is writable, for its next processes: a hidden file per clustering, ~0.5 MB
-# for 25K metacells. Files and not a directory: the owner of the project can remove files of the user that runs the app.
+compute_clustering <- function(feat, cached_dist = NULL) {
+    if (!is.null(cached_dist)) {
+        fastcluster::hclust(subset_dist(cached_dist(), colnames(feat)), method = "ward.D2")
+    } else {
+        fastcluster::hclust(cor_dist(feat), method = "ward.D2")
+    }
+}
+
+# Below this number of metacells the clustering takes less than starting an R process (~1 s: with 4 threads, 0.3 s for
+# 5K metacells, 0.8 s for 8K, 1.3 s for 10K and 5.5 s for 25K), so it is computed in place.
+background_clustering_min_metacells <- 8000
+
+# Each one takes 8 * n^2 bytes at its peak (5 GB for 25K metacells)
+max_background_clusterings <- 2
+
+# running: the background clusterings by key. waiting: the functions to call when any of them ends.
+# failed: why a background clustering has no result ("killed" or "failed"), by key, until it is asked for again.
+clustering_jobs <- new.env(parent = emptyenv())
+clustering_jobs$running <- list()
+clustering_jobs$waiting <- list()
+clustering_jobs$failed <- list()
+
+# Compute a clustering in another R process, so that the sessions of the app keep responding, and stop with a
+# condition of class "clustering_running" (a silent error, like req(FALSE, cancelOutput = "progress")). When a background
+# clustering ends, its result is kept (keep: a function that returns whether it can be found again), and all the
+# functions that wait (on_clustered) are called once: they should ask for their matrix again, which finds the clustering,
+# waits for one that still runs (sessions that need the same one share it), or starts one that waited for its turn.
+# A clustering that nobody needs anymore is therefore not started, and one that nobody waits for is kept for the next time.
+# It is a new process and not a forked one, since a multithreaded BLAS can hang after a fork (MKL with GNU OpenMP does),
+# and since it works on all the platforms.
+# Returns when the clustering should be computed in place: without a way to start a process, or after it failed.
+cluster_in_background <- function(feat, key, cached_dist, on_clustered, keep) {
+    failed <- clustering_jobs$failed[[key]]
+    clustering_jobs$failed[[key]] <- NULL
+    dist_file <- attr(cached_dist, "file")
+    if (identical(failed, "killed")) {
+        # probably by the system, out of memory: computing it here could stop the app
+        # (a validate() message, which observers ignore)
+        stop(structure(
+            class = c("clustering_killed", "validation", "shiny.silent.error", "error", "condition"),
+            list(message = "The clustering of the metacells was stopped, probably because the server is out of memory. Please try \"Update Heatmap\" later.", call = NULL)
+        ))
+    }
+    if (!is.null(failed) || (!is.null(cached_dist) && is.null(dist_file))) {
+        return(invisible())
+    }
+
+    if (is.null(clustering_jobs$running[[key]]) && length(clustering_jobs$running) < max_background_clusterings) {
+        job <- tryCatch(start_clustering(feat, dist_file), error = function(e) {
+            cli_alert_warning("Can't cluster in a background process: {conditionMessage(e)}")
+            NULL
+        })
+        if (is.null(job)) {
+            return(invisible())
+        }
+        clustering_jobs$running[[key]] <- job
+        watch_clustering(job, key, keep)
+    }
+
+    if (!any(purrr::map_lgl(clustering_jobs$waiting, identical, on_clustered))) {
+        clustering_jobs$waiting <- c(clustering_jobs$waiting, on_clustered)
+    }
+    stop(structure(
+        class = c("clustering_running", "shiny.output.progress", "shiny.silent.error", "error", "condition"),
+        list(message = "", call = NULL, n_metacells = ncol(feat))
+    ))
+}
+
+# Start an R process that writes the clustering of feat (see compute_clustering) to a file, or the message of its error.
+# The file is created when it starts, so an empty file means that the process was killed. It gets the functions it
+# needs in the file of its input, since it can't load MCView when the app was loaded from its sources.
+# processx is one of the dependencies of pkgload.
+start_clustering <- function(feat, dist_file = NULL) {
+    dir <- tempfile("clustering-")
+    dir.create(dir)
+    env <- new.env(parent = globalenv())
+    for (name in c("compute_clustering", "cor_dist", "tgs_dist_method", "subset_dist")) {
+        assign(name, `environment<-`(get(name), env), envir = env)
+    }
+    run <- function(job, output) {
+        file.create(output)
+        res <- tryCatch(
+            {
+                .libPaths(job$lib_paths)
+                library(tgstat)
+                options(job$options)
+                cached_dist <- if (!is.null(job$dist_file)) {
+                    function() if (grepl("\\.qs2$", job$dist_file)) qs2::qs_read(job$dist_file, nthreads = 8) else qs::qread(job$dist_file, nthreads = 4)
+                }
+                compute_clustering(job$feat, cached_dist)
+            },
+            error = conditionMessage
+        )
+        saveRDS(res, output)
+    }
+    environment(run) <- env
+    job <- list(feat = feat, dist_file = dist_file, run = run, lib_paths = .libPaths(), options = options()[startsWith(names(options()), "tgs_")])
+    input <- fs::path(dir, "input.rds")
+    output <- fs::path(dir, "output.rds")
+    log <- fs::path(dir, "log")
+    tryCatch(
+        {
+            saveRDS(job, input, compress = FALSE)
+            process <- processx::process$new(
+                fs::path(R.home("bin"), "Rscript"),
+                c("--no-init-file", "-e", "a <- commandArgs(TRUE); job <- readRDS(a[1]); job$run(job, a[2])", input, output),
+                stdout = NULL, stderr = log
+            )
+        },
+        error = function(e) {
+            unlink(dir, recursive = TRUE)
+            stop(e)
+        }
+    )
+    # ~20 times what it takes, in case that it hangs
+    list(process = process, dir = dir, output = output, log = log, timeout = Sys.time() + 120 * max(1, (ncol(feat) / 25000)^2))
+}
+
+# Check on a background clustering until it ends, whether or not the session that started it is still there
+watch_clustering <- function(job, key, keep) {
+    observer <- shiny::observe(domain = NULL, {
+        timed_out <- FALSE
+        if (job$process$is_alive()) {
+            if (Sys.time() < job$timeout) {
+                shiny::invalidateLater(100, session = NULL)
+                return()
+            }
+            timed_out <- TRUE
+            job$process$kill_tree()
+        }
+        observer$destroy()
+        res <- tryCatch(suppressWarnings(readRDS(job$output)), error = function(e) NULL)
+        if (!inherits(res, "hclust") || !isTRUE(tryCatch(keep(res), error = function(e) FALSE))) {
+            killed <- is.null(res) && !timed_out && file.exists(job$output)
+            clustering_jobs$failed[[key]] <- if (killed) "killed" else "failed"
+            reason <- if (is.character(res)) res else tryCatch(paste(utils::tail(suppressWarnings(readLines(job$log)), 5), collapse = " "), error = function(e) "")
+            cli_alert_warning("A clustering in a background process {if (timed_out) 'timed out' else if (killed) 'was killed' else 'failed'}. {reason}")
+        }
+        unlink(job$dir, recursive = TRUE)
+        clustering_jobs$running[[key]] <- NULL
+        waiting <- clustering_jobs$waiting
+        clustering_jobs$waiting <- list()
+        for (on_clustered in waiting) {
+            try(on_clustered(), silent = TRUE)
+        }
+    })
+}
+
+# An app cache that doesn't keep the heatmaps that wait for a clustering (or whose clustering was killed): bindCache()
+# keeps also the errors of what it caches, and would return this one after the clustering is done.
+without_running_clusterings <- function(cache) {
+    set <- cache$set
+    cache$set <- function(key, value) {
+        if (is.list(value) && inherits(value$value, c("clustering_running", "clustering_killed"))) {
+            return(invisible(TRUE))
+        }
+        set(key, value)
+    }
+    cache
+}
+
+# A running app keeps the last clusterings it computed (seconds for 25K metacells) in the dataset's directory, when it
+# is writable, for its next processes: a hidden file per clustering, ~0.5 MB for 25K metacells. Files and not a
+# directory: the owner of the project can remove files of the user that runs the app.
 clustering_file_name <- function(key) {
     paste0(".clustering-", key, ".qs2")
 }
@@ -806,7 +978,7 @@ get_markers <- function(dataset) {
     return(marker_genes)
 }
 
-get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_types = NULL, cell_type_colors = NULL, gene_modules = NULL, force_cell_type = TRUE, mode = "Markers", notify_var_genes = FALSE, metadata_order = NULL, cell_type_metadata_order = NULL, recalc = FALSE, metacells = NULL) {
+get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_types = NULL, cell_type_colors = NULL, gene_modules = NULL, force_cell_type = TRUE, mode = "Markers", notify_var_genes = FALSE, metadata_order = NULL, cell_type_metadata_order = NULL, recalc = FALSE, metacells = NULL, on_clustered = NULL) {
     cached_dist <- NULL
     if (mode == "Inner") {
         mc_fp <- get_mc_data(dataset, "inner_fold_mat")
@@ -848,6 +1020,11 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
         default_markers <- get_mc_data(dataset, "default_markers")
         if (!is.null(default_markers) && all(markers %in% default_markers) && is.null(metacells) && has_mc_data(dataset, "default_markers_dist")) {
             cached_dist <- function() get_mc_data(dataset, "default_markers_dist")
+            if (!is.null(on_clustered)) { # the file, for a background process
+                files <- fs::path(project_cache_dir(project), dataset, paste0("default_markers_dist.", c("qs2", "qs")))
+                files <- files[file.exists(files)]
+                attr(cached_dist, "file") <- if (length(files) > 0) files[1]
+            }
         }
     } else if (mode == "Gene modules") {
         mc_fp <- get_mc_gene_modules_fp(dataset, markers, gene_modules)
@@ -906,7 +1083,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
             # transform to match the order of mat
             mc_order <- match(mc_order, colnames(mat))
         } else {
-            mc_order <- order_mc_by_most_var_genes(mat, force_cell_type = force_cell_type, metacell_types = metacell_types, epsilon = epsilon, notify_var_genes = notify_var_genes, log_transform = log_transform, cached_dist = cached_dist, secondary_order = secondary_order, precomputed_clusterings = tryCatch(get_mc_data(dataset, "default_clusterings"), error = function(e) NULL), clusterings_dir = if (shiny::isRunning()) app_files_dir(dataset)) # stored clusterings only save time: if they can't be read, cluster
+            mc_order <- order_mc_by_most_var_genes(mat, force_cell_type = force_cell_type, metacell_types = metacell_types, epsilon = epsilon, notify_var_genes = notify_var_genes, log_transform = log_transform, cached_dist = cached_dist, secondary_order = secondary_order, precomputed_clusterings = tryCatch(get_mc_data(dataset, "default_clusterings"), error = function(e) NULL), clusterings_dir = if (shiny::isRunning()) app_files_dir(dataset), on_clustered = on_clustered) # stored clusterings only save time: if they can't be read, cluster
 
             if (!is.null(cell_type_order)) {
                 mc_order_names <- tibble(metacell = colnames(mat)[mc_order]) %>%

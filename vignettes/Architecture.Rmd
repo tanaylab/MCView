@@ -81,7 +81,7 @@ The title of the app. This would be shown on the top left of the screen.
 
 ### tabs
 
-Controls which tabs to show in the left sidebar and their order. Options are: 
+Controls which tabs to show in the left sidebar and their order. The app opens on the "About" tab when the first tab in the list is "QC" (as in the default list), and otherwise on the first tab. Options are: 
 
 ```yaml
 ["QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About"]
@@ -89,11 +89,11 @@ Controls which tabs to show in the left sidebar and their order. Options are:
 
 Why would you want to add or remove tabs? 
 
-Many times we would want to separate between a the 'development' version of an __MCView__ app which allows users to re-annotate the data and a 'production' version which only contains data analysis tabs. This can be done by removing "Annotate" from the `tabs` field. In addition, you might want to always start the app from the "Genes" tab instead of the "Manifold", which can be done by changing the order in the `tabs` field. And lastly, some tabs such as "Query", "Atlas" and "Flow" are not enabled by default and should be added explicitly to the tabs section of the config file.
+Many times we would want to separate between a the 'development' version of an __MCView__ app which allows users to re-annotate the data and a 'production' version which only contains data analysis tabs. This can be done by removing "Annotate" from the `tabs` field. In addition, you might want the app to open on the "Genes" tab, which can be done by removing "About" from the `tabs` field and putting "Genes" first. And lastly, some tabs such as "Query", "Atlas" and "Flow" are not enabled by default and should be added explicitly to the tabs section of the config file.
 
 ### selected_gene1/selected_gene2 (optional)
 
-The default genes that would be selected (in any screen with gene selection). If this parameter is missing, the 2 genes with highest max(expr)-min(expr) in the first dataset would be chosen. 
+The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen. 
 
 ### selected_mc1/selected_mc2
 

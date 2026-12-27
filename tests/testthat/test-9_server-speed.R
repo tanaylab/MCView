@@ -117,8 +117,8 @@ test_that("the default genes are kept for the next start, until the dataset chan
     fs::dir_create(dir)
     set.seed(60427)
     mat <- matrix(rpois(30 * 12, 40), 30, 12, dimnames = list(paste0("g", 1:30), paste0("m", 1:12)))
-    mat["g5", 1] <- 4000
-    mat["g9", 2] <- 2000
+    mat["g5", 1:3] <- 4000
+    mat["g9", 4] <- 2000
     qs2::qs_save(mat, fs::path(dir, "mc_mat.qs2"))
     qs2::qs_save(colSums(mat), fs::path(dir, "mc_sum.qs2"))
     local_globals(project = project, cache_dir = fs::path(project, "cache"), config = list(), mc_data = list())

@@ -246,8 +246,9 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             last_chosen_cell_type <- reactiveVal(NULL)
 
             # a dataset switch starts over, as when the tab is first opened on that dataset: all of its cell types are
-            # shown (scatter_box_outputs sets them when NULL) and no metacells are selected
-            observeEvent(dataset(), ignoreInit = TRUE, {
+            # shown (scatter_box_outputs sets them when NULL) and no metacells are selected. Also when the changes of
+            # a previous session are restored, which can add cell types.
+            observeEvent(list(dataset(), globals$restored), ignoreInit = TRUE, {
                 selected_cell_types(NULL)
                 selected_metacell_types(tibble(metacell = character(), cell_type = character()))
             })
@@ -513,7 +514,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             output$mc_type_table <- DT::renderDataTable(
                 to_show(),
-                escape = FALSE,
                 server = FALSE,
                 rownames = FALSE,
                 filter = "top",

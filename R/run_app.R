@@ -220,5 +220,5 @@ config_shiny_cache <- function() {
         )
     }
 
-    shinyOptions(cache = cache %||% cachem::cache_mem(max_size = max_size))
+    shinyOptions(cache = without_running_clusterings(cache %||% cachem::cache_mem(max_size = max_size)))
 }

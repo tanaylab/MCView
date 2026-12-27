@@ -12,10 +12,11 @@ project_about_file <- function(path) {
     return(fn)
 }
 
-# The md5 of the default about.Rmd of the previous versions (up to 0.2.68)
+# The md5 of the default about.Rmd of the previous versions (up to 0.2.69)
 previous_default_about <- c(
     "6fc78f90f86a3b54968df96ce680185e", "00f9104570a6b76351598259b11dd7b8",
-    "23ed624aa34007a37a48e733f867ab07", "7ec333446a26ee02fd48a665ad811a69"
+    "23ed624aa34007a37a48e733f867ab07", "7ec333446a26ee02fd48a665ad811a69",
+    "b0a3eb62b8a6ec3533c0f9a13f6338e5"
 )
 
 project_cache_dir <- function(path) {
@@ -236,8 +237,8 @@ create_project_config_file <- function(project_dir,
 #'
 #' @param project path of the project
 #' @param title The title of the app. This would be shown on the top left of the screen.
-#' @param tabs Controls which tabs to show in the left sidebar and their order. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
-#' @param selected_gene1,selected_gene2 The default genes that would be selected (in any screen with gene selection). If this parameter is missing, the 2 genes with highest max(expr)-min(expr) in the first dataset would be chosen.
+#' @param tabs Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
+#' @param selected_gene1,selected_gene2 The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.
 #' @param selected_mc1,selected_mc2 The default metacells that would be selected in the Diff. Expression tab.
 #' @param datasets A named list with additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots.
 #' @param other_params Named list of additional parameters such as projection_point_size, projection_point_stroke, scatters_point_size and scatters_stroke_size

@@ -646,6 +646,30 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
             }
 
+            # A clustering of many metacells is computed in a background process: until it is done mat() stops with a
+            # "clustering_running" condition, which leaves the heatmap as being recalculated. This one is then invalidated: it
+            # is in the keys of the cached mat() and heatmap, which react only to them, and doesn't change the keys.
+            n_clustered <- reactiveVal(0)
+            clustering_message <- reactiveVal(NULL) # shown over the heatmap while it waits (see mcview.css)
+            output$clustering_message <- renderText(clustering_message())
+            clustering_done <- function() {
+                n_clustered()
+                NULL
+            }
+            on_clustered <- function() {
+                if (!session$isClosed()) {
+                    clustering_message(NULL)
+                    n_clustered(isolate(n_clustered()) + 1)
+                }
+            }
+            # mat() for an action of the user, telling when the heatmap is not ready
+            ready_mat <- function() {
+                tryCatch(mat(), clustering_running = function(e) {
+                    showNotification("The heatmap is still being computed, please try again when it is shown", type = "warning")
+                    stop(e)
+                })
+            }
+
             mat <- reactive({
                 req(markers())
                 req(dataset())
@@ -680,7 +704,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     }
                 }
 
-                m <- get_marker_matrix(
+                m <- tryCatch(get_marker_matrix(
                     dataset(),
                     markers(),
                     applied_params()$selected_cell_types,
@@ -693,8 +717,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     metadata_order = metadata_order(),
                     cell_type_metadata_order = applied_params()$metadata_order_cell_type_var,
                     recalc = mat_value() == "Local",
-                    metacells = local_metacells
-                )
+                    metacells = local_metacells,
+                    on_clustered = on_clustered
+                ), clustering_running = function(e) {
+                    clustering_message(glue("Clustering {scales::comma(e$n_metacells)} {if (mode == 'Outliers') 'cells' else 'metacells'}..."))
+                    stop(e)
+                })
 
                 if (!is.null(filtered_metacells)) {
                     m <- m[, intersect(colnames(m), filtered_metacells), drop = FALSE]
@@ -706,14 +734,15 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 }
 
                 return(m)
-            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, metadata_order(), zoom_metacells(), mat_value())
+            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, metadata_order(), zoom_metacells(), mat_value(), clustering_done())
 
             output$download_matrix <- downloadHandler(
                 filename = function() {
                     paste("markers_matrix-", Sys.Date(), ".csv", sep = "")
                 },
                 content = function(file) {
-                    m <- mat()[rev(1:nrow(mat())), , drop = FALSE]
+                    m <- ready_mat()
+                    m <- m[rev(seq_len(nrow(m))), , drop = FALSE]
                     if (length(metacell_filter()) > 0) {
                         m <- m[, intersect(colnames(m), metacell_filter()), drop = FALSE]
                     }
@@ -771,7 +800,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             )
 
 
-            heatmap_matrix_reactives(ns, input, output, session, dataset, metacell_types, cell_type_colors, globals, markers, lfp_range, mode, metacell_filter, mat)
+            heatmap_matrix_reactives(ns, input, output, session, dataset, metacell_types, cell_type_colors, globals, markers, lfp_range, mode, metacell_filter, ready_mat)
 
             output$cell_type_list <- renderUI({
                 div(
@@ -1027,14 +1056,19 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         style = "flex: 1 1 0; min-width: 0;",
                         heatmap
                     )
-                    shinycssloaders::withSpinner(
+                    plots <- shinycssloaders::withSpinner(
                         fluidRow(style = "display: flex;", heatmap_column, legend_column)
                     )
                 } else {
-                    shinycssloaders::withSpinner(
+                    plots <- shinycssloaders::withSpinner(
                         heatmap
                     )
                 }
+                div(
+                    class = "heatmap-area",
+                    plots,
+                    div(class = "heatmap-message", icon("spinner", class = "fa-spin"), textOutput(ns("clustering_message"), inline = TRUE))
+                )
             })
 
             # The genes legend above the cell types legend, laid out to fit the plot (see heatmap_legend_grob()).
@@ -1134,7 +1168,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     return(structure(list(p = res$p, build = res$build, gtable = res$gtable), class = "gt_custom"))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, metadata_order(), mat_value(), sizePolicy = plot_size_policy)
+            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, metadata_order(), mat_value(), clustering_done(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
                 # (the sidebar of Gene modules has only the zoom)
@@ -1174,9 +1208,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             output$hover_info <- renderUI({
+                req(input$heatmap_hover) # before mat(), which a cached plot doesn't need
                 m <- mat()
                 req(m)
-                req(input$heatmap_hover)
                 req(metacell_types())
                 req(cell_type_colors())
 
@@ -1209,7 +1243,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         glue("Cell: {metacell}"),
                         glue("Value: {round(value, digits=2)}"),
                         glue("Most similar metacell: {mcell_stats$most_similar_metacell}"),
-                        glue("Cell type: {mcell_stats$cell_type}"),
+                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
                         glue("Top genes: {top_genes}"),
                         ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
                         sep = "<br/>"
@@ -1222,14 +1256,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
                     gene_name <- gene_label(gene, dataset(), gene_modules())
                     if (mode == "Gene modules") {
-                        gene_name <- gene
+                        gene_name <- htmltools::htmlEscape(gene)
                     }
 
                     mcell_tooltip <- paste(
                         glue("{gene_prefix}: {gene_name}"),
                         glue("Metacell: {metacell}"),
                         glue("Value: {round(value, digits=2)}"),
-                        glue("Cell type: {mcell_stats$cell_type}"),
+                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
                         glue("Top genes: {top_genes}"),
                         ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
                         sep = "<br/>"

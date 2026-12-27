@@ -70,7 +70,7 @@ init_defs <- function() {
 # The files of a dataset that its default genes are chosen by, with their sizes and times
 default_genes_files <- function(dataset) {
     dir <- fs::path(project_cache_dir(project), dataset)
-    files <- list.files(c(dir, fs::path(dir, "atlas")), pattern = "^(mc_mat|mc_sum|lateral_genes|noisy_genes)\\.", full.names = TRUE)
+    files <- list.files(c(dir, fs::path(dir, "atlas")), pattern = "^(mc_mat|mc_sum|lateral_genes|noisy_genes|marker_genes|metacell_types)\\.", full.names = TRUE)
     info <- file.info(files)
     list(files = basename(files), size = info$size, mtime = as.numeric(info$mtime))
 }
@@ -102,68 +102,54 @@ init_selected_genes <- function(files = default_genes_files(dataset_ls(project)[
         }
     }
 
-    default_gene1 <<- config$selected_gene1 %||% genes[1]
-    default_gene2 <<- config$selected_gene2 %||% genes[2]
+    # (when the config sets one of them, the other one isn't the same gene)
+    default_gene1 <<- config$selected_gene1 %||% setdiff(genes, config$selected_gene2)[1]
+    default_gene2 <<- config$selected_gene2 %||% tail(setdiff(genes, config$selected_gene1), n = 1)[1]
 }
 
+# The two genes of the first gene plots: genes with a clear range of expression over many of the metacells, which
+# separate cell types, and the second different from the first.
 choose_default_genes <- function(dataset) {
     mc_mat <- get_mc_data(dataset, "mc_mat")
+    metacell_types <- if (has_mc_data(dataset, "metacell_types")) get_mc_data(dataset, "metacell_types")
 
-    # filter rows with `rows =` below instead of copying the (genes x metacells) matrix
-    f <- rep(TRUE, nrow(mc_mat))
+    genes <- setdiff(rownames(mc_mat), c(get_mc_data(dataset, "lateral_genes"), get_mc_data(dataset, "noisy_genes")))
     if (has_atlas(dataset)) {
-        f <- rownames(mc_mat) %in% gene_names(dataset, atlas = TRUE)
-    }
-    lateral_genes <- get_mc_data(dataset, "lateral_genes")
-    if (!is.null(lateral_genes)) {
-        f <- f & !(rownames(mc_mat) %in% lateral_genes)
-    }
-    noisy_genes <- get_mc_data(dataset, "noisy_genes")
-    if (!is.null(noisy_genes)) {
-        f <- f & !(rownames(mc_mat) %in% noisy_genes)
+        genes <- intersect(genes, gene_names(dataset, atlas = TRUE))
     }
 
-    # choose the 2 genes with the largest range (max - min) of expression over the metacells.
-    # Computing the expression of every gene in every metacell takes 20 s on 30K metacells.
-    # Instead, bound each gene's range using its range of UMIs and the smallest and largest
-    # metacell sizes, and compute the expression only of the genes whose bound reaches the
-    # second largest range among the 20 genes with the highest bounds (10-1000 genes).
-    rows <- which(f)
-    mc_sum <- as.numeric(get_mc_data(dataset, "mc_sum"))
-    # both steps below run in 8 forked processes, which also free their memory when they exit
-    cores <- if (.Platform$OS.type == "windows") 1 else 8
-    # mclapply gives NULL (with a warning) for a process that was killed, e.g. out of memory, and a
-    # try-error for one that failed: compute those in this process. n: the length of each result.
-    mclapply_or_here <- function(X, FUN, n) {
-        res <- parallel::mclapply(X, FUN, mc.cores = cores)
-        failed <- !purrr::map2_lgl(res, n, ~ is.numeric(.x) && NROW(.x) == .y)
-        res[failed] <- lapply(X[failed], FUN)
-        res
+    # Choose from the 200 genes that are markers of the most metacells. metacell_types has the first two markers of each
+    # metacell, for datasets without the marker genes.
+    markers <- get_mc_data(dataset, "marker_genes")$gene %||% c(metacell_types[["top1_gene"]], metacell_types[["top2_gene"]])
+    markers <- markers[markers %in% genes]
+    candidates <- unique(markers)
+    candidates <- head(candidates[order(-tabulate(match(markers, candidates)))], n = 200)
+    if (length(candidates) < 2) {
+        candidates <- head(genes[order(-matrixStats::rowMaxs(mc_mat, rows = match(genes, rownames(mc_mat)), na.rm = TRUE))], n = 200)
     }
 
-    # range of UMIs of each gene, over 8 blocks of metacells (2.7 s -> 0.45 s on 30K metacells)
-    blocks <- split(seq_len(ncol(mc_mat)), cut(seq_len(ncol(mc_mat)), 8, labels = FALSE))
-    umis <- mclapply_or_here(blocks, function(cols) {
-        matrixStats::rowRanges(mc_mat, rows = rows, cols = cols, na.rm = TRUE)
-    }, length(rows))
-    umis <- cbind(do.call(pmin, lapply(umis, function(x) x[, 1])), do.call(pmax, lapply(umis, function(x) x[, 2])))
-    sizes <- range(mc_sum)
-    bound <- pmax(umis[, 2] / sizes[1], umis[, 2] / sizes[2]) - pmin(umis[, 1] / sizes[1], umis[, 1] / sizes[2])
-
-    expr_range <- function(i) {
-        # 100 genes at a time: the expression of all the genes takes as much memory as mc_mat
-        chunks <- split(rows[i], ceiling(seq_along(i) / 100))
-        unlist(mclapply_or_here(chunks, function(genes) {
-            mc_egc <- mc_mat[genes, , drop = FALSE] / rep(mc_sum, each = length(genes))
-            matrixStats::rowMaxs(mc_egc, na.rm = TRUE) - matrixStats::rowMins(mc_egc, na.rm = TRUE)
-        }, lengths(chunks)), use.names = FALSE)
+    # the log expression (metacells x genes). Metacells without UMIs have no expression.
+    egc <- t(get_mc_egc(dataset, genes = candidates))
+    egc[is.na(egc)] <- 0
+    egc <- log2(egc + 1e-5)
+    # Its mean in each cell type (with the number of metacells of the type as its weight), so that a gene that differs
+    # only between metacells of the same type, e.g. of males and females, isn't chosen
+    types <- metacell_types$cell_type[match(rownames(egc), metacell_types$metacell)]
+    types[is.na(types)] <- "(Missing)"
+    n <- rep(1, nrow(egc))
+    if (length(unique(types)) > 1) {
+        egc <- rowsum(egc, types)
+        n <- as.vector(table(types)[rownames(egc)])
+        egc <- egc / n
     }
-    top <- head(order(bound, decreasing = TRUE), n = 20)
-    candidates <- which(bound >= min(head(sort(expr_range(top), decreasing = TRUE), n = 2)))
+    egc <- (egc - rep(colSums(egc * n) / sum(n), each = nrow(egc))) * sqrt(n)
 
-    minmax <- expr_range(candidates)
-    names(minmax) <- rownames(mc_mat)[rows[candidates]]
-    names(head(sort(minmax, decreasing = TRUE), n = 2))
+    # first the gene with the largest variance, then the one with the largest variance that the first doesn't explain
+    variance <- colSums(egc^2)
+    first <- which.max(variance)
+    unexplained <- variance - colSums(egc * egc[, first])^2 / max(variance[first], .Machine$double.eps)
+    unexplained[first] <- -Inf
+    colnames(egc)[c(first, which.max(unexplained))]
 }
 
 

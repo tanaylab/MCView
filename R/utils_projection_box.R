@@ -7,7 +7,7 @@ projection_box <- function(ns,
                            plotly_height = "400px",
                            additional_elements = NULL,
                            collapsed_accordion = TRUE,
-                           legend_orientation = "Vertical",
+                           legend_orientation = "Automatic",
                            show_legend = TRUE,
                            help = FALSE) {
     generic_box(
@@ -95,15 +95,15 @@ projection_box <- function(ns,
 }
 
 # The legend of a 2D projection: a column right of the plot, or rows below it, which show many cell types
-# (e.g. 47) at once.
-legend_orientation_selector <- function(ns, selected = "Vertical") {
+# (e.g. 47) at once. "Automatic": the browser chooses by the size of the plot (inst/app/www/legend_orientation.js).
+legend_orientation_selector <- function(ns, selected = "Automatic") {
     div(
-        title = "Vertical: right of the plot, with a scroll bar when it is higher than the plot. Horizontal: below the plot, in several columns, so that all the cell types are shown at once when there are many of them.",
+        title = "Automatic: vertical, or horizontal when there are too many cell types for the height of the plot and a legend below it leaves enough room for the plot. Vertical: right of the plot, with a scroll bar when it is higher than the plot. Horizontal: below the plot, in several columns, so that all the cell types are shown at once when there are many of them.",
         style = "cursor: help;",
         shinyWidgets::prettyRadioButtons(
             ns("legend_orientation"),
             label = "Legend orientation:",
-            choices = c("Vertical", "Horizontal"),
+            choices = c("Automatic", "Vertical", "Horizontal"),
             selected = selected,
             inline = TRUE,
             status = "danger",
@@ -115,6 +115,7 @@ legend_orientation_selector <- function(ns, selected = "Vertical") {
 # The title of a horizontal legend is above it: plotly doesn't count a title on the left in the width of the
 # rows, and the last names of the rows were cut.
 set_legend_orientation <- function(fig, orientation) {
+    fig$x$autoLegend <- if (orientation == "Automatic") TRUE
     legend <- if (orientation == "Horizontal") list(orientation = "h", title = list(side = "top")) else list(orientation = "v")
     plotly::layout(fig, legend = legend)
 }

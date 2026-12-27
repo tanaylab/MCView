@@ -88,6 +88,14 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 res = 96
             ) %>% bindCache(req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
 
+            # The plot of the genes needs the expression matrix, which takes seconds to read for a large project (the
+            # app usually opens on this tab, before it is read): draw it after the 2D projection is shown.
+            projection_shown <- reactiveVal(FALSE)
+            observe({
+                req(session$clientData[[paste0("output_", ns("about_2d_plot"), "_width")]] > 0)
+                session$onFlushed(function() projection_shown(TRUE))
+            })
+
             output$about_scatter_plot <- renderPlot(
                 {
                     validate(need(all(c(default_gene1, default_gene2) %in% gene_names(dataset())), "The genes of this example are not in this dataset."))
@@ -97,7 +105,7 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                         guides(color = "none")
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
+            ) %>% bindCache(req(projection_shown()), req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
         }
     )
 }

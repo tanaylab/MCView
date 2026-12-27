@@ -355,7 +355,8 @@ input[type="checkbox"]:focus-visible,
 
 /* The message of a plot that has nothing to show (validate()): small gray text at the corner of the box
    was easy to miss */
-.htmlwidgets-error.shiny-output-error-validation {
+.htmlwidgets-error.shiny-output-error-validation,
+.heatmap-area .shiny-output-error-validation {
     width: 100%;
     padding: 60px 20px 0;
     text-align: center;
@@ -375,4 +376,27 @@ input[type="checkbox"]:focus-visible,
     background: white;
     border-radius: 4px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* What a heatmap waits for, over it, only while it is recalculated: the heatmap can meanwhile get another choice that
+   doesn't wait */
+.heatmap-area {
+    position: relative;
+}
+
+.heatmap-message {
+    visibility: hidden;
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+.heatmap-area:has(.shiny-plot-output.recalculating) .heatmap-message:has(.shiny-text-output:not(:empty)) {
+    visibility: visible;
 }
