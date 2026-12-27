@@ -272,6 +272,10 @@ lazy_load_files <- function(env, files, dataset, cache_dir, atlas = FALSE) {
             }
             if (var_name == "mc_mat") {
                 delayedAssign(var_name, sync_mc_dimnames(load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), env, dir, cache_dir), assign.env = env)
+            } else if (var_name == "default_markers_dist") {
+                # 8 * n * (n - 1) / 2 bytes (2.5 GB for 25K metacells), and used only to cluster the Markers heatmap,
+                # which is then cached: read it on each use and don't keep it
+                makeActiveBinding(var_name, function() load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), env)
             } else {
                 delayedAssign(var_name, load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), assign.env = env)
             }
