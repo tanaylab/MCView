@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.69</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.70</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,16 @@
       <small>Source: <a href="https://github.com/tanaylab/MCView/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.70" id="mcview-0270">MCView 0.2.70<a class="anchor" aria-label="anchor" href="#mcview-0270"></a></h2>
+<ul><li>Annotations and gene modules that were not downloaded are kept in the browser: if the app disconnects or is closed, it asks whether to restore them when it is opened again.</li>
+<li>Heatmaps of large datasets (8,000 metacells or more) are clustered in the background: the other users and tabs keep responding, and the heatmap shows that it is being computed.</li>
+<li>The app opens on the About tab, unless the project starts with another tab than the default (QC).</li>
+<li>The default genes separate the cell types and differ from each other (when the config doesn’t set <code>selected_gene1</code> and <code>selected_gene2</code>).</li>
+<li>2D projections: the legend is below the plot when it is too long to be next to it and there is room (<a href="https://github.com/tanaylab/MCView/issues/17" class="external-link">#17</a>). “Legend orientation” sets it.</li>
+<li>2D projections: the zoom stays the same when the colors, the legend or the size of the window change (it zoomed out a little each time).</li>
+<li>Cell type names with characters such as “&lt;” are shown correctly in the tables of metacells and in the tooltip of the heatmaps.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.69" id="mcview-0269">MCView 0.2.69<a class="anchor" aria-label="anchor" href="#mcview-0269"></a></h2>
 <p>Results that change:</p>

@@ -9,7 +9,7 @@ If edit_config == TRUE, a text editor would be opened in order to edit the proje
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.69</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.70</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,11 +76,11 @@ If <code>edit_config == TRUE</code>, a text editor would be opened in order to e
 
 
 <dt id="arg-tabs">tabs<a class="anchor" aria-label="anchor" href="#arg-tabs"></a></dt>
-<dd><p>Controls which tabs to show in the left sidebar and their order. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set <code>atlas</code> to TRUE.</p></dd>
+<dd><p>Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set <code>atlas</code> to TRUE.</p></dd>
 
 
 <dt id="arg-selected-gene-selected-gene-">selected_gene1, selected_gene2<a class="anchor" aria-label="anchor" href="#arg-selected-gene-selected-gene-"></a></dt>
-<dd><p>The default genes that would be selected (in any screen with gene selection). If this parameter is missing, the 2 genes with highest max(expr)-min(expr) in the first dataset would be chosen.</p></dd>
+<dd><p>The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.</p></dd>
 
 
 <dt id="arg-selected-mc-selected-mc-">selected_mc1, selected_mc2<a class="anchor" aria-label="anchor" href="#arg-selected-mc-selected-mc-"></a></dt>

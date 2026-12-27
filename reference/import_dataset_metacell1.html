@@ -9,7 +9,7 @@ metacell dataset to MCView."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.69</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.70</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,10 +151,10 @@ The fields should can be either numeric or categorical. <br>
 <dd><p>The title of the app. This would be shown on the top left of the screen.</p></dd>
 
     <dt><code>tabs</code></dt>
-<dd><p>Controls which tabs to show in the left sidebar and their order. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set <code>atlas</code> to TRUE.</p></dd>
+<dd><p>Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set <code>atlas</code> to TRUE.</p></dd>
 
     <dt><code>selected_gene1,selected_gene2</code></dt>
-<dd><p>The default genes that would be selected (in any screen with gene selection). If this parameter is missing, the 2 genes with highest max(expr)-min(expr) in the first dataset would be chosen.</p></dd>
+<dd><p>The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.</p></dd>
 
     <dt><code>selected_mc1,selected_mc2</code></dt>
 <dd><p>The default metacells that would be selected in the Diff. Expression tab.</p></dd>

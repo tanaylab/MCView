@@ -35,9 +35,10 @@ create_project(
 
 - tabs:
 
-  Controls which tabs to show in the left sidebar and their order.
-  Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query",
-  "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff.
+  Controls which tabs to show in the left sidebar and their order. The
+  app opens on "About" when the first tab is "QC", and otherwise on the
+  first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes",
+  "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff.
   Expression", "Cell types", "Flow", "Annotate", "About". When NULL -
   default tabs would be set. For projects with atlas projections, please
   set `atlas` to TRUE.
@@ -45,8 +46,9 @@ create_project(
 - selected_gene1, selected_gene2:
 
   The default genes that would be selected (in any screen with gene
-  selection). If this parameter is missing, the 2 genes with highest
-  max(expr)-min(expr) in the first dataset would be chosen.
+  selection). If this parameter is missing, 2 marker genes of the first
+  dataset that separate its cell types, and are different from each
+  other, would be chosen.
 
 - selected_mc1, selected_mc2:
 
