@@ -6,7 +6,7 @@ without_notifications <- function(expr) {
 
 test_that("the choices of a heatmap that were not applied are found", {
     types <- c("B", "NK", "T")
-    params <- list(selected_cell_types = types, selected_md = NULL, force_cell_type = TRUE, metadata_order_cell_type_var = "Hierarchical-Clustering", enable_categorical_filter = FALSE)
+    params <- list(selected_cell_types = types, selected_md = NULL, force_cell_type = TRUE, metadata_order_cell_type_var = "Hierarchical-Clustering", metadata_order_var = "Hierarchical-Clustering", enable_categorical_filter = FALSE)
     pending <- function(...) heatmap_changes_pending(utils::modifyList(params, list(...)), params, types)
 
     expect_false(pending())
@@ -17,6 +17,7 @@ test_that("the choices of a heatmap that were not applied are found", {
     expect_true(pending(selected_md = "score"))
     expect_true(pending(force_cell_type = FALSE))
     expect_true(pending(metadata_order_cell_type_var = "score"))
+    expect_true(pending(metadata_order_var = "score"))
     # the field and values of the filter matter only when it is on
     expect_false(pending(categorical_filter_field = "batch"))
     expect_true(pending(enable_categorical_filter = TRUE))

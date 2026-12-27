@@ -138,6 +138,19 @@ test_that("Local enrichment is relative to the metacells of the clipboard and ca
     })
 })
 
+test_that("\"Order by\" of a heatmap waits for \"Update Heatmap\"", {
+    data <- toy_data()
+    local_toy_dataset(data)
+    toy_heatmap_server(data, reactiveVal(rownames(data$mc_mat)[1:60]), {
+        session$setInputs(max_gene_num = 60, lfp_range = c(-3, 3), filter_by_clipboard = FALSE, force_cell_type = FALSE)
+        before <- colnames(mat())
+        session$setInputs(metadata_order_var = "score")
+        expect_identical(colnames(mat()), before)
+        session$setInputs(selected_cell_types = c("A", "B", "C", "D"), apply_heatmap_changes = 1)
+        expect_identical(colnames(mat()), data$metadata$metacell[order(data$metadata$score)])
+    })
+})
+
 test_that("the downloaded matrix has the metadata of its metacells", {
     data <- toy_data()
     local_toy_dataset(data)

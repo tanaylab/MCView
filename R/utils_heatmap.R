@@ -591,8 +591,8 @@ heatmap_changes_pending <- function(choices, params, cell_types) {
     pending <- !is.null(choices$selected_cell_types) && differ(intersect(choices$selected_cell_types, cell_types), intersect(params$selected_cell_types, cell_types))
     pending <- pending || differ(choices$selected_md, params$selected_md)
     pending <- pending || !identical(choices$force_cell_type %||% TRUE, params$force_cell_type %||% TRUE)
-    if (isTruthy(choices$metadata_order_cell_type_var)) {
-        pending <- pending || differ(choices$metadata_order_cell_type_var, params$metadata_order_cell_type_var)
+    for (order in c("metadata_order_cell_type_var", "metadata_order_var")) {
+        pending <- pending || (isTruthy(choices[[order]]) && differ(choices[[order]], params[[order]]))
     }
     pending <- pending || isTRUE(choices$enable_categorical_filter) != isTRUE(params$enable_categorical_filter)
     if (isTRUE(choices$enable_categorical_filter)) {
@@ -610,12 +610,10 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             metacell_filter <- reactiveVal()
             selected_metacells <- reactiveVal()
 
-            # These inputs are NULL until they are initialized. Treat that as their defaults, so
-            # that their initialization doesn't recompute the heatmap.
+            # This input is NULL until it is initialized. Treat that as its default, so
+            # that its initialization doesn't recompute the heatmap.
             mat_value <- reactiveVal("Global")
             observe(mat_value(input$mat_value %||% "Global"))
-            metadata_order <- reactiveVal("Hierarchical-Clustering")
-            observe(metadata_order(if (isTruthy(input$metadata_order_var)) input$metadata_order_var else "Hierarchical-Clustering"))
 
             # Applied parameters for batched heatmap updates
             applied_params <- reactiveVal()
@@ -642,7 +640,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 if (mode == "Gene modules") gene_modules()
             }
             mat_params <- function() {
-                applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
+                applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "metadata_order_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
             }
 
             # A clustering of many metacells is computed in a background process: until it is done mat() stops with a
@@ -715,7 +713,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     force_cell_type = applied_params()$force_cell_type %||% TRUE,
                     mode = mode,
                     notify_var_genes = TRUE,
-                    metadata_order = metadata_order(),
+                    metadata_order = applied_params()$metadata_order_var %||% "Hierarchical-Clustering",
                     cell_type_metadata_order = applied_params()$metadata_order_cell_type_var,
                     recalc = mat_value() == "Local",
                     metacells = local_metacells,
@@ -735,7 +733,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 }
 
                 return(m)
-            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, metadata_order(), zoom_metacells(), mat_value(), clustering_done())
+            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, zoom_metacells(), mat_value(), clustering_done())
 
             output$download_matrix <- downloadHandler(
                 filename = function() {
@@ -849,6 +847,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         selected_md = NULL,
                         force_cell_type = TRUE,
                         metadata_order_cell_type_var = "Hierarchical-Clustering",
+                        metadata_order_var = "Hierarchical-Clustering",
                         enable_categorical_filter = FALSE,
                         categorical_filter_field = NULL,
                         categorical_filter_values = NULL
@@ -898,6 +897,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     selected_md = input$selected_md,
                     force_cell_type = input$force_cell_type %||% TRUE,
                     metadata_order_cell_type_var = input$metadata_order_cell_type_var,
+                    metadata_order_var = if (isTruthy(input$metadata_order_var)) input$metadata_order_var else "Hierarchical-Clustering",
                     enable_categorical_filter = input$enable_categorical_filter,
                     categorical_filter_field = input$categorical_filter_field,
                     categorical_filter_values = input$categorical_filter_values
@@ -1186,7 +1186,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     return(structure(list(p = res$p, build = res$build, gtable = res$gtable), class = "gt_custom"))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, metadata_order(), mat_value(), clustering_done(), sizePolicy = plot_size_policy)
+            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, mat_value(), clustering_done(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
                 # (the sidebar of Gene modules has only the zoom)

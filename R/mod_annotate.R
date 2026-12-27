@@ -304,7 +304,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 } else {
                     list(
                         textOutput(ns("number_of_selected_metacells")),
-                        actionButton(ns("update_annotation"), "Apply", class = "btn-primary", title = "Give the metacells of the table below the chosen cell type"),
                         actionButton(ns("reset_annotation"), "Reset Selection"),
                         actionButton(ns("create_new_cell_type"), "Create New Cell Type"),
                         shinyWidgets::radioGroupButtons(
@@ -402,7 +401,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             output$update_all_selectors <- renderUI({
                 req(nrow(selected_metacell_types()) > 0)
-                shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE))
+                tagList(
+                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE)),
+                    actionButton(ns("update_annotation"), "Apply", class = "btn-primary", style = "margin-bottom: 15px;", title = "Give the metacells of the table below the chosen cell type")
+                )
             })
 
 
