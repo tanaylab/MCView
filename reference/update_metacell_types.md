@@ -33,7 +33,8 @@ This is usually done after a first iteration of annotation using the
 "Annotate" tab in the MCView annotation, which can export a valid
 `metacell_types_file`. The file should have a column named "metacell"
 with the metacell ids and another column named "cell_type" or "cluster"
-with the cell type assignment.
+with the cell type assignment. Metacells that are not in the file keep
+their current cell type.
 
 Note that the exported file from the \_\_MCView\_\_ app contains
 additional fields which will be ignored in this function.

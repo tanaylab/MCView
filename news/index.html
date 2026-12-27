@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.67</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.68</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,51 @@
       <small>Source: <a href="https://github.com/tanaylab/MCView/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.68" id="mcview-0268">MCView 0.2.68<a class="anchor" aria-label="anchor" href="#mcview-0268"></a></h2>
+<p>Results that change:</p>
+<ul><li>Diff. expression: p-values are computed relative to all the UMIs. They were relative only to the genes that passed the fold threshold, so some genes were wrongly shown as significant or not significant.</li>
+<li>Samples: with numeric sample ids, plots showed the expression of other samples; cell type percentages were 100 times too high when coloring; samples without the cell type are shown as 0.</li>
+<li>2D projections and scatter plots: the color scale follows the chosen limits.</li>
+<li>Heatmaps: “Local” enrichment follows the clipboard and categorical filters; “Download matrix” with metadata gave metacells the values of other metacells; “Update genes” no longer adds genes that are not markers; a missing metadata value no longer moves its cell type to the end.</li>
+<li>Gene correlation: the heatmap follows the cell type filter, “Mask low correlations” works again, and the exported header describes the calculation.</li>
+<li>Correlated genes of gene modules and metadata follow the cell type filter.</li>
+<li>Cell types: the cell type filter also applies with metadata on the x axis, edited cell type colors are used, and custom Y axis limits no longer change the box plots.</li>
+<li>QC: zero-fold values are labelled as natural log (ln).</li>
+<li>Flow: gene trajectories are drawn at the correct times.</li>
+</ul><p>Import and bundles:</p>
+<ul><li>
+<code><a href="../reference/import_dataset.html">import_dataset()</a></code>: a failed import keeps the previous dataset; importing from the project’s own <code>metacells.h5ad</code> no longer deletes it.</li>
+<li>
+<code><a href="../reference/create_bundle.html">create_bundle()</a></code> no longer deletes the project when the bundle has the project’s path.</li>
+<li>
+<code>create_bundle(self_contained = TRUE)</code> used the code of version 0.2.9 instead of the latest release, and the app didn’t start.</li>
+<li>
+<code><a href="../reference/dataset_rm.html">dataset_rm()</a></code> and re-importing a linked dataset no longer delete the files it links to.</li>
+<li>Importing a query with an atlas failed when the projected folds were sparse.</li>
+<li>
+<code><a href="../reference/update_metacell_types.html">update_metacell_types()</a></code>: metacells that are not in the file keep their cell type. <code><a href="../reference/update_metadata.html">update_metadata()</a></code> no longer drops metacells missing from the previous metadata.</li>
+<li>Metacells and samples named by numbers (e.g. “007”, “1.10”) keep their names.</li>
+<li>
+<code><a href="../reference/import_cell_metadata.html">import_cell_metadata()</a></code> ignores cells whose metacell is not in the dataset, and reports duplicated cells.</li>
+<li>
+<code><a href="../reference/import_dataset.html">import_dataset()</a></code>: <code>gene_names</code> works with the QC tables, <code>layout</code> can be given without <code>default_graph</code>, <code>metacell_graphs</code> accepts tibbles, h5ad files without lateral or marker genes can be imported, and less memory is used.</li>
+</ul><p>Other fixes:</p>
+<ul><li>Annotate: “Reset” no longer hides metacells after cell types were renamed, merged or deleted; loading a file keeps the order of the cell types; cell types can be moved after one was deleted.</li>
+<li>Gene modules: moving a new gene to its own module no longer deletes it; empty modules show a message.</li>
+<li>Diff. expression: clicking a metacell in another tab no longer clears the chosen cell types; “Use DE genes” no longer loads the genes of a previous comparison.</li>
+<li>Genes: “Filter by clipboard” works when coloring by the clipboard.</li>
+<li>Outliers: “Update genes” with “Local” no longer disconnects the app.</li>
+<li>Metadata fields and gene modules can have any name, such as <code>x</code> or <code>cell_type</code>; logical metadata fields can be compared with cell types.</li>
+<li>Atlas: clicks no longer change the selection in the Query tab.</li>
+<li>Plots are no longer blank when a collapsed box is expanded after visiting another tab.</li>
+<li>Switching datasets keeps the plot download options and the chosen tabs.</li>
+</ul><p>Performance:</p>
+<ul><li>Correlations of a gene, gene module or metadata field with all the genes are 3 to 9 times faster on large datasets.</li>
+<li>“Run locally”: downloading the project no longer blocks the other users.</li>
+<li>Samples: the first plot of an app with many cells appears about 3 seconds sooner.</li>
+<li>Manifold: 2D layouts and graphs load faster.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.67" id="mcview-0267">MCView 0.2.67<a class="anchor" aria-label="anchor" href="#mcview-0267"></a></h2>
 <ul><li>
