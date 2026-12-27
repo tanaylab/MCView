@@ -284,7 +284,8 @@ import_dataset <- function(project,
     mc_fp_markers <- m_norm / apply(m_norm, 1, median, na.rm = TRUE)
     zero_mcs <- colSums(abs(mc_fp_markers) > 0) < 2
     mc_fp_markers <- mc_fp_markers[, !zero_mcs, drop = FALSE]
-    default_markers_dist <- tgs_dist(tgs_cor(mc_fp_markers, pairwise.complete.obs = TRUE))
+    # the same distances as tgs_dist(tgs_cor(mc_fp_markers)), in time quadratic rather than cubic in the metacells
+    default_markers_dist <- cor_dist(mc_fp_markers)
     serialize_shiny_data(default_markers_dist, "default_markers_dist", dataset = dataset, cache_dir = cache_dir)
     serialize_shiny_data(default_markers, "default_markers", dataset = dataset, cache_dir = cache_dir)
 
