@@ -1,3 +1,16 @@
+# MCView 0.2.71
+
+* New look: white title bars, one color for everything that is selected or on, the open tab is marked in the sidebar, and notifications are not transparent.
+* Cell types: readable with many cell types. Cell types with fewer than 12 metacells are shown as points only, categorical metadata has its own colors (`metadata_colors`), and the hover text shows the metacell or the statistics of the group.
+* Heatmaps: the hover text stays inside the plot, "Reset zoom" and "Copy metacells" are in the title, the legend shows full names of many cell types, and a heatmap without metacells says why.
+* Annotate: both plots mark all the selected metacells, and the changes from the project are listed.
+* Gene modules: "Update" stands out when there are changes that were not saved.
+* Projection QC: the names of the cell types in "Fitted genes per cell type" can be read. Gene correlation: gene names don't overlap.
+* "Reset axes" works after coming back from another tab.
+* Phones: the plots can be viewed (the page was blank).
+* Plots are shown also in browsers without WebGL.
+* Better use with the keyboard and with screen readers.
+
 # MCView 0.2.70
 
 * Annotations and gene modules that were not downloaded are kept in the browser: if the app disconnects or is closed, it asks whether to restore them when it is opened again.
