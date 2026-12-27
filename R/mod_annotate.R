@@ -165,7 +165,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                     input_ok <- FALSE
                 }
 
-                metacells <- colnames(get_mc_data(dataset(), "mc_mat"))
+                metacells <- dataset_metacell_names(dataset())
 
                 unknown_metacells <- new_metacell_types$metacell[!(new_metacell_types$metacell %in% metacells)]
                 if (length(unknown_metacells) > 0) {
@@ -182,14 +182,11 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 if (input_ok) {
                     if (has_name(new_metacell_types, "color")) {
-                        new_cell_type_colors <- new_metacell_types %>%
-                            distinct(cell_type, color) %>%
-                            select(cell_type, color) %>%
-                            filter(cell_type != "(Missing)") %>%
-                            arrange(cell_type) %>%
-                            mutate(order = 1:n())
-
-                        cell_type_colors(new_cell_type_colors)
+                        new_cell_type_colors <- file_cell_type_colors(new_metacell_types, cell_type_colors()$cell_type)
+                        if (new_cell_type_colors$ambiguous) {
+                            showNotification("Some cell types have more than one color in the file: their first color is used", type = "warning")
+                        }
+                        cell_type_colors(new_cell_type_colors$colors)
                     }
 
                     cur_metacell_types <- metacell_types()
@@ -251,6 +248,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$reset_metacell_types, {
                 metacell_types(get_metacell_types_data(dataset()))
+                # the stored cell types can have been renamed, merged or deleted since
+                cell_type_colors(add_used_cell_types(cell_type_colors(), metacell_types(), get_cell_type_data(dataset())))
                 selected_metacell_types(tibble(metacell = character(), cell_type = character()))
                 to_show(NULL)
                 last_chosen_cell_type("(Missing)")
@@ -264,12 +263,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 new_selected_annot <- metacell_types() %>% filter(metacell %in% selected_metacells)
                 if (!is.null(input$add_to_selection) && input$add_to_selection) {
-                    selected_metacell_types(
-                        bind_rows(
-                            selected_metacell_types(),
-                            new_selected_annot
-                        ) %>% distinct(metacell, cell_type)
-                    )
+                    selected_metacell_types(add_to_selected_metacells(selected_metacell_types(), new_selected_annot))
                 } else {
                     selected_metacell_types(new_selected_annot %>% distinct(metacell, cell_type))
                 }
@@ -282,7 +276,13 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$reset_cell_type_colors, {
-                cell_type_colors(get_cell_type_data(dataset()))
+                current <- cell_type_colors()
+                # the cell types that metacells have (e.g. new or renamed ones) keep their color
+                cell_type_colors(add_used_cell_types(get_cell_type_data(dataset()), metacell_types(), current))
+                # show the cell types that were added
+                if (!is.null(selected_cell_types())) {
+                    selected_cell_types(union(selected_cell_types(), setdiff(cell_type_colors()$cell_type, current$cell_type)))
+                }
             })
 
             output$annotation_box <- renderUI({
@@ -368,7 +368,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 req(nrow(selected_metacell_types()) > 0)
 
                 showModal({
-                    suggested_color <- sample(chameleon::distinct_colors(nrow(cell_type_colors()))$name, 1)
+                    suggested_color <- sample(chameleon::distinct_colors(max(1, nrow(cell_type_colors())))$name, 1)
                     modalDialog(
                         title = "Create a new cell type",
                         textInput(ns("new_cell_type_name_from_selection"), "Cell type name"),
@@ -570,7 +570,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 if (!is.null(rows) && length(rows) > 0) {
                     to_delete <- cell_type_colors()[rows, ]
-                    cell_type_colors(cell_type_colors()[-rows, ])
+                    cell_type_colors(cell_type_colors()[-rows, ] %>% mutate(order = seq_len(n())))
                     metacell_types(
                         metacell_types() %>%
                             mutate(
@@ -627,7 +627,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$add_cell_type_modal, {
                 showModal({
-                    suggested_color <- sample(chameleon::distinct_colors(nrow(cell_type_colors()))$name, 1)
+                    suggested_color <- sample(chameleon::distinct_colors(max(1, nrow(cell_type_colors())))$name, 1)
                     modalDialog(
                         title = "Add a new cell type",
                         textInput(ns("new_cell_type_name"), "Cell type name"),
@@ -905,39 +905,63 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 }
 
 
+# The cell types and colors of an annotation file, a row per cell type (its first color), and whether some cell
+# types have several colors. Cell types that are in current_order keep that order, the others follow, sorted.
+file_cell_type_colors <- function(metacell_types, current_order) {
+    colors <- metacell_types %>%
+        mutate(color = as.character(color)) %>%
+        distinct(cell_type, color) %>%
+        filter(cell_type != "(Missing)") %>%
+        arrange(is.na(color))
+    list(
+        ambiguous = anyDuplicated(colors$cell_type[!is.na(colors$color)]) > 0,
+        colors = colors %>%
+            distinct(cell_type, .keep_all = TRUE) %>%
+            arrange(match(cell_type, current_order), cell_type) %>%
+            mutate(order = seq_len(n()))
+    )
+}
+
+# Add to cell_type_colors the cell types that metacells have and it lacks, with their colors in source:
+# metacells of a cell type without a color are not shown.
+add_used_cell_types <- function(cell_type_colors, metacell_types, source) {
+    missing_types <- source %>%
+        filter(cell_type %in% metacell_types$cell_type, !(cell_type %in% cell_type_colors$cell_type))
+    if (nrow(missing_types) == 0) {
+        return(cell_type_colors)
+    }
+    bind_rows(cell_type_colors, missing_types) %>% mutate(order = seq_len(n()))
+}
+
+# A metacell is selected once, with its current cell type
+add_to_selected_metacells <- function(selected, new) {
+    bind_rows(selected %>% filter(!(metacell %in% new$metacell)), new) %>% distinct(metacell, cell_type)
+}
+
+# The events have priority "event": the same click or selection counts again, e.g. after "Reset Selection"
 observe_mc_click_event <- function(source, input, session, cell_type_colors, metacell_types, selected_metacell_types) {
-    observeEvent(plotly::event_data("plotly_click", source = source), {
-        el <- plotly::event_data("plotly_click", source = source)
+    observeEvent(plotly::event_data("plotly_click", source = source, priority = "event"), {
+        el <- plotly::event_data("plotly_click", source = source, priority = "event")
 
         selected_metacell <- plotly_event_ids(el)
 
         new_selected_annot <- metacell_types() %>% filter(metacell == selected_metacell)
 
-        selected_metacell_types(
-            bind_rows(
-                selected_metacell_types(),
-                new_selected_annot
-            ) %>% distinct(metacell, cell_type)
-        )
+        selected_metacell_types(add_to_selected_metacells(selected_metacell_types(), new_selected_annot))
 
         shinyWidgets::updatePickerInput(session, "metacell1", selected = selected_metacell)
     })
 }
 
 observer_mc_select_event <- function(source, input, cell_type_colors, metacell_types, selected_metacell_types) {
-    observeEvent(plotly::event_data("plotly_selected", source = source), {
-        el <- plotly::event_data("plotly_selected", source = source)
+    observeEvent(plotly::event_data("plotly_selected", source = source, priority = "event"), {
+        el <- plotly::event_data("plotly_selected", source = source, priority = "event")
 
         selected_metacells <- unique(plotly_event_ids(el))
 
         new_selected_annot <- metacell_types() %>% filter(metacell %in% selected_metacells)
         if (!is.null(input$add_to_selection) && input$add_to_selection) {
-            selected_metacell_types(
-                bind_rows(
-                    selected_metacell_types(),
-                    new_selected_annot
-                ) %>% distinct(metacell, cell_type)
-            )
+            selected_metacell_types(add_to_selected_metacells(selected_metacell_types(), new_selected_annot))
         } else {
             selected_metacell_types(new_selected_annot %>% distinct(metacell, cell_type))
         }
