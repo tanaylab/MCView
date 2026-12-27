@@ -222,6 +222,9 @@ import_dataset <- function(project,
     mc_mat <- t(adata$X * mc_sum)
     mc_mat <- as.matrix(mc_mat)
     rownames(mc_mat) <- modify_gene_names(rownames(mc_mat), gene_names)
+    # Here and below: free the python arrays of the matrices that were read from adata. They are as large as the matrices,
+    # but R doesn't count their size, so it can take long until it collects them.
+    gc()
 
     # also writes its gene and metacell names (mc_dimnames), which the app reads instead of the matrix
     serialize_shiny_data(mc_mat, "mc_mat", dataset = dataset, cache_dir = cache_dir)
@@ -330,6 +333,8 @@ import_dataset <- function(project,
 
         serialize_shiny_data(inner_fold_mat, "inner_fold_mat", dataset = dataset, cache_dir = cache_dir)
 
+        gc()
+
         cli_alert_info("Calculating top inner-fold genes")
         inner_fold_genes <- rownames(inner_fold_mat)[Matrix::rowSums(inner_fold_mat) > 0]
         inner_fold_gene_metacells <- count_positive_by_row(inner_fold_mat[inner_fold_genes, , drop = FALSE])
@@ -348,6 +353,8 @@ import_dataset <- function(project,
         inner_stdev_mat <- inner_stdev_mat[!noisy, , drop = FALSE]
 
         serialize_shiny_data(inner_stdev_mat, "inner_stdev_mat", dataset = dataset, cache_dir = cache_dir)
+
+        gc()
 
         cli_alert_info("Calculating top inner-stdev genes")
         inner_stdev_genes <- rownames(inner_stdev_mat)[Matrix::rowSums(inner_stdev_mat) > 0]
@@ -532,6 +539,7 @@ import_dataset <- function(project,
     mean_egc <- unlist(purrr::map(egc_stats, "mean"))
     max_egc <- unlist(purrr::map(egc_stats, "max"))
     rm(mc_mat, egc_stats)
+    gc()
 
     # cell metadata
     if (!is.null(cell_metadata)) {
@@ -566,7 +574,16 @@ import_dataset <- function(project,
     inner_fold_mat <- inner_stdev_mat <- NULL # not needed any more
 
     if ("zeros" %in% names(adata$layers) && has_name(adata$obs, "__zeros_downsample_umis")) {
-        zero_folds <- calc_zero_folds(adata$layers[["zeros"]], adata$X, adata$obs$`__zeros_downsample_umis`, adata$obs$grouped, genes = which(!noisy))
+        fractions <- adata$X
+        if (methods::is(fractions, "sparseMatrix")) {
+            fractions <- methods::as(fractions, "CsparseMatrix") # columns of a dgRMatrix are slow to extract
+        }
+        gc()
+        obs_zeros <- adata$layers[["zeros"]]
+        gc()
+        zero_folds <- calc_zero_folds(obs_zeros, fractions, adata$obs$`__zeros_downsample_umis`, adata$obs$grouped, genes = which(!noisy))
+        rm(obs_zeros, fractions)
+        gc()
         gene_avgs <- log2(mean_egc + 1e-5)
 
         gene_zero_fold_df <- zero_folds$genes %>%
@@ -756,9 +773,6 @@ index_blocks <- function(n, other_dim) {
 # the metacell where it is found) and for each metacell. The matrices have a row for each metacell. By blocks of genes,
 # so that the fractions, the expected zeros and the folds are never dense for all the genes at once.
 calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, genes) {
-    if (methods::is(fractions, "sparseMatrix")) {
-        fractions <- methods::as(fractions, "CsparseMatrix") # columns of a dgRMatrix are slow to extract
-    }
     metacells_max <- rep(-Inf, nrow(obs_zeros))
     blocks <- purrr::map(index_blocks(length(genes), nrow(obs_zeros)), function(i) {
         zeros <- as.matrix(obs_zeros[, genes[i], drop = FALSE])
