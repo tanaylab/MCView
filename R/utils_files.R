@@ -51,6 +51,15 @@ save_function_call <- function(command_file = "IMPORT_COMMAND", call_depth = 1, 
     return(invisible(command_file))
 }
 
+# Read a tabular file, with the ids of metacells and samples as text: read as numbers, "007" becomes "7" and "1.10"
+# becomes "1.1", and the sample ids 2, 3 index by position.
+fread_ids <- function(file, id_columns = c("metacell", "samp_id", "most_similar")) {
+    id_columns <- intersect(id_columns, names(tgutil::fread(file, nrows = 0)))
+    df <- tgutil::fread(file, colClasses = list(character = id_columns))
+    df[id_columns] <- lapply(df[id_columns], function(x) replace(x, x == "", NA))
+    as_tibble(df, .name_repair = "minimal")
+}
+
 # anndata::read_h5ad, failing early when the R anndata package could not convert the Python objects to R.
 # This happens with Python anndata >= 0.13 or pandas >= 3.0 (both renamed their classes), and otherwise
 # surfaces later as cryptic errors.

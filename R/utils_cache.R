@@ -138,9 +138,14 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
 
     flat_file <- fs::path(cache_dir, glue("{name}.tsv"))
     if (fs::file_exists(flat_file)) {
-        object <- fread(flat_file) %>% as_tibble()
-        if (has_name(object, "metacell")) {
-            object$metacell <- as.character(object$metacell)
+        object <- fread_ids(flat_file)
+        if (name == "metadata" && has_mc_data(dataset, "metadata_colors", atlas = atlas)) {
+            # categories that are numbers are read as numbers
+            for (field in names(purrr::keep(get_mc_data(dataset, "metadata_colors", atlas = atlas), is_category_colors))) {
+                if (is_numeric_field(object, field)) {
+                    object[[field]] <- as.character(object[[field]])
+                }
+            }
         }
     } else {
         qs2_file <- fs::path(cache_dir, glue("{name}.qs2"))
@@ -534,7 +539,7 @@ calc_samples_list <- function(dataset) {
         return(NULL)
     }
     samp_md <- get_samp_metadata(dataset)
-    samp_list <- sort(unique(samp_md$samp_id))
+    samp_list <- natural_sort_cell_types(unique(stats::na.omit(samp_md$samp_id)))
     mc_data[[dataset]][["samp_list"]] <<- samp_list
     return(samp_list)
 }

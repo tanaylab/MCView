@@ -369,7 +369,7 @@ import_dataset <- function(project,
             cli_alert_warning("{.field cell_type_field} was ignored since {.field metacell_types_file} was set.")
         }
         cli_alert_info("Loading metacell type annotations from {.file {metacell_types_file}}")
-        metacell_types <- fread(metacell_types_file)
+        metacell_types <- fread_ids(metacell_types_file)
         if (has_name(metacell_types, "color")) {
             if (is.null(cell_type_colors_file)) {
                 cli_alert_info("Loading cell type colors from the 'color' field at {.file {metacell_types_file}}")
