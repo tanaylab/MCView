@@ -36,3 +36,15 @@ test_that("cor_log_egc equals stats::cor at the edges of blocks and for every ty
     expect_identical(dim(cor_log_egc("toy", x, character(0), colnames(mat))), c(0L, 1L))
     expect_error(cor_log_egc("toy", x, "not_a_gene", colnames(mat)))
 })
+
+test_that("the highest and lowest correlations share no gene", {
+    set.seed(60427)
+    cors <- setNames(c(rnorm(50), NaN, 0.5, 0.5), paste0("g", 1:53))
+    res <- select_top_cors(cors, "both")
+    expect_identical(anyDuplicated(res$gene2), 0L)
+    expect_identical(res$gene2, names(c(sort(cors, decreasing = TRUE)[1:30], sort(cors)[1:22])))
+    expect_identical(res$cor, unname(cors[res$gene2]))
+    # enough genes for both
+    res <- select_top_cors(cors, "both", n = 10)
+    expect_identical(res$gene2, names(c(sort(cors, decreasing = TRUE)[1:10], sort(cors)[1:10])))
+})

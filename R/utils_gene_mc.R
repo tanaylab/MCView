@@ -138,14 +138,16 @@ cor_log_egc <- function(dataset, x, genes, metacells, atlas = FALSE) {
     return(cors)
 }
 
-# The n highest and/or lowest correlations.
+# The n highest and/or lowest correlations. With both, a gene is returned once also when there are fewer than 2 * n.
 select_top_cors <- function(cors, type, n = 30) {
     if (type == "pos") {
         cors <- head(sort(cors, decreasing = TRUE), n = n)
     } else if (type == "neg") {
         cors <- head(sort(cors), n = n)
     } else {
-        cors <- c(head(sort(cors, decreasing = TRUE), n = n), head(sort(cors), n = n))
+        highest <- head(order(cors, decreasing = TRUE, na.last = NA), n = n)
+        lowest <- head(order(cors, na.last = NA), n = n)
+        cors <- cors[union(highest, lowest)]
     }
     # not enframe(): c() of two empty vectors drops their names, and enframe() then numbers the rows
     df <- tibble(gene2 = names(cors) %||% character(0), cor = unname(cors))
