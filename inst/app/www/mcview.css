@@ -400,3 +400,39 @@ input[type="checkbox"]:focus-visible,
 .heatmap-area:has(.shiny-plot-output.recalculating) .heatmap-message:has(.shiny-text-output:not(:empty)) {
     visibility: visible;
 }
+
+/* ---- Radio buttons and switches: one color for what is selected or on (the blue of the boxes), and gray for off.
+   They were red, orange, green and two blues, with no meaning, next to plots in which colors have one. */
+.pretty.p-default input:checked ~ .state label::after {
+    background-color: #357ca5 !important;
+}
+
+/* (lighter on the dark sidebar and settings, where the blue of the boxes is hardly visible) */
+body:not([class*="-light"]) .main-sidebar .pretty.p-default input:checked ~ .state label::after,
+.direct-chat-contacts .pretty.p-default input:checked ~ .state label::after {
+    background-color: #5aa9d6 !important;
+}
+
+.pretty.p-switch input:checked ~ .state::before {
+    background-color: #357ca5 !important;
+    border-color: #357ca5 !important;
+}
+
+.pretty.p-switch input:checked ~ .state label::after {
+    background-color: #fff !important;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on[class*="bootstrap-switch-"] {
+    color: #fff;
+    background: #357ca5;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-off[class*="bootstrap-switch-"] {
+    color: #333;
+    background: #dde2e6;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #357ca5;
+}

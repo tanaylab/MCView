@@ -91,6 +91,7 @@ mod_cell_type_ui <- function(id) {
                                 offLabel = "No",
                                 onStatus = "info",
                                 offStatus = "secondary",
+                                labelWidth = "100",
                                 size = "mini"
                             ),
                             br(),
@@ -105,6 +106,7 @@ mod_cell_type_ui <- function(id) {
                                     offLabel = "No",
                                     onStatus = "success",
                                     offStatus = "secondary",
+                                    labelWidth = "100",
                                     size = "mini"
                                 )
                             )
