@@ -15,7 +15,7 @@ app_server <- function(input, output, session) {
 
     # The tabs that show genes need the expression matrix, which takes seconds to read for a large project. run_app()
     # doesn't read it when the default genes are stored: read it a few seconds after the first page is shown, unless
-    # a tab already did.
+    # a tab already did (e.g. About, once it shows its 2D projection).
     if (is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
         waited <- FALSE
         observe({
@@ -56,9 +56,9 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
-        # stay in the current tab when the menu is rendered again (another dataset or tabs): without a selected
-        # item the first tab is opened
-        current_tab <- isolate(input$tab_sidebar)
+        # open on the About tab, and stay in the current tab when the menu is rendered again (another dataset or tabs):
+        # without a selected item (e.g. no About tab) the first tab is opened
+        current_tab <- isolate(input$tab_sidebar) %||% "about"
         items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
             shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon), selected = identical(.x$module_name, current_tab))
         })

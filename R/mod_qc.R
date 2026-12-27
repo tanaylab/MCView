@@ -10,7 +10,7 @@
 mod_qc_ui <- function(id) {
     ns <- NS(id)
     tagList(
-        # (the first tab that most users see)
+        # (the tab that apps without About usually open on)
         p(
             style = "color: #555; padding: 0 15px;",
             "The quality of the metacells: groups of cells with very similar gene expression, which are the points in the plots of the other tabs.",
