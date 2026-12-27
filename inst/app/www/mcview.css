@@ -50,7 +50,17 @@
 
 .main-sidebar .bootstrap-select .dropdown-menu li a {
     white-space: normal;
+    padding-right: 5px;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a span.text {
+    min-width: 0;
+    margin-right: 22px !important;
     overflow-wrap: anywhere;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a span.check-mark {
+    right: 5px !important;
 }
 
 /* The boxes of a tab: 15 px from the sidebar and from the edge of the window, 15 to 30 px
@@ -90,6 +100,98 @@
     .js-plotly-plot .plotly:hover .modebar {
         opacity: 1;
     }
+}
+
+/* Colors with a contrast of at least 4.5 (WCAG AA) between the text and its background: darker shades of
+   the colors of AdminLTE and shinyWidgets. */
+.box.box-solid.box-primary > .box-header,
+.box.box-solid.box-info > .box-header,
+.skin-blue .main-header .logo,
+.btn-primary,
+.irs--shiny .irs-from,
+.irs--shiny .irs-to,
+.irs--shiny .irs-single {
+    background-color: #357ca5;
+}
+
+.box.box-solid.box-info {
+    border-color: #3c8dbc;
+}
+
+.btn-default.btn-primary {
+    color: #fff;
+}
+
+.btn-default.btn-primary:hover,
+.btn-default.btn-primary:focus {
+    color: #fff;
+    background-color: #2a6485;
+}
+
+/* the buttons that copy to the clipboard */
+.btn[style*="#17a2b8"] {
+    background-color: #117a8b !important;
+}
+
+.box-title > a,
+.box-body p > a {
+    color: #2f7199;
+}
+
+.skin-blue .sidebar-menu .treeview-menu > li:not(.active) > a:not(:hover) {
+    color: #9ab1bb;
+}
+
+/* (the links of the sidebar are light, also those that are buttons) */
+.sidebar .shiny-download-link.btn-default {
+    color: #444 !important;
+}
+
+.main-header .bttn-unite.bttn-default:not(:hover) {
+    color: #1667c5;
+}
+
+.vscomp-wrapper:not(.has-value) .vscomp-value {
+    color: #6b6b6b;
+    opacity: 1;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-success {
+    background: #1e7e34;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-primary {
+    background: #0069d9;
+}
+
+.small-box.bg-green {
+    background-color: #00804a !important;
+}
+
+.small-box.bg-yellow,
+.small-box.bg-yellow p {
+    color: #111 !important;
+}
+
+/* The cell types in the pickers have their color, and light ones could not be read: the color is that of a dot
+   before the name. */
+.bootstrap-select .dropdown-menu li a[style*="color"] span {
+    color: #333;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"] {
+    display: flex;
+    gap: 5px;
+    padding-left: 10px;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"]::before {
+    content: "\25CF";
+}
+
+.bootstrap-select .dropdown-menu li.selected a[style*="color"],
+.bootstrap-select .dropdown-menu li.active a[style*="color"] {
+    background-color: #e4eef5;
 }
 
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
