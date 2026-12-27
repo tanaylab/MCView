@@ -21,6 +21,12 @@ app_server <- function(input, output, session) {
         globals$screen_height <- input$screen_height
     })
 
+    # Old browsers can't decompress plots (see plotly_to_json()). Such a session has its own cache of
+    # uncompressed plots.
+    observeEvent(input$no_plot_compression, {
+        shinyOptions(mcview_compress_plots = FALSE, cache = cachem::cache_mem(max_size = 200e6))
+    })
+
     observe({
         globals$clipboard <- character(0)
         globals$mc2d <- get_mc_data(dataset(), "mc2d")

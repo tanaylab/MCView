@@ -145,8 +145,22 @@ sanitize_plotly_download <- function(p, globals) {
 # plotly's own serializer (plotly:::to_JSON) writes numbers with 15-17 significant digits. 6 are
 # plenty for drawing (hover texts are formatted in R), make the plots' JSON ~10% smaller and are
 # faster to write.
-plotly_to_json <- function(x, ...) {
-    jsonlite::toJSON(x, digits = I(6), auto_unbox = TRUE, force = TRUE, null = "null", na = "null", time_format = "%Y-%m-%d %H:%M:%OS6", ...)
+# Neither shiny nor shiny-server compress what they send to the browser, and the plots of 25K metacells
+# are 1.5-2.7 MB each. Send large ones compressed (3-4 times smaller, ~20 ms); inst/app/www/plot_data.js
+# decompresses them.
+plotly_to_json <- function(x, ..., min_gzip_bytes = 100000) {
+    json <- jsonlite::toJSON(x, digits = I(6), auto_unbox = TRUE, force = TRUE, null = "null", na = "null", time_format = "%Y-%m-%d %H:%M:%OS6", ...)
+    if (nchar(json, "bytes") < min_gzip_bytes || is.null(shiny::getDefaultReactiveDomain()) || !getShinyOption("mcview_compress_plots", TRUE)) {
+        return(json)
+    }
+    # gzfile() rather than memCompress(), whose compression level can't be set: the default one takes 5 times longer
+    file <- tempfile()
+    on.exit(unlink(file))
+    con <- gzfile(file, "wb", compression = 1)
+    writeBin(charToRaw(enc2utf8(json)), con)
+    close(con)
+    base64 <- gsub("\n", "", jsonlite::base64_enc(readBin(file, "raw", file.size(file))), fixed = TRUE)
+    jsonlite::toJSON(list(gzip = base64), auto_unbox = TRUE)
 }
 
 plotly_text_plot <- function(text) {
