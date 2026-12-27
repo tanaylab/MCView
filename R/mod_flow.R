@@ -110,7 +110,7 @@ mod_flow_server <- function(id, dataset, metacell_types, cell_type_colors, gene_
             ns <- session$ns
 
             metacell_names <- metacell_names_reactive(dataset)
-            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types)
+            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
             output$metacell_selector <- colored_metacell_selector(dataset, ns, "selected_metacell", "Metacell", metacell_colors, metacell_names)
 

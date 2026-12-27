@@ -186,7 +186,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             })
 
             metacell_names <- metacell_names_reactive(dataset)
-            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types)
+            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
             mod_query_globals_observers(input, session, globals, dataset)
 

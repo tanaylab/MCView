@@ -1,3 +1,47 @@
+# MCView 0.2.68
+
+Results that change:
+
+* Diff. expression: p-values are computed relative to all the UMIs. They were relative only to the genes that passed the fold threshold, so some genes were wrongly shown as significant or not significant.
+* Samples: with numeric sample ids, plots showed the expression of other samples; cell type percentages were 100 times too high when coloring; samples without the cell type are shown as 0.
+* 2D projections and scatter plots: the color scale follows the chosen limits.
+* Heatmaps: "Local" enrichment follows the clipboard and categorical filters; "Download matrix" with metadata gave metacells the values of other metacells; "Update genes" no longer adds genes that are not markers; a missing metadata value no longer moves its cell type to the end.
+* Gene correlation: the heatmap follows the cell type filter, "Mask low correlations" works again, and the exported header describes the calculation.
+* Correlated genes of gene modules and metadata follow the cell type filter.
+* Cell types: the cell type filter also applies with metadata on the x axis, edited cell type colors are used, and custom Y axis limits no longer change the box plots.
+* QC: zero-fold values are labelled as natural log (ln).
+* Flow: gene trajectories are drawn at the correct times.
+
+Import and bundles:
+
+* `import_dataset()`: a failed import keeps the previous dataset; importing from the project's own `metacells.h5ad` no longer deletes it.
+* `create_bundle()` no longer deletes the project when the bundle has the project's path.
+* `dataset_rm()` and re-importing a linked dataset no longer delete the files it links to.
+* Importing a query with an atlas failed when the projected folds were sparse.
+* `update_metacell_types()`: metacells that are not in the file keep their cell type. `update_metadata()` no longer drops metacells missing from the previous metadata.
+* Metacells and samples named by numbers (e.g. "007", "1.10") keep their names.
+* `import_cell_metadata()` ignores cells whose metacell is not in the dataset, and reports duplicated cells.
+* `import_dataset()`: `gene_names` works with the QC tables, `layout` can be given without `default_graph`, `metacell_graphs` accepts tibbles, h5ad files without lateral or marker genes can be imported, and less memory is used.
+
+Other fixes:
+
+* Annotate: "Reset" no longer hides metacells after cell types were renamed, merged or deleted; loading a file keeps the order of the cell types; cell types can be moved after one was deleted.
+* Gene modules: moving a new gene to its own module no longer deletes it; empty modules show a message.
+* Diff. expression: clicking a metacell in another tab no longer clears the chosen cell types; "Use DE genes" no longer loads the genes of a previous comparison.
+* Genes: "Filter by clipboard" works when coloring by the clipboard.
+* Outliers: "Update genes" with "Local" no longer disconnects the app.
+* Metadata fields and gene modules can have any name, such as `x` or `cell_type`; logical metadata fields can be compared with cell types.
+* Atlas: clicks no longer change the selection in the Query tab.
+* Plots are no longer blank when a collapsed box is expanded after visiting another tab.
+* Switching datasets keeps the plot download options and the chosen tabs.
+
+Performance:
+
+* Correlations of a gene, gene module or metadata field with all the genes are 3 to 9 times faster on large datasets.
+* "Run locally": downloading the project no longer blocks the other users.
+* Samples: the first plot of an app with many cells appears about 3 seconds sooner.
+* Manifold: 2D layouts and graphs load faster.
+
 # MCView 0.2.67
 
 * `import_dataset()` computes the metacell distances of the default markers in time quadratic rather than cubic in the
