@@ -227,6 +227,11 @@ input[type="checkbox"]:focus-visible,
     transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
 }
 
+/* An open settings sidebar is over all the inputs of its box (those of input groups have a z-index of 2) */
+.direct-chat-contacts-open .direct-chat-contacts {
+    z-index: 5;
+}
+
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
    --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
    shrinks with its box so that the numbers fit in it. */

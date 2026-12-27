@@ -22,9 +22,8 @@ mod_cell_type_ui <- function(id) {
                     closable = FALSE,
                     width = 12,
                     height = "70vh",
-                    sidebar = shinydashboardPlus::boxSidebar(
+                    sidebar = plot_box_sidebar(
                         startOpen = FALSE,
-                        width = 50,
                         id = ns("cell_type_sidebar"),
                         shinyWidgets::switchInput(ns("custom_ylim"), "Custom Y limits", value = FALSE, onLabel = "Yes", offLabel = "No", onStatus = "success", offStatus = "danger", size = "mini"),
                         conditionalPanel(

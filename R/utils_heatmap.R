@@ -34,9 +34,8 @@ heatmap_box <- function(id,
                 closable = FALSE,
                 width = 12,
                 height = height,
-                sidebar = shinydashboardPlus::boxSidebar(
+                sidebar = plot_box_sidebar(
                     startOpen = FALSE,
-                    width = 25,
                     id = ns("heatmap_sidebar"),
                     div(
                         title = "Show only metacells that are currently in the clipboard (copied from other views or selections)",

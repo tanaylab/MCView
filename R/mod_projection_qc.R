@@ -274,7 +274,8 @@ gene_correction_factor_table <- function(dataset, input) {
     )
 }
 
-fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "35vh") {
+# (the names of the cell types take ~200 px of the height)
+fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "450px") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
         title = title,
