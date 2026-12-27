@@ -1,0 +1,52 @@
+# (local_toy_app() is in test-8_reactive.R, which testthat doesn't load here)
+local_newcomer_app <- function(metadata = NULL, env = parent.frame()) {
+    set.seed(60427)
+    mat <- matrix(rpois(60 * 30, 20), 60, 30, dimnames = list(paste0("g", 1:60), paste0("mc", 1:30)))
+    toy <- list2env(list(
+        mc_mat = mat, mc_sum = colSums(mat),
+        metacell_types = tibble(
+            metacell = colnames(mat), cell_type = rep(c("B", "NK", "T"), each = 10),
+            top1_gene = "g1", top2_gene = "g2", top1_lfp = 1, top2_lfp = 1
+        ),
+        cell_type_colors = tibble(cell_type = c("T", "NK", "B"), color = c("#FF0000", "#00FF00", "#0000FF"), order = 1:3),
+        gene_modules = tibble(gene = paste0("g", 1:4), module = c("m1", "m1", "m2", "m2")),
+        gg_mc_top_cor = tibble(gene1 = "g1", gene2 = "g2", cor = 1, type = "pos"),
+        metadata = metadata
+    ))
+    new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, project = tempdir(), config = list(tabs = c("Genes")), default_gene1 = "g1", default_gene2 = "g2")
+    prev <- mget(names(new), envir = globalenv(), ifnotfound = list(NULL))
+    existed <- names(new)[purrr::map_lgl(names(new), exists, envir = globalenv(), inherits = FALSE)]
+    withr::defer(
+        {
+            purrr::iwalk(prev[existed], ~ assign(.y, .x, envir = globalenv()))
+            rm(list = setdiff(names(new), existed), envir = globalenv())
+        },
+        envir = env
+    )
+    purrr::iwalk(new, ~ assign(.y, .x, envir = globalenv()))
+    withr::local_options(list(shiny.testmode = NULL), .local_envir = env)
+
+    list(
+        dataset = reactiveVal("toy"),
+        metacell_types = reactiveVal(get_metacell_types_data("toy")),
+        cell_type_colors = reactiveVal(get_cell_type_data("toy")),
+        gene_modules = reactiveVal(toy$gene_modules %>% mutate(module = factor(module))),
+        globals = reactiveValues(clipboard = character(0), plotly_scale = 1, plotly_format = "svg")
+    )
+}
+
+test_that("Manifold: 'Add genes' and 'Recompute' without genes show a message", {
+    app <- local_newcomer_app()
+    msgs <- character(0)
+    local_mocked_bindings(showNotification = function(ui, ...) msgs <<- c(msgs, ui))
+    testServer(mod_manifold_server, args = c(list(id = "manifold"), app), {
+        session$setInputs(add_genes = 1)
+        session$setInputs(recompute = 1)
+        expect_length(globals$anchor_genes, 0)
+        session$setInputs(genes_to_add = c("g5", "g1"), add_genes = 2)
+        expect_equal(unname(globals$anchor_genes), c("g1", "g5"))
+    })
+    expect_match(msgs[1], "Select the genes")
+    expect_match(msgs[2], "Add anchor genes")
+    expect_length(msgs, 2)
+})

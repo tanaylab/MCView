@@ -44,16 +44,20 @@ mod_manifold_sidebar_ui <- function(id) {
             ),
             tags$hr(),
             # the gene choices are set by the server (see update_gene_select)
-            shinyWidgets::virtualSelectInput(ns("genes_to_add"),
-                label = "Add genes",
-                choices = NULL,
-                selected = c(),
-                multiple = TRUE,
-                showSelectedOptionsFirst = TRUE,
-                search = TRUE,
-                markSearchResults = TRUE,
-                searchByStartsWith = TRUE,
-                disableSelectAll = TRUE
+            div(
+                title = "Choose genes for the calculation of a new 2D projection. To see the expression of a gene, choose \"Color by: Gene\" below the plot.",
+                style = "cursor: help;",
+                shinyWidgets::virtualSelectInput(ns("genes_to_add"),
+                    label = "Add anchor genes",
+                    choices = NULL,
+                    selected = c(),
+                    multiple = TRUE,
+                    showSelectedOptionsFirst = TRUE,
+                    search = TRUE,
+                    markSearchResults = TRUE,
+                    searchByStartsWith = TRUE,
+                    disableSelectAll = TRUE
+                )
             ),
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add genes", size = "sm"),
             div(
@@ -196,6 +200,9 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             # 2D projection re-calculations
             observeEvent(input$recompute, {
+                if (length(globals$anchor_genes) == 0) {
+                    showNotification("Add anchor genes before recomputing the 2D projection.", type = "warning")
+                }
                 req(globals$anchor_genes)
                 showNotification("Recomputing 2D projection")
                 # reactive values can't be read inside the future
@@ -255,6 +262,10 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$add_genes, {
+                if (length(input$genes_to_add) == 0) {
+                    showNotification("Select the genes to add first.", type = "warning")
+                }
+                req(input$genes_to_add)
                 new_anchors <- sort(unique(c(globals$anchor_genes, input$genes_to_add)))
                 names(new_anchors) <- add_gene_modules(new_anchors, dataset(), gene_modules())
                 globals$anchor_genes <- new_anchors
