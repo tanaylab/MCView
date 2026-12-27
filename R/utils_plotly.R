@@ -27,6 +27,22 @@ sanitize_for_WebGL <- function(p) {
     return(p)
 }
 
+# Draw the points of a plot that also has other traces (e.g. box plots) with WebGL, when it has many: plotly
+# adds an SVG element to the page for every point otherwise (~2 s for 25K points). toWebGL() would also convert
+# the lines and polygons, which look different in WebGL. With fewer points the plot stays SVG, so that its
+# download as SVG has vector points.
+points_to_WebGL <- function(fig, min_points = 5000) {
+    is_points <- purrr::map_lgl(fig$x$data, ~ identical(.x$type, "scatter") && identical(.x$mode, "markers"))
+    if (sum(purrr::map_int(fig$x$data[is_points], ~ length(.x$x))) >= min_points) {
+        fig$x$data[is_points] <- purrr::map(fig$x$data[is_points], function(tr) {
+            tr$type <- "scattergl"
+            tr$hoveron <- NULL # not an attribute of WebGL traces
+            tr
+        })
+    }
+    fig
+}
+
 # plotly_build() repeats a trace's hoverinfo for every point (with NA for NA points). Send it
 # once per trace. Needed for hoverinfo = "skip" to work, and smaller.
 collapse_hoverinfo <- function(p) {

@@ -658,6 +658,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 validate(need(p, "No metacells are in both the selected cell types and the selected categories."))
 
                 fig <- plotly::ggplotly(p, source = "cell_type_boxplot") %>%
+                    points_to_WebGL() %>%
                     sanitize_plotly_buttons() %>%
                     sanitize_plotly_download(globals)
 
