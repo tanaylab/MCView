@@ -156,8 +156,8 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
 
     # plotly goes over all the points for each group (~1.5 s for 83 cell types and 28K metacells): build the figure
     # with one point per group here too, and add the others below. Not with missing coordinates, whose points plotly
-    # drops.
-    fill_traces <- !anyNA(mc2d_df$x) && !anyNA(mc2d_df$y)
+    # drops, or without metacells, when there are no traces.
+    fill_traces <- nrow(mc2d_df) > 0 && !anyNA(mc2d_df$x) && !anyNA(mc2d_df$y)
     fig <- fig %>%
         add_scatter_layer(showlegend = TRUE, data = if (fill_traces) first_points else mc2d_df)
 

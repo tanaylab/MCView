@@ -30,6 +30,8 @@ Fixes:
 
 * Manifold: "Add genes" without selected genes no longer disconnects the app.
 * Correlated genes: the "Color" and "2D" buttons work for every axis.
+* Atlas: the projection can be colored by the gene modules of the atlas.
+* Gene modules: dragging on the heatmap zooms.
 * Copying genes no longer replaces the metacells in the clipboard.
 * Gene correlation: gene names are accepted in any case, and results are cleared when the dataset changes.
 * Samples: full sample names, and messages instead of empty plots.

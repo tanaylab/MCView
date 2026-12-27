@@ -142,6 +142,7 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
 
         metadata <- scatter_metadata(dataset(), metacell_types(), globals$clipboard)
         metacell_filter <- scatter_metacell_filter(input, globals, metacell_types(), selected_cell_types)
+        validate(need(is.null(metacell_filter) || length(metacell_filter) > 0, "No metacells to show: none is of the chosen cell types."))
 
         fig <- plot_mc_scatter(
             dataset(),

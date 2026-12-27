@@ -1137,14 +1137,15 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, metadata_order(), mat_value(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
-                req(input$brush_action)
+                # (the sidebar of Gene modules has only the zoom)
+                brush_action <- input$brush_action %||% "Zoom"
                 m <- filter_heatmap_by_metacell(mat(), metacell_filter())
                 range <- max(1, round(input$heatmap_brush$xmin)):min(ncol(m), round(input$heatmap_brush$xmax))
                 req(all(range >= 1) && all(range <= ncol(m)))
                 metacells <- colnames(m)[range]
-                if (input$brush_action == "Zoom") {
+                if (brush_action == "Zoom") {
                     metacell_filter(metacells)
-                } else if (input$brush_action == "Select") {
+                } else if (brush_action == "Select") {
                     selected_metacells(metacells)
                 }
             })

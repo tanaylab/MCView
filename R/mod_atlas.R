@@ -114,6 +114,9 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 if (is.null(mods)) {
                     mods <- tibble(gene = character(0), module = factor())
                 }
+                if (!is.factor(mods$module)) {
+                    mods <- mods %>% mutate(module = factor(module))
+                }
                 return(mods)
             })
 

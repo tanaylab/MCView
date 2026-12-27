@@ -47,6 +47,13 @@ test_that("every metacell is drawn once, with its value, in a projection colored
     }
 })
 
+test_that("a projection without metacells is drawn without points", {
+    local_small_dataset(metadata = tibble(metacell = paste0("m", 1:12), chr = "a"))
+    fig <- mc2d_plot_metadata_ggp("toy", "chr", selected_cell_types = function() "none of them")
+    points <- purrr::keep(fig$x$data, ~ identical(.x$mode, "markers"))
+    expect_equal(sum(!is.na(unlist(purrr::map(points, "x")))), 0)
+})
+
 test_that("the plots aren't built again by their widget", {
     fig <- sanitize_plotly_download(plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter", mode = "markers"), list())
     expect_null(fig$preRenderHook)

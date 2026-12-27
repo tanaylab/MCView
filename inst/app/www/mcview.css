@@ -128,6 +128,14 @@
     border-color: #3c8dbc;
 }
 
+/* "Update Heatmap" when the choices are not applied yet */
+.btn-primary.btn-warning,
+.btn-primary.btn-warning:hover,
+.btn-primary.btn-warning:focus {
+    color: #222;
+    background-color: #f39c12;
+}
+
 .btn-default.btn-primary {
     color: #fff;
 }
