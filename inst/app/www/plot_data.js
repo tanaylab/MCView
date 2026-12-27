@@ -30,6 +30,7 @@
                 if (el.mcviewLast !== data) return;
                 if (window.mcviewKeepZoom && data.x) window.mcviewKeepZoom(el, data.x);
                 if (window.mcviewSetLegend && data.x) window.mcviewSetLegend(el, data.x);
+                if (window.mcviewSetMinHeight && data.x) window.mcviewSetMinHeight(el, data.x);
                 return renderValue.call(binding, el, data);
             });
         };

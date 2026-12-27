@@ -35,8 +35,12 @@ mod_cell_type_ui <- function(id) {
                             uiOutput(ns("ylim_warning"))
                         )
                     ),
-                    shinycssloaders::withSpinner(
-                        plotly::plotlyOutput(ns("cell_type_boxplot"), height = "70vh")
+                    # (scrolls when the plot needs more height: see cell_type_plot_min_height())
+                    div(
+                        style = "height: 70vh; overflow-y: auto; overflow-x: hidden;",
+                        shinycssloaders::withSpinner(
+                            plotly::plotlyOutput(ns("cell_type_boxplot"), height = "70vh")
+                        )
                     )
                 )
             )
@@ -686,7 +690,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
 
                 validate(need(p, "No metacells are in both the selected cell types and the selected categories."))
 
-                fig <- plotly::ggplotly(p, source = "cell_type_boxplot") %>%
+                fig <- cell_type_plotly(p) %>%
                     points_to_WebGL() %>%
                     sanitize_plotly_buttons() %>%
                     sanitize_plotly_download(globals)
