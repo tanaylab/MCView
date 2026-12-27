@@ -15,7 +15,7 @@ MCView, or after changing the gene modules with update_gene_modules."></head><bo
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.68</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.69</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,9 @@ MCView, or after changing the gene modules with <code>update_gene_modules</code>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Under the hood - MCView writes a file named "default_clusterings.qs2" under <code>project/cache/dataset</code>, and
+    <p>A running app also keeps the last clusterings that it computed in the project, when it can write there, for the
+next time it starts.</p>
+<p>Under the hood - MCView writes a file named "default_clusterings.qs2" under <code>project/cache/dataset</code>, and
 skips datasets whose directory is a symlink to outside the project.
 When that directory isn't writable and the environment variable <code>MCVIEW_CLUSTERING_CACHE_DIR</code> is set, the
 clusterings are stored in that directory instead. Apps that set the variable (e.g. all the apps of a shiny

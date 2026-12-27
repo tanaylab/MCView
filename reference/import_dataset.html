@@ -11,7 +11,7 @@ which can be in the app using the right sidebar."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.68</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.69</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -291,7 +291,8 @@ log fraction (mc_fp) above this this value</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>invisibly returns an <code>AnnDataR6</code> object of the read <code>anndata_file</code></p>
+    <p>invisibly returns an <code>AnnDataR6</code> object of the read <code>anndata_file</code>, without the matrices that MCView
+doesn't use (e.g. the <code>total_umis</code> layer and <code>obsp$umap_distances</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

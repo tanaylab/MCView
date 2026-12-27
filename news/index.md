@@ -1,5 +1,82 @@
 # Changelog
 
+## MCView 0.2.69
+
+Results that change:
+
+- Correlated genes: a gene is no longer in its own list when some of the
+  cell types are selected.
+- Diff. expression: “Use DE genes” leaves out the genes that are hidden
+  in the plot. Query: “Show only fitted genes” also filters the table.
+- Heatmaps include metacells without a cell type from the start.
+- [`import_dataset()`](../reference/import_dataset.md): the returned
+  object doesn’t have the matrices of the h5ad file that MCView doesn’t
+  use (`total_umis`, `umap_distances`).
+
+New:
+
+- Annotate: “Undo”. A cell type has to be chosen before “Apply”, which
+  used to remove the cell type of the selected metacells.
+- The browser asks before a refresh loses annotations or gene modules
+  that were not downloaded, and both are kept when switching datasets.
+- 2D projections and gene scatters keep the zoom and the selection tool
+  when they are drawn again.
+- Heatmaps show how many metacells are shown and why, and when the
+  chosen options are not applied yet.
+- Gene modules: “Update Heatmap”, and unsaved changes can be saved after
+  choosing another module.
+- Diff. expression: the table says what is compared and is exported with
+  the gene type. Atlas and Diff. expression: the legend can be
+  horizontal, which shows all the cell types
+  ([\#17](https://github.com/tanaylab/MCView/issues/17)).
+- Query: gene metadata can be exported.
+- QC, Manifold, Genes and Cell types have help buttons, and empty plots
+  say what to select. The About tab explains metacells and where to
+  start (projects with an edited About text keep it).
+- A lost connection shows a message with a button to reload the page.
+
+Layout:
+
+- The sidebar scrolls separately, so the plots stay in view.
+- Boxes are aligned in all the tabs, and are in one column in narrow
+  windows; plot buttons no longer cover the titles of narrow plots.
+- Better text contrast, visible keyboard focus, and names for icon
+  buttons.
+- Switching datasets or updating the tabs stays in the current tab.
+
+Fixes:
+
+- Manifold: “Add genes” without selected genes no longer disconnects the
+  app.
+- Correlated genes: the “Color” and “2D” buttons work for every axis.
+- Atlas: the projection can be colored by the gene modules of the atlas.
+- Gene modules: dragging on the heatmap zooms.
+- Copying genes no longer replaces the metacells in the clipboard.
+- Gene correlation: gene names are accepted in any case, and results are
+  cleared when the dataset changes.
+- Samples: full sample names, and messages instead of empty plots.
+- Cell types: the chosen cell types are kept when an annotation edit
+  doesn’t change the list of cell types.
+
+Performance:
+
+- [`import_dataset()`](../reference/import_dataset.md) needs less than
+  half the memory on large datasets (15K metacells x 20K genes: 27 to 12
+  GB) and is faster.
+- Markers, Gene modules and the fold heatmaps open faster from the
+  second time the app starts, and so do projects without default genes
+  in the config: the app keeps the clusterings and the default genes in
+  hidden files in the project, when it can write there.
+- Plots of large datasets are sent compressed (2 to 5 times less data),
+  and the first plot appears sooner.
+- Large datasets: faster Cell types plots, clipboard, metacell lists,
+  selection of many metacells, and coloring by cell type. Tables of more
+  than 500 metacells are paged.
+- Samples: faster reading of the cell metadata, and diff. expression of
+  a few cell types.
+- Projection QC and Atlas no longer load the expression matrices only
+  for their names, which saves GBs with large atlases.
+
 ## MCView 0.2.68
 
 Results that change:

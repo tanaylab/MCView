@@ -329,7 +329,9 @@ import_dataset(
 
 ## Value
 
-invisibly returns an `AnnDataR6` object of the read `anndata_file`
+invisibly returns an `AnnDataR6` object of the read `anndata_file`,
+without the matrices that MCView doesn't use (e.g. the `total_umis`
+layer and `obsp$umap_distances`).
 
 ## Details
 

@@ -114,7 +114,9 @@ visualization properties of projection and scatter plots.
 
 This Rmarkdown file contains the contents of the about page. Edit it as
 you wish, and remember that you can remove the “About” tab altogether
-using the `tabs` parameter in `config.yaml`.
+using the `tabs` parameter in `config.yaml`. In projects of MCView
+0.2.68 and before, a file that was not edited is shown with the current
+default text.
 
 ## Cached data
 

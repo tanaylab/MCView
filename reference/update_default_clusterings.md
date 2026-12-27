@@ -26,6 +26,9 @@ update_default_clusterings(project, overwrite = FALSE)
 
 ## Details
 
+A running app also keeps the last clusterings that it computed in the
+project, when it can write there, for the next time it starts.
+
 Under the hood - MCView writes a file named "default_clusterings.qs2"
 under `project/cache/dataset`, and skips datasets whose directory is a
 symlink to outside the project. When that directory isn't writable and
