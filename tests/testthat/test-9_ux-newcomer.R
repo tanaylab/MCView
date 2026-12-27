@@ -14,11 +14,14 @@ local_newcomer_app <- function(metadata = NULL, env = parent.frame()) {
         metadata = metadata
     ))
     new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, project = tempdir(), config = list(tabs = c("Genes")), default_gene1 = "g1", default_gene2 = "g2", expr_breaks = 10^(-5:0))
-    prev <- mget(names(new), envir = globalenv(), ifnotfound = list(NULL))
-    existed <- names(new)[purrr::map_lgl(names(new), exists, envir = globalenv(), inherits = FALSE)]
+    # default_gene1 and 2 are removed and not restored: reading them computes them from the project of a
+    # previous test file, which was deleted (see init_defs())
+    keep <- setdiff(names(new), c("default_gene1", "default_gene2"))
+    existed <- keep[purrr::map_lgl(keep, exists, envir = globalenv(), inherits = FALSE)]
+    prev <- mget(existed, envir = globalenv())
     withr::defer(
         {
-            purrr::iwalk(prev[existed], ~ assign(.y, .x, envir = globalenv()))
+            purrr::iwalk(prev, ~ assign(.y, .x, envir = globalenv()))
             rm(list = setdiff(names(new), existed), envir = globalenv())
         },
         envir = env
@@ -162,4 +165,24 @@ test_that("QC plots of measurements that the dataset doesn't have show a message
         expect_match(validation_message(output$plot_qc_std), "don't include this measurement")
         expect_match(validation_message(output$plot_zero_fold), "don't include this measurement")
     })
+})
+
+test_that("the About tab describes the dataset", {
+    types <- tibble(metacell = 1:2000, cell_type = rep(c("B", "T", NA, "(Missing)"), 500))
+    local_newcomer_app()
+    expect_equal(about_dataset_summary("toy", types), "toy: 2,000 metacells, of 2 cell types")
+    mc_data$toy$qc_stats <- list(n_cells = 150000)
+    expect_equal(about_dataset_summary("toy", types[1, ]), "toy: 150,000 cells in 1 metacells, of 1 cell type")
+})
+
+test_that("an about.Rmd that was not edited is replaced by the current default, and an edited one is kept", {
+    project <- withr::local_tempdir()
+    fs::dir_create(project, "config")
+    fn <- as.character(fs::path(project, "config", "about.Rmd"))
+    default <- app_sys("default-config", "about.Rmd")
+    expect_equal(project_about_file(project), default)
+    writeLines("# My dataset", fn)
+    expect_equal(as.character(project_about_file(project)), fn)
+    local_mocked_bindings(previous_default_about = unname(tools::md5sum(fn)))
+    expect_equal(project_about_file(project), default)
 })

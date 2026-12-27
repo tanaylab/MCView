@@ -4,11 +4,19 @@ project_config_file <- function(path) {
 
 project_about_file <- function(path) {
     fn <- fs::path(path, "config", "about.Rmd")
-    if (!file.exists(fn)) {
+    # projects have a copy of the default text of the version that created them: show the current text
+    # instead of a copy that was not edited
+    if (!file.exists(fn) || unname(tools::md5sum(fn)) %in% previous_default_about) {
         fn <- app_sys("default-config", "about.Rmd")
     }
     return(fn)
 }
+
+# The md5 of the default about.Rmd of the previous versions (up to 0.2.68)
+previous_default_about <- c(
+    "6fc78f90f86a3b54968df96ce680185e", "00f9104570a6b76351598259b11dd7b8",
+    "23ed624aa34007a37a48e733f867ab07", "7ec333446a26ee02fd48a665ad811a69"
+)
 
 project_cache_dir <- function(path) {
     fs::path(path, "cache")
