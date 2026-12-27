@@ -503,3 +503,47 @@ input[type="radio"] {
     font-size: 14px;
     border-radius: 4px;
 }
+
+/* ---- Boxes: title bars of the same height, with and without a help button, and the handle that resizes a box in its
+   corner (it was below the box, in its margin) */
+.box-title .btn-link {
+    height: 18px;
+    line-height: 1;
+    vertical-align: baseline;
+}
+
+.tab-pane .ui-resizable > .ui-resizable-se {
+    bottom: 22px;
+    right: 2px;
+    opacity: 0.5;
+}
+
+.tab-pane .ui-resizable:has(> .collapsed-box) > .ui-resizable-se {
+    display: none !important;
+}
+
+/* The titles that open and close the choices below a plot ("Modify colors", "Select axes"): an arrow, in line with
+   the choices */
+.box-group > .panel > .box-header {
+    padding-left: 0;
+}
+
+.box-group > .panel > .box-header .box-title {
+    font-size: 16px;
+}
+
+.box-group > .panel > .box-header a[data-toggle="collapse"]::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 9px 2px 2px;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(-45deg);
+    transition: transform 0.2s;
+}
+
+.box-group > .panel > .box-header a[data-toggle="collapse"][aria-expanded="true"]::before {
+    transform: translateY(-2px) rotate(45deg);
+}
