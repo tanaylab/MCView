@@ -13,6 +13,24 @@ cell_types_in_order <- function(cell_type_colors, cell_types = NULL) {
     return(res)
 }
 
+# Shows the y axis (the x axis when coord_flip is TRUE) in custom_ylim. A coordinate system and not a scale, whose
+# limits would drop the values out of them before the box plots are calculated. A log axis can't start at 0 or below:
+# it then starts at the lowest positive value.
+cell_type_plot_coord <- function(custom_ylim, values, log_scale = FALSE, coord_flip = FALSE) {
+    if (!is.null(custom_ylim) && log_scale && custom_ylim[1] <= 0) {
+        values <- values[is.finite(values) & values > 0]
+        if (length(values) > 0 && min(values) < custom_ylim[2]) {
+            custom_ylim[1] <- min(values)
+        } else {
+            custom_ylim <- NULL
+        }
+    }
+    if (coord_flip) {
+        return(coord_flip(ylim = custom_ylim))
+    }
+    return(coord_cartesian(ylim = custom_ylim))
+}
+
 cell_type_gene_boxplot <- function(gene,
                                    dataset,
                                    cell_types = NULL,
@@ -51,6 +69,10 @@ cell_type_gene_boxplot <- function(gene,
 
         x_label <- "Cell type"
     } else {
+        if (!is.null(cell_types)) {
+            df <- df %>% filter(cell_type %in% cell_types)
+        }
+
         # Handle metadata x-axis
         metadata <- get_mc_data(dataset, "metadata")
         req(metadata)
@@ -113,11 +135,11 @@ cell_type_gene_boxplot <- function(gene,
 
     # Handle y-axis scaling
     if (!is.null(custom_ylim)) {
-        # Custom limits override everything
+        # The custom limits are set by cell_type_plot_coord()
         if (log_scale) {
-            y_scale <- scale_y_log10(limits = custom_ylim)
+            y_scale <- scale_y_log10()
         } else {
-            y_scale <- scale_y_continuous(limits = custom_ylim)
+            y_scale <- scale_y_continuous()
         }
     } else if (log_scale) {
         # Log scale without custom limits
@@ -161,10 +183,7 @@ cell_type_gene_boxplot <- function(gene,
         p <- p + facet_wrap(~`Facet variable`, scales = "free_x")
     }
 
-    # Add coordinate flipping if specified
-    if (coord_flip) {
-        p <- p + coord_flip()
-    }
+    p <- p + cell_type_plot_coord(custom_ylim, df[[gene]], log_scale, coord_flip)
 
     return(p)
 }
@@ -208,6 +227,10 @@ cell_type_metadata_boxplot <- function(var,
 
         x_label <- "Cell type"
     } else {
+        if (!is.null(cell_types)) {
+            df <- df %>% filter(cell_type %in% cell_types)
+        }
+
         # Handle metadata x-axis - need to join with x-axis metadata if different from y-axis
         if (x_axis_var != var) {
             df <- df %>%
@@ -281,11 +304,11 @@ cell_type_metadata_boxplot <- function(var,
 
     # Handle y-axis scaling
     if (!is.null(custom_ylim)) {
-        # Custom limits override everything
+        # The custom limits are set by cell_type_plot_coord()
         if (log_scale) {
-            y_scale <- scale_y_log10(limits = custom_ylim)
+            y_scale <- scale_y_log10()
         } else {
-            y_scale <- scale_y_continuous(limits = custom_ylim)
+            y_scale <- scale_y_continuous()
         }
     } else if (log_scale) {
         # Log scale without custom limits
@@ -318,10 +341,7 @@ cell_type_metadata_boxplot <- function(var,
         p <- p + facet_wrap(~`Facet variable`, scales = "free_x")
     }
 
-    # Add coordinate flipping if specified
-    if (coord_flip) {
-        p <- p + coord_flip()
-    }
+    p <- p + cell_type_plot_coord(custom_ylim, df[[var]], log_scale, coord_flip)
 
     return(p)
 }
@@ -338,9 +358,15 @@ cell_type_metadata_confusion <- function(var,
     metadata <- metadata %>%
         mutate(metacell = as.character(metacell))
 
+    # a field with the name of the column of the cell types
+    field <- var
+    if (field == "cell_type") {
+        var <- "cell_type (metadata)"
+    }
+
     df <- metacell_types %>%
         select(-any_of(var)) %>%
-        left_join(metadata %>% select(metacell, !!var), by = "metacell")
+        left_join(metadata %>% select(metacell, !!var := !!field), by = "metacell")
 
     if (!is.null(cell_types)) {
         df <- df %>% filter(cell_type %in% cell_types)
@@ -353,7 +379,7 @@ cell_type_metadata_confusion <- function(var,
     df <- df %>%
         mutate(cell_type = factor(cell_type, levels = natural_sort_cell_types(as.character(cell_type_colors$cell_type)))) %>%
         mutate(cell_type = forcats::fct_na_value_to_level(cell_type, "(Missing)")) %>%
-        mutate(var = factor(var), !!var := forcats::fct_na_value_to_level(!!sym(var), "(Missing)"))
+        mutate(!!var := forcats::fct_na_value_to_level(factor(!!sym(var)), "(Missing)"))
 
     df <- df %>%
         count(cell_type, !!sym(var), .drop = FALSE) %>%
@@ -363,7 +389,7 @@ cell_type_metadata_confusion <- function(var,
         group_by(!!sym(var)) %>%
         mutate(n_tot_md = sum(n), p_md = n / n_tot_md) %>%
         ungroup() %>%
-        tidyr::replace_na(replace = list(p_cell_type = 0, p_var = 0)) %>%
+        tidyr::replace_na(replace = list(p_cell_type = 0, p_md = 0)) %>%
         mutate(
             `# of metacells` = n,
             `total # of cell type metacells` = n_tot,

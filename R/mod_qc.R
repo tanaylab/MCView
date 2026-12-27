@@ -120,7 +120,7 @@ mod_qc_server <- function(id, dataset, metacell_types, cell_type_colors, gene_mo
             output$plot_qc_cell_num <- qc_stat_plot("cells", "Number of cells per metacell", dataset, input, "plot_qc_cell_num_type", globals)
             output$plot_qc_inner_fold <- qc_stat_plot(c("max_inner_fold", "max_inner_fold_no_lateral"), "Max inner-fold per metacell", dataset, input, "plot_qc_inner_fold_type", globals, field_input = "include_lateral")
             output$plot_qc_std <- qc_stat_plot("max_inner_stdev_log", "Max stdev(log(fractions)) per metacell", dataset, input, "plot_qc_std_type", globals)
-            output$plot_mc_zero_fold <- qc_stat_plot("zero_fold", "Max log2(# of zero cells / expected) per metacell", dataset, input, "plot_mc_zero_fold_type", globals)
+            output$plot_mc_zero_fold <- qc_stat_plot("zero_fold", "Max ln(# of zero cells / expected) per metacell", dataset, input, "plot_mc_zero_fold_type", globals)
 
             output$plot_zero_fold <- zero_fold_gene_plot(dataset, input, globals)
             output$zero_fold_table <- zero_fold_table(dataset, input)
@@ -205,8 +205,8 @@ zero_fold_table <- function(dataset, input) {
             zero_fold_df %>%
                 filter(avg >= -10) %>%
                 slice(1:100) %>%
-                select(Gene = gene, Observed = obs, Expected = exp, FC = zero_fold, Type = type, Expression = avg, Metacell = metacell) %>%
-                mutate(Expected = round(Expected, digits = 1), FC = round(FC, digits = 2), Expression = round(Expression, digits = 2)) %>%
+                select(Gene = gene, Observed = obs, Expected = exp, `ln(FC)` = zero_fold, Type = type, Expression = avg, Metacell = metacell) %>%
+                mutate(Expected = round(Expected, digits = 1), `ln(FC)` = round(`ln(FC)`, digits = 2), Expression = round(Expression, digits = 2)) %>%
                 DT::datatable(
                     rownames = FALSE,
                     options = list(
@@ -243,11 +243,11 @@ zero_fold_gene_plot <- function(dataset, input, globals) {
             geom_point(size = 0.5) +
             geom_abline(intercept = 0, slope = 1, color = "black", linetype = "dashed") +
             xlab("log2(gene expression)") +
-            ylab("log2(# of zero cells / expected)")
+            ylab("ln(# of zero cells / expected)")
 
         # set_hovertemplate() replaces the hover texts
         plotly::ggplotly(p, tooltip = "none") %>%
-            set_hovertemplate(df, "Gene", c("Observed", "Expected", "Metacell"), "Expression: %{x:.3~r}<br />FC: %{y:.3~r}<br />Gene: %{customdata[0]}<br />Type: %{fullData.name}<br />Observed: %{customdata[1]}<br />Expected: %{customdata[2]}<br />Metacell: %{customdata[3]}<extra></extra>") %>%
+            set_hovertemplate(df, "Gene", c("Observed", "Expected", "Metacell"), "Expression: %{x:.3~r}<br />ln(FC): %{y:.3~r}<br />Gene: %{customdata[0]}<br />Type: %{fullData.name}<br />Observed: %{customdata[1]}<br />Expected: %{customdata[2]}<br />Metacell: %{customdata[3]}<extra></extra>") %>%
             # (legend symbols of a visible size, and not of the tiny points)
             plotly::layout(legend = list(itemsizing = "constant")) %>%
             sanitize_for_WebGL() %>%

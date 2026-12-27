@@ -297,7 +297,7 @@ mod_samples_server <- function(id, dataset, metacell_types, cell_type_colors, ge
             # Metadata/Metadata plots
             render_axis_select_ui("x_axis", "X axis", "x_axis_select", md_choices = dataset_cell_metadata_fields_numeric(dataset()), md_selected = dataset_cell_metadata_fields_numeric(dataset())[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, cell_types = sort(names(get_cell_type_colors(dataset())), decreasing = TRUE), gene_modules = gene_modules, session = session)
             render_axis_select_ui("y_axis", "Y axis", "y_axis_select", md_choices = dataset_cell_metadata_fields_numeric(dataset()), md_selected = dataset_cell_metadata_fields_numeric(dataset())[2], selected_gene = default_gene2, input = input, output = output, ns = ns, dataset = dataset, cell_types = sort(names(get_cell_type_colors(dataset())), decreasing = TRUE), gene_modules = gene_modules, session = session)
-            render_axis_select_ui("color_by", "Color", "color_by_select", md_choices = c("None", dataset_cell_metadata_fields(dataset())), md_selected = "None", selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, cell_types = sort(names(get_cell_type_colors(dataset())), decreasing = TRUE), gene_modules = gene_modules, session = session)
+            render_axis_select_ui("color_by", "Color", "color_by_select", md_choices = c("None", sample_color_fields(dataset())), md_selected = "None", selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, cell_types = sort(names(get_cell_type_colors(dataset())), decreasing = TRUE), gene_modules = gene_modules, session = session)
 
             output$please_select_cell_types <- renderPrint({
                 if (input$x_axis_type == "Gene" || input$y_axis_type == "Gene" || input$color_by_type == "Gene") {
@@ -383,4 +383,11 @@ mod_samples_server <- function(id, dataset, metacell_types, cell_type_colors, ge
             })
         }
     )
+}
+
+# The cell metadata fields that can color the samples: the numeric ones (averaged over the cells of a sample), and
+# categorical ones with a single value per sample.
+sample_color_fields <- function(dataset) {
+    fields <- dataset_cell_metadata_fields(dataset)
+    fields[fields %in% c(dataset_cell_metadata_fields_numeric(dataset), colnames(get_samp_metadata(dataset)))]
 }

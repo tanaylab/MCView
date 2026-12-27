@@ -30,26 +30,24 @@ mc2d_plot_metadata_ggp <- function(dataset,
     metacell_types <- metacell_types %>%
         select(metacell, cell_type, top1_gene, top2_gene, top1_lfp, top2_lfp, mc_col)
 
+    # the field is joined as "value": its own name can be that of another column (e.g. "x", "y" or "cell_type")
     mc2d_df <- mc2d_to_df(mc2d) %>%
         left_join(metacell_types, by = "metacell") %>%
-        left_join(metadata %>% select(metacell, !!md), by = "metacell") %>%
+        left_join(metadata %>% select(metacell, value = !!md), by = "metacell") %>%
         mutate(
             `Top genes` = glue("{top1_gene} ({round(top1_lfp, digits=2)}), {top2_gene} ({round(top2_lfp, digits=2)})")
         )
 
-    if (md != "Cell type") {
+    if (md == "Cell type") {
+        if (!is.null(colors)) {
+            mc2d_df <- mc2d_df %>%
+                mutate(value = factor(value, levels = natural_sort_cell_types(names(colors))))
+        }
+        mc2d_df <- mc2d_df %>% mutate(`Cell type` = value)
+    } else {
         mc2d_df <- mc2d_df %>% rename(
             `Cell type` = cell_type
         )
-    } else {
-        if (!is.null(colors)) {
-            mc2d_df <- mc2d_df %>%
-                mutate(`Cell type` = factor(`Cell type`, levels = natural_sort_cell_types(names(colors))))
-        }
-    }
-
-    if (has_name(mc2d_df, "mc_age")) {
-        mc2d_df <- mc2d_df %>% rename(`Age` = mc_age)
     }
 
     if (!is.null(graph_name) && graph_name != "metacell") {
@@ -71,7 +69,7 @@ mc2d_plot_metadata_ggp <- function(dataset,
             filter(cell_type_or_missing(`Cell type`) %in% selected_cell_types())
     }
 
-    if (is_numeric_field(mc2d_df, md)) {
+    if (is_numeric_field(mc2d_df, "value")) {
         p <- mc2d_plot_metadata_ggp_numeric(mc2d_df, graph, dataset, metadata, md, colors, color_breaks, point_size, min_d, stroke, graph_color, graph_width, id, scale_edges)
     } else {
         p <- mc2d_plot_metadata_ggp_categorical(mc2d_df, graph, dataset, metadata, md, point_size, min_d, stroke, graph_color, graph_width, id, scale_edges, colors)
@@ -96,14 +94,8 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
     hover_fields <- c("Cell type", "Top genes")
     hovertemplate <- "Metacell: %{customdata[0]}<br />Cell type: %{customdata[1]}<br />Top genes: %{customdata[2]}"
     if (md != "Cell type") {
-        hover_fields <- c(hover_fields, md)
+        hover_fields <- c(hover_fields, "value")
         hovertemplate <- paste0(hovertemplate, "<br />", md, ": %{customdata[3]}")
-    }
-    if (has_name(mc2d_df, "Age")) {
-        mc2d_df <- mc2d_df %>%
-            mutate(age_text = round(Age, digits = 2))
-        hover_fields <- c(hover_fields, "age_text")
-        hovertemplate <- paste0(hovertemplate, "<br />Metacell age (E[t]): %{customdata[", length(hover_fields), "]}")
     }
 
     if (is.null(colors)) {
@@ -111,8 +103,7 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
     }
 
     mc2d_df <- mc2d_df %>%
-        arrange(desc(!!sym(md))) %>%
-        mutate(value = !!sym(md))
+        arrange(desc(value))
 
     legend_title <- md
 
@@ -195,23 +186,19 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
                                            id,
                                            scale_edges) {
     mc2d_df <- mc2d_df %>%
-        mutate(md_text = round(mc2d_df[[md]], digits = 3))
+        mutate(md_text = round(value, digits = 3))
     hover_fields <- c("Cell type", "Top genes", "md_text")
     hovertemplate <- paste0("Metacell: %{customdata[0]}<br />Cell type: %{customdata[1]}<br />Top genes: %{customdata[2]}<br />", md, ": %{customdata[3]}")
-    if (has_name(mc2d_df, "Age")) {
-        mc2d_df <- mc2d_df %>%
-            mutate(age_text = round(Age, digits = 2))
-        hover_fields <- c(hover_fields, "age_text")
-        hovertemplate <- paste0(hovertemplate, "<br />Metacell age (E[t]): %{customdata[4]}")
-    }
 
     md_colors <- get_metadata_colors(dataset, md, colors = colors, color_breaks = color_breaks, metadata = metadata)
     palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
     colors <- palette(seq(min(md_colors$breaks), max(md_colors$breaks), length.out = 100))
 
+    # the color scale spans the breaks: values out of them get the color of the closest one
+    color_limits <- range(md_colors$breaks)
     mc2d_df <- mc2d_df %>%
-        arrange(desc(!!sym(md))) %>%
-        mutate(value = !!sym(md))
+        arrange(desc(value)) %>%
+        mutate(value = scales::squish(value, color_limits))
 
     legend_title <- md
 
@@ -263,7 +250,7 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
 
     fig <- fig %>%
         mc2d_plotly_layout() %>%
-        plotly::colorbar(title = legend_title) %>%
+        plotly::colorbar(title = legend_title, limits = color_limits) %>%
         set_hovertemplate(mc2d_df, "id", hover_fields, paste0(hovertemplate, "<extra></extra>")) %>%
         mc2d_collapse_edges_hoverinfo()
 
@@ -341,14 +328,16 @@ plot_mc_scatter <- function(dataset,
         paste0("%{customdata[", length(hover_fields), "]}")
     }
 
+    # The plotted values are in columns named x_value, y_value and color_value: the names of the variables can be the same
+    # (e.g. a metadata field with the name of a gene) or that of another column.
+
     # set x variable
     x_name <- x_var
     if (x_type == "Metadata") {
         req(metadata)
         df <- df %>%
-            select(-any_of(x_var)) %>%
-            left_join(metadata %>% select(metacell, !!x_var), by = "metacell") %>%
-            mutate(x_text = round(!!sym(x_var), digits = 3))
+            left_join(metadata %>% select(metacell, x_value = !!x_var), by = "metacell") %>%
+            mutate(x_text = round(x_value, digits = 3))
         x_hover <- paste0(x_name, ": ", hover_value("x_text"))
     } else {
         if (x_type == "Gene module") {
@@ -357,8 +346,8 @@ plot_mc_scatter <- function(dataset,
             egc_x <- get_gene_egc(x_var, dataset, atlas = atlas, corrected = corrected) + egc_epsilon
         }
         df <- df %>%
-            mutate(!!x_var := egc_x[metacell]) %>%
-            mutate(x_text = scales::scientific(!!sym(x_var)), x_text_log2 = round(log2(!!sym(x_var)), digits = 2))
+            mutate(x_value = egc_x[metacell]) %>%
+            mutate(x_text = scales::scientific(x_value), x_text_log2 = round(log2(x_value), digits = 2))
         x_hover <- paste0(x_name, " expression: ", hover_value("x_text"), " (", hover_value("x_text_log2"), ")")
     }
 
@@ -367,9 +356,8 @@ plot_mc_scatter <- function(dataset,
     if (y_type == "Metadata") {
         req(metadata)
         df <- df %>%
-            select(-any_of(y_var)) %>%
-            left_join(metadata %>% select(metacell, !!y_var), by = "metacell") %>%
-            mutate(y_text = round(!!sym(y_var), digits = 3))
+            left_join(metadata %>% select(metacell, y_value = !!y_var), by = "metacell") %>%
+            mutate(y_text = round(y_value, digits = 3))
         y_hover <- paste0(y_name, ": ", hover_value("y_text"))
     } else {
         if (y_type == "Gene module") {
@@ -379,8 +367,8 @@ plot_mc_scatter <- function(dataset,
         }
 
         df <- df %>%
-            mutate(!!y_var := egc_y[metacell]) %>%
-            mutate(y_text = scales::scientific(!!sym(y_var)), y_text_log2 = round(log2(!!sym(y_var)), digits = 2))
+            mutate(y_value = egc_y[metacell]) %>%
+            mutate(y_text = scales::scientific(y_value), y_text_log2 = round(log2(y_value), digits = 2))
         y_hover <- paste0(y_name, " expression: ", hover_value("y_text"), ", (", hover_value("y_text_log2"), ")")
     }
 
@@ -401,19 +389,18 @@ plot_mc_scatter <- function(dataset,
     } else if (color_type == "Metadata") {
         req(metadata)
         df <- df %>%
-            select(-any_of(color_var)) %>%
-            left_join(metadata %>% select(metacell, !!color_var), by = "metacell")
+            left_join(metadata %>% select(metacell, color_value = !!color_var), by = "metacell")
         md_colors <- get_metadata_colors(dataset, color_var, colors = colors, color_breaks = color_breaks, metadata = metadata)
         if (is_numeric_field(metadata, color_var)) {
             palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
-            df$color <- palette(df[[color_var]])
-            df$color_values <- df[[color_var]]
+            df$color <- palette(df$color_value)
+            df$color_values <- df$color_value
             df <- df %>%
-                mutate(color_text = round(!!sym(color_var), digits = 3))
+                mutate(color_text = round(color_value, digits = 3))
             color_hover <- paste0(color_name, ": ", hover_value("color_text"), "<br />Cell type: ", hover_value("Cell type"))
         } else {
             df <- df %>%
-                mutate(color = !!sym(color_var), color_values = !!sym(color_var))
+                mutate(color = color_value, color_values = color_value)
             color_hover <- paste0(color_name, ": ", hover_value("color_values"))
             categorical_md <- TRUE
         }
@@ -437,11 +424,6 @@ plot_mc_scatter <- function(dataset,
     }
 
     hovertemplate <- paste0("Metacell: %{customdata[0]}<br />", x_hover, "<br />", y_hover, "<br />", color_hover, "<br />Top genes: ", hover_value("Top genes"))
-    if (has_name(df, "Age")) {
-        df <- df %>%
-            mutate(age_text = round(Age, digits = 2))
-        hovertemplate <- paste0(hovertemplate, "<br />Metacell age (E[t]): ", hover_value("age_text"))
-    }
 
     if (!is.null(metacell_filter)) {
         df <- df %>%
@@ -449,7 +431,7 @@ plot_mc_scatter <- function(dataset,
     }
 
     if (show_correlation) {
-        correlation <- cor(df[[x_var]], df[[y_var]], method = correlation_type, use = "pairwise.complete.obs")
+        correlation <- cor(df$x_value, df$y_value, method = correlation_type, use = "pairwise.complete.obs")
         correlation_text <- glue("Correlation: {round(correlation, 3)} ({correlation_type})")
     }
 
@@ -457,8 +439,8 @@ plot_mc_scatter <- function(dataset,
     p <- ggplot(
         data = df,
         aes(
-            x = !!sym(x_var),
-            y = !!sym(y_var),
+            x = x_value,
+            y = y_value,
             fill = color,
             color = color_values,
             label = metacell,
@@ -495,7 +477,7 @@ plot_mc_scatter <- function(dataset,
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black")
 
         p <- p +
-            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks)) +
+            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
             scale_fill_identity()
     }
 
@@ -617,32 +599,30 @@ plot_sample_scatter <- function(dataset,
 
 
     if (any(c(x_type, y_type, color_type) == "Cell type")) {
-        cell_type_fracs <- metadata %>%
-            mutate(metacell = as.character(metacell)) %>%
-            left_join(metacell_types %>% select(metacell, cell_type), by = "metacell") %>%
-            count(samp_id, cell_type) %>%
-            group_by(samp_id) %>%
-            mutate(frac = n / sum(n)) %>%
-            ungroup()
+        cells_type <- metacell_types$cell_type[match(as.character(metadata$metacell), as.character(metacell_types$metacell))]
+        # the fraction of a cell type in the cells of each sample (0 for samples without it)
+        get_cell_type_frac <- function(cell_type) {
+            tibble(samp_id = metadata$samp_id, value = cells_type %in% cell_type) %>%
+                group_by(samp_id) %>%
+                summarise(value = mean(value))
+        }
     }
 
     if (any(c(x_type, y_type, color_type) == "Metadata")) {
         samp_md <- get_samp_metadata(dataset)
     }
 
-    get_var_md <- function(var, var_name, str_name = NULL) {
+    # The plotted values are in columns named x_value, y_value and color_value, as the same variable can be on more than
+    # one of the axes and the color
+    get_var_md <- function(var) {
         if (var %in% colnames(samp_md)) {
             res <- samp_md %>%
-                select(samp_id, !!var)
+                select(samp_id, value = !!var)
         } else {
             res <- metadata %>%
-                select(samp_id, !!var) %>%
+                select(samp_id, value = !!var) %>%
                 group_by(samp_id) %>%
-                summarise(!!var := mean(!!sym(var)))
-        }
-        if (!is.null(str_name)) {
-            res <- res %>%
-                mutate(!!str_name := glue("{var_name}: {values}", values = round(!!sym(var), digits = 3)))
+                summarise(value = mean(value))
         }
         return(res)
     }
@@ -652,20 +632,19 @@ plot_sample_scatter <- function(dataset,
     if (x_type == "Metadata") {
         req(x_var %in% colnames(metadata))
         df <- df %>%
-            select(-any_of(x_var)) %>%
-            left_join(get_var_md(x_var, x_name, "x_str"), by = "samp_id")
+            left_join(get_var_md(x_var) %>% rename(x_value = value), by = "samp_id") %>%
+            mutate(x_str = glue("{x_name}: {values}", values = round(x_value, digits = 3)))
     } else if (x_type == "Gene") {
         req(x_var %in% gene_names(dataset))
         egc_x <- get_samples_gene_egc(x_var, dataset, selected_mc) + egc_epsilon
         df <- df %>%
-            mutate(!!x_var := egc_x[df$samp_id]) %>%
-            mutate(x_str = glue("{x_name} expression (log2): {expr_text}", expr_text = round(log2(!!sym(x_var)), digits = 2)))
+            mutate(x_value = egc_x[df$samp_id]) %>%
+            mutate(x_str = glue("{x_name} expression (log2): {expr_text}", expr_text = round(log2(x_value), digits = 2)))
     } else {
         req(x_var %in% cell_type_colors$cell_type)
-        df <- cell_type_fracs %>%
-            filter(cell_type == !!x_var) %>%
-            mutate(!!x_var := frac) %>%
-            mutate(x_str = glue("{x_name}: {x_values}", x_values = scales::percent(!!sym(x_var))))
+        df <- df %>%
+            left_join(get_cell_type_frac(x_var) %>% rename(x_value = value), by = "samp_id") %>%
+            mutate(x_str = glue("{x_name}: {x_values}", x_values = scales::percent(x_value)))
     }
 
     # set y variable
@@ -673,24 +652,19 @@ plot_sample_scatter <- function(dataset,
     if (y_type == "Metadata") {
         req(y_var %in% colnames(metadata))
         df <- df %>%
-            select(-any_of(y_var)) %>%
-            left_join(get_var_md(y_var, y_name, "y_str"), by = "samp_id")
+            left_join(get_var_md(y_var) %>% rename(y_value = value), by = "samp_id") %>%
+            mutate(y_str = glue("{y_name}: {values}", values = round(y_value, digits = 3)))
     } else if (y_type == "Gene") {
         req(y_var %in% gene_names(dataset))
         egc_y <- get_samples_gene_egc(y_var, dataset, selected_mc) + egc_epsilon
         df <- df %>%
-            mutate(!!y_var := egc_y[df$samp_id]) %>%
-            mutate(y_str = glue("{y_name} expression (log2): {expr_text}", expr_text = round(log2(!!sym(y_var)), digits = 2)))
+            mutate(y_value = egc_y[df$samp_id]) %>%
+            mutate(y_str = glue("{y_name} expression (log2): {expr_text}", expr_text = round(log2(y_value), digits = 2)))
     } else {
         req(y_var %in% cell_type_colors$cell_type)
-        y_df <- cell_type_fracs %>%
-            filter(cell_type == !!y_var) %>%
-            mutate(!!y_var := frac)
-
         df <- df %>%
-            select(-any_of(y_var)) %>%
-            left_join(y_df %>% select(samp_id, !!y_var), by = "samp_id") %>%
-            mutate(y_str = glue("{y_name}: {y_values}", y_values = scales::percent(!!sym(y_var))))
+            left_join(get_cell_type_frac(y_var) %>% rename(y_value = value), by = "samp_id") %>%
+            mutate(y_str = glue("{y_name}: {y_values}", y_values = scales::percent(y_value)))
     }
 
 
@@ -701,20 +675,19 @@ plot_sample_scatter <- function(dataset,
         if (color_type == "Metadata") {
             req(color_var %in% colnames(metadata))
             df <- df %>%
-                select(-any_of(color_var)) %>%
-                left_join(get_var_md(color_var, color_name, NULL), by = "samp_id")
+                left_join(get_var_md(color_var) %>% rename(color_value = value), by = "samp_id")
 
-            if (is_numeric_field(df, color_var)) {
+            if (is_numeric_field(df, "color_value")) {
                 md_colors <- get_metadata_colors(dataset, color_var, colors = colors, color_breaks = color_breaks, metadata = metadata)
                 palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
-                df$color <- palette(df[[color_var]])
-                df$color_values <- df[[color_var]]
+                df$color <- palette(df$color_value)
+                df$color_values <- df$color_value
                 df <- df %>%
-                    mutate(color_str = glue("{color_name}: {color_values}", color_values = round(!!sym(color_var), digits = 3)))
+                    mutate(color_str = glue("{color_name}: {color_values}", color_values = round(color_value, digits = 3)))
             } else {
                 metadata_colors <- get_mc_data(dataset, "metadata_colors")
                 if (is.null(metadata_colors[[color_var]])) {
-                    categories <- unique(df[[color_var]])
+                    categories <- unique(df$color_value)
                     colors <- chameleon::distinct_colors(length(categories))$name
                     names(colors) <- categories
                 } else {
@@ -722,7 +695,7 @@ plot_sample_scatter <- function(dataset,
                 }
 
                 df <- df %>%
-                    mutate(color_str = paste0(color_name, ": ", !!sym(color_var)))
+                    mutate(color_str = paste0(color_name, ": ", color_value))
                 color_var_type <- "discrete"
             }
         } else if (color_type == "Gene") {
@@ -740,21 +713,16 @@ plot_sample_scatter <- function(dataset,
                 mutate(color_str = glue("{color_name} (log2): {color_values}\n", color_values = round(expression, digits = 3)))
         } else {
             req(color_var %in% cell_type_colors$cell_type)
-            color_var_df <- cell_type_fracs %>%
-                filter(cell_type == !!color_var) %>%
-                mutate(!!color_var := frac * 100)
-
             df <- df %>%
-                select(-any_of(color_var)) %>%
-                left_join(color_var_df %>% select(samp_id, !!color_var), by = "samp_id")
+                left_join(get_cell_type_frac(color_var) %>% rename(color_value = value), by = "samp_id")
 
-            md_colors <- get_metadata_colors(dataset, color_var, colors = colors, color_breaks = color_breaks, metadata = df)
+            md_colors <- get_metadata_colors(dataset, "color_value", colors = colors, color_breaks = color_breaks, metadata = df)
             palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
-            df$color <- palette(df[[color_var]])
-            df$color_values <- df[[color_var]]
+            df$color <- palette(df$color_value)
+            df$color_values <- df$color_value
 
             df <- df %>%
-                mutate(color_str = glue("{color_name}: {color_values}", color_values = scales::percent(!!sym(color_var))))
+                mutate(color_str = glue("{color_name}: {color_values}", color_values = scales::percent(color_value)))
         }
     } else {
         df <- df %>%
@@ -777,8 +745,8 @@ plot_sample_scatter <- function(dataset,
             p <- ggplot(
                 data = df,
                 aes(
-                    x = !!sym(x_var),
-                    y = !!sym(y_var),
+                    x = x_value,
+                    y = y_value,
                     fill = color,
                     color = color_values,
                     label = samp_id,
@@ -790,29 +758,29 @@ plot_sample_scatter <- function(dataset,
                 geom_point(size = point_size, shape = 21, stroke = stroke, color = "black") +
                 guides(fill = "none")
             p <- p +
-                scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks)) +
+                scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish, labels = if (color_type == "Cell type") scales::percent else waiver()) +
                 scale_fill_identity()
         } else {
             p <- ggplot(
                 data = df,
                 aes(
-                    x = !!sym(x_var),
-                    y = !!sym(y_var),
-                    fill = !!sym(color_var),
+                    x = x_value,
+                    y = y_value,
+                    fill = color_value,
                     label = samp_id,
                     customdata = samp_id,
                     tooltip_text = Sample
                 )
             ) +
                 geom_point(size = point_size) +
-                scale_fill_manual(values = colors)
+                scale_fill_manual(name = color_var, values = colors)
         }
     } else {
         p <- ggplot(
             data = df,
             aes(
-                x = !!sym(x_var),
-                y = !!sym(y_var),
+                x = x_value,
+                y = y_value,
                 label = samp_id,
                 customdata = samp_id,
                 tooltip_text = Sample
@@ -1046,7 +1014,7 @@ plot_obs_proj_scatter <- function(dataset,
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black")
 
         p <- p +
-            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks)) +
+            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
             scale_fill_identity()
     }
 
