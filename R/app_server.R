@@ -109,6 +109,12 @@ app_server <- function(input, output, session) {
         }
     })
 
+    # Load plotly.js (1.1 MB) while the first plot is computed: by default the browser loads it when the first plot
+    # arrives. The first flush, before it, has the menu.
+    session$onFlushed(function() {
+        insertUI("body", "beforeEnd", htmltools::attachDependencies(tags$span(style = "display: none;"), plotly::plot_ly()$dependencies), immediate = TRUE, session = session)
+    }, once = TRUE)
+
     # start a tab's server once: when the tab is first opened, so tabs the user never visits don't compute
     # anything or send data to the browser, or when another tab needs its results (globals$load_tab, e.g. the
     # heatmaps' "Use DE genes" reads the Diff. Expression comparison)
