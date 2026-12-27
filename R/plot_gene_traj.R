@@ -18,7 +18,7 @@ calc_mc_egc_t <- function(dataset, metacell, genes = NULL) {
         mc_mat <- mc_mat[genes, ]
     }
     egc_t <- mc_mat %*% (flow_prob_n / mc_sum)
-
+    colnames(egc_t) <- t_min:t_max
 
     return(egc_t)
 }
@@ -29,12 +29,13 @@ plot_gene_trajectory <- function(dataset, genes, metacell, anchor_genes = NULL) 
     time_annot <- get_mc_data(dataset, "time_annot")
 
     mc_egc_t <- calc_mc_egc_t(dataset, metacell, genes)
+    time_bins <- as.integer(colnames(mc_egc_t))
     lfp <- t(mc_egc_t + egc_epsilon)
 
     colnames(lfp) <- genes
 
     df <- as.data.frame(lfp) %>%
-        mutate(time_bin = 1:n()) %>%
+        mutate(time_bin = time_bins) %>%
         gather("gene", "expr", -time_bin) %>%
         left_join(time_annot, by = "time_bin") %>%
         rename(time = time_desc) %>%
