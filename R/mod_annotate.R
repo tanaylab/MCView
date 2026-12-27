@@ -259,6 +259,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$paste_metacells, {
+                req(clipboard_has_metacells(globals))
                 selected_metacells <- unique(globals$clipboard)
 
                 new_selected_annot <- metacell_types() %>% filter(metacell %in% selected_metacells)
@@ -271,6 +272,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$copy_metacells, {
                 selected_metacells <- selected_metacell_types()$metacell
+                if (length(selected_metacells) == 0) {
+                    showNotification("No metacells are selected: the clipboard was not changed", type = "warning")
+                    req(FALSE)
+                }
                 globals$clipboard <- selected_metacells
                 showNotification(glue("Copied {length(selected_metacells)} metacells to clipboard"))
             })

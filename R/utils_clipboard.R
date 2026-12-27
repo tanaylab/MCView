@@ -141,22 +141,19 @@ clipboard_copy_button_ui <- function(ns, id, data_reactive, label = "Copy to Cli
 
 #' Create server logic for copy button notifications
 #'
+#' The browser copies the text to the system clipboard. The app's clipboard (globals$clipboard) holds
+#' metacells, and is not changed.
+#'
 #' @param input Shiny input
 #' @param id Button ID
 #' @param data_reactive Reactive expression that returns the data
-#' @param globals Global reactive values (optional, for internal clipboard)
 #' @param message_template Template for success message with {count} placeholder
 #' @return Observer for button clicks
-clipboard_copy_button_server <- function(input, id, data_reactive, globals = NULL,
+clipboard_copy_button_server <- function(input, id, data_reactive,
                                          message_template = "Copied {count} items to clipboard") {
     observeEvent(input[[id]], {
         data <- data_reactive()
         if (!is.null(data) && length(data) > 0) {
-            # Update internal clipboard if globals provided
-            if (!is.null(globals) && !is.null(globals$clipboard)) {
-                globals$clipboard <- as.character(data)
-            }
-
             # Show notification
             message <- glue::glue(message_template, count = length(data))
             showNotification(message, type = "default")

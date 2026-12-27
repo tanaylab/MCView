@@ -748,7 +748,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
 
             # Copy all genes functionality using utility function
             clipboard_copy_button_server(
-                input, "copy_all_genes", copy_genes_data, globals,
+                input, "copy_all_genes", copy_genes_data,
                 message_template = "Copied {count} genes to clipboard"
             )
 

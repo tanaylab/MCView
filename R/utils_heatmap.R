@@ -732,7 +732,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
             # Handle copy functionality using utility function
             clipboard_copy_button_server(
-                input, "copy_genes_to_clipboard", markers, globals,
+                input, "copy_genes_to_clipboard", markers,
                 message_template = "Copied {count} genes to clipboard"
             )
 
