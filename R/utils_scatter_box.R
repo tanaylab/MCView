@@ -53,10 +53,20 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
         })
 
         observeEvent(input$apply_cell_types, {
+            if (length(input$selected_cell_types) == 0) {
+                showNotification("Select at least one cell type.", type = "warning")
+            }
+            req(input$selected_cell_types)
             selected_cell_types(input$selected_cell_types)
             showNotification("Cell type selection updated", type = "message")
         })
     }
+
+    observeEvent(input$filter_by_clipboard_scatter, {
+        if (input$filter_by_clipboard_scatter && length(globals$clipboard) == 0) {
+            showNotification("The clipboard is empty: all the metacells are shown.", type = "warning")
+        }
+    })
 
     output$cell_type_list <- cell_type_selector(dataset, ns, id = "selected_cell_types", label = "Cell types", selected = "all", cell_type_colors = cell_type_colors, metacell_types = metacell_types, apply_button = TRUE)
 
@@ -96,6 +106,9 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
     clipboard_changed <- clipboard_changed_scatter_reactive(input, globals)
 
     output$plot_gene_gene_mc <- plotly::renderPlotly({
+        validate_axis_has_choices(input$x_axis_type, "X axis", dataset_metadata_fields_numeric(dataset()), gene_modules(), "numeric metadata")
+        validate_axis_has_choices(input$y_axis_type, "Y axis", dataset_metadata_fields_numeric(dataset()), gene_modules(), "numeric metadata")
+        validate_axis_has_choices(input$color_by_type, "color", "Cell type", gene_modules())
         req(input$x_axis_var)
         req(input$y_axis_var)
         req(input$color_by_var)
@@ -295,6 +308,15 @@ axis_selector <- function(axis, selected, ns, choices = c("Metadata", "Gene", "G
     }
 }
 
+# Say why a plot is empty when the dataset has nothing to show on an axis (or as its color)
+validate_axis_has_choices <- function(type, axis, metadata_fields, gene_modules, metadata_name = "metadata") {
+    if (identical(type, "Metadata")) {
+        validate(need(length(metadata_fields) > 0, glue("This dataset has no {metadata_name}. Choose another option for the {axis}.")))
+    } else if (identical(type, "Gene module")) {
+        validate(need(length(levels(gene_modules$module)) > 0, glue("This dataset has no gene modules (they can be created in the \"Gene modules\" tab). Choose another option for the {axis}.")))
+    }
+}
+
 axis_vars_ok <- function(dataset, input, md_id, gene_modules, axes = c("x_axis", "y_axis", "color_by"), atlas = FALSE) {
     metadata <- get_mc_data(dataset, md_id, atlas = atlas)
     genes <- gene_names(dataset, atlas = atlas)
@@ -354,7 +376,8 @@ render_axis_select_ui <- function(axis, title, output_id, md_choices, md_selecte
             shinyWidgets::updateVirtualSelect(
                 session = session,
                 inputId = glue("{axis}_var"),
-                choices = rlang::eval_tidy(md_choices),
+                # (NULL would leave the previous choices, e.g. the genes)
+                choices = rlang::eval_tidy(md_choices) %||% character(0),
                 selected = rlang::eval_tidy(md_selected),
                 label = title
             )

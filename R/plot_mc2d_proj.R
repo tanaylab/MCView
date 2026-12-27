@@ -354,6 +354,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
         if (color_proj == "Scatter Axis") {
             req(input$scatter_axis_proj)
             color_proj <- input[[glue("{input$scatter_axis_proj}_axis_type")]]
+            validate_axis_has_choices(color_proj, glue("{toupper(input$scatter_axis_proj)} axis"), dataset_metadata_fields_numeric(dataset(), atlas = atlas), gene_modules(), "numeric metadata")
             color_proj_gene <- input[[glue("{input$scatter_axis_proj}_axis_var")]]
             color_proj_metadata <- input[[glue("{input$scatter_axis_proj}_axis_var")]]
             color_proj_gene_module <- input[[glue("{input$scatter_axis_proj}_axis_var")]]
@@ -388,6 +389,9 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
             req(input$gene2)
             fig <- plot_2d_gene(input$gene2)
         } else if (color_proj == "Metadata") {
+            if (!shiny::isTruthy(color_proj_metadata)) {
+                validate(need(length(dataset_metadata_fields(dataset(), atlas = atlas)) > 0, "This dataset has no metadata to color by."))
+            }
             req(color_proj_metadata)
             metadata <- get_mc_data(dataset(), "metadata", atlas = atlas)
             if (is.null(metadata)) {
@@ -400,6 +404,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
             req(color_proj_gene)
             fig <- plot_2d_gene(color_proj_gene)
         } else if (color_proj == "Gene module") {
+            validate_axis_has_choices(color_proj, "color", NULL, gene_modules())
             req(color_proj_gene_module)
             genes <- get_module_genes(color_proj_gene_module, gene_modules())
             fig <- plot_2d_gene(genes, gene_name = color_proj_gene_module)

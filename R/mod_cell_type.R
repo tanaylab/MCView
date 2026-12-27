@@ -245,12 +245,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
             # X-axis metadata selector
             output$x_axis_metadata_selector <- renderUI({
                 req(input$x_axis_type == "metadata")
-                metadata <- get_mc_data(dataset(), "metadata")
-                req(metadata)
-
-                # Get categorical metadata columns
-                categorical_cols <- names(metadata)[sapply(metadata, function(x) !is.numeric(x) && !is.logical(x))]
-                categorical_cols <- categorical_cols[categorical_cols != "metacell"]
+                categorical_cols <- cell_type_plot_categories(dataset())
 
                 if (length(categorical_cols) > 0) {
                     div(
@@ -263,7 +258,8 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         )
                     )
                 } else {
-                    tags$div(style = "color: orange;", "No categorical metadata variables found")
+                    # (the plot says that there are none)
+                    NULL
                 }
             })
 
@@ -306,20 +302,15 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 }
             })
 
+            # The categorical metadata columns to facet by: without the one that is already on the x axis
+            facet_fields <- reactive({
+                setdiff(cell_type_plot_categories(dataset()), if (isTRUE(input$x_axis_type == "metadata")) input$x_axis_metadata_var)
+            })
+
             # Facet metadata selector
             output$facet_metadata_selector <- renderUI({
                 req(input$facet_by == "metadata")
-                metadata <- get_mc_data(dataset(), "metadata")
-                req(metadata)
-
-                # Get categorical metadata columns, excluding the x-axis variable if it's already metadata
-                categorical_cols <- names(metadata)[sapply(metadata, function(x) !is.numeric(x) && !is.logical(x))]
-                categorical_cols <- categorical_cols[categorical_cols != "metacell"]
-
-                # Remove x-axis metadata variable if it exists
-                if (input$x_axis_type == "metadata" && !is.null(input$x_axis_metadata_var)) {
-                    categorical_cols <- categorical_cols[categorical_cols != input$x_axis_metadata_var]
-                }
+                categorical_cols <- facet_fields()
 
                 if (length(categorical_cols) > 0) {
                     div(
@@ -340,7 +331,6 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 req(input$boxplot_axis_type)
                 req(input$boxplot_axis_var)
                 metadata <- get_mc_data(dataset(), "metadata")
-                req(metadata)
 
                 shinyjs::toggle(id = "confusion_color_by_selector", condition = input$boxplot_axis_type == "Metadata" && input$boxplot_axis_var %in% colnames(metadata) && !is_numeric_field(metadata, input$boxplot_axis_var))
             })
@@ -485,16 +475,29 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 updateCheckboxGroupInput(session, "x_axis_categories", selected = character(0))
             })
 
+            # Say what to select when nothing is selected in a group of checkboxes. (Its input is NULL also before the
+            # browser shows it the first time, when the plot only waits for it)
+            shown <- reactiveValues()
+            purrr::walk(c("boxplot_cell_types", "cell_type_filter", "x_axis_categories"), function(id) {
+                observe(if (length(input[[id]]) > 0) shown[[id]] <- TRUE)
+            })
+            need_selected <- function(id, what) {
+                req(length(input[[id]]) > 0 || isTRUE(shown[[id]]))
+                validate(need(input[[id]], glue("Select at least one {what} on the left.")))
+            }
+
             output$cell_type_boxplot <- plotly::renderPlotly({
                 req(input$boxplot_axis_type)
                 req(dataset())
                 req(metacell_types())
                 req(cell_type_colors())
+                validate_axis_has_choices(input$boxplot_axis_type, "Y axis", dataset_metadata_fields(dataset()), gene_modules())
                 # Handle cell type requirements based on x-axis type
                 if (input$x_axis_type == "cell_types") {
-                    req(input$boxplot_cell_types)
+                    need_selected("boxplot_cell_types", "cell type")
                 } else {
-                    req(input$cell_type_filter)
+                    validate(need(cell_type_plot_categories(dataset()), "This dataset has no categorical metadata. Choose \"Cell types\" for the X axis."))
+                    need_selected("cell_type_filter", "cell type")
                 }
                 req(input$boxplot_axis_var)
                 req(input$plot_type)
@@ -505,11 +508,12 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 # Handle x-axis requirements
                 if (input$x_axis_type == "metadata") {
                     req(input$x_axis_metadata_var)
-                    req(input$x_axis_categories)
+                    need_selected("x_axis_categories", "category")
                 }
 
                 # Handle facet requirements
                 if (input$facet_by == "metadata") {
+                    validate(need(facet_fields(), "There is no (other) categorical metadata to facet by."))
                     req(input$facet_metadata_var)
                 }
 
@@ -647,7 +651,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                     }
                 }
 
-                req(p)
+                validate(need(p, "No metacells are in both the selected cell types and the selected categories."))
 
                 fig <- plotly::ggplotly(p, source = "cell_type_boxplot") %>%
                     sanitize_plotly_buttons() %>%
@@ -657,4 +661,11 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
             })
         }
     )
+}
+
+# The categorical metadata fields that can be on the x axis of the Cell types plot, or split it into facets
+cell_type_plot_categories <- function(dataset) {
+    metadata <- get_mc_data(dataset, "metadata")
+    fields <- names(metadata)[purrr::map_lgl(metadata, ~ !is.numeric(.x) && !is.logical(.x))]
+    setdiff(fields, "metacell")
 }

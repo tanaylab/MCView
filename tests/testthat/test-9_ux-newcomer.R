@@ -13,7 +13,7 @@ local_newcomer_app <- function(metadata = NULL, env = parent.frame()) {
         gg_mc_top_cor = tibble(gene1 = "g1", gene2 = "g2", cor = 1, type = "pos"),
         metadata = metadata
     ))
-    new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, project = tempdir(), config = list(tabs = c("Genes")), default_gene1 = "g1", default_gene2 = "g2")
+    new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, project = tempdir(), config = list(tabs = c("Genes")), default_gene1 = "g1", default_gene2 = "g2", expr_breaks = 10^(-5:0))
     prev <- mget(names(new), envir = globalenv(), ifnotfound = list(NULL))
     existed <- names(new)[purrr::map_lgl(names(new), exists, envir = globalenv(), inherits = FALSE)]
     withr::defer(
@@ -70,4 +70,52 @@ test_that("the buttons of the correlated genes also work when the axis doesn't s
         session$setInputs(select_top_cor_x_axis_proj2d = 1)
         expect_equal(tail(types, 1), c(color_proj = "Gene"))
     })
+})
+
+# the message shown instead of an output ("" for an output that waits for an input)
+validation_message <- function(expr) tryCatch(
+    {
+        force(expr)
+        NA_character_
+    },
+    error = conditionMessage
+)
+
+test_that("the Cell types plot says why it is empty", {
+    app <- local_newcomer_app()
+    testServer(mod_cell_type_server, args = c(list(id = "cell_type"), app), {
+        plot_message <- function(...) {
+            session$setInputs(...)
+            validation_message(output$cell_type_boxplot)
+        }
+        # nothing is said before the inputs are there
+        expect_equal(plot_message(boxplot_axis_type = "Gene", boxplot_axis_var = "g1", x_axis_type = "cell_types", facet_by = "none", plot_type = "boxplot"), "")
+        expect_equal(plot_message(boxplot_cell_types = c("B", "T")), NA_character_)
+        expect_match(plot_message(boxplot_cell_types = NULL), "Select at least one cell type")
+        expect_match(plot_message(boxplot_cell_types = "B", boxplot_axis_type = "Metadata"), "This dataset has no metadata")
+        expect_match(plot_message(boxplot_axis_type = "Gene", x_axis_type = "metadata"), "no categorical metadata")
+        expect_match(plot_message(x_axis_type = "cell_types", facet_by = "metadata"), "categorical metadata to facet by")
+    })
+})
+
+test_that("categorical metadata fields of the Cell types plot", {
+    local_newcomer_app(metadata = tibble(metacell = paste0("mc", 1:30), age = 1:30, ok = TRUE, batch = rep(c("a", "b"), 15)))
+    expect_equal(cell_type_plot_categories("toy"), "batch")
+    expect_silent(validate_axis_has_choices("Metadata", "X axis", "age", NULL))
+    expect_silent(validate_axis_has_choices("Gene", "X axis", NULL, NULL))
+    expect_error(validate_axis_has_choices("Gene module", "X axis", NULL, NULL), "no gene modules")
+})
+
+test_that("Genes: an empty selection of cell types is not applied", {
+    app <- local_newcomer_app()
+    msgs <- character(0)
+    local_mocked_bindings(showNotification = function(ui, ...) msgs <<- c(msgs, ui))
+    testServer(mod_gene_mc_server, args = c(list(id = "gene_mc"), app), {
+        session$setInputs(selected_cell_types = "B", apply_cell_types = 1)
+        session$setInputs(selected_cell_types = NULL, apply_cell_types = 2)
+        expect_equal(selected_cell_types(), "B")
+        session$setInputs(filter_by_clipboard_scatter = TRUE)
+    })
+    expect_match(msgs[2], "Select at least one cell type")
+    expect_match(msgs[3], "clipboard is empty")
 })

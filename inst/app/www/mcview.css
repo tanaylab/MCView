@@ -90,3 +90,13 @@
 #shiny-tab-annotate .dataTables_wrapper {
     overflow-x: auto;
 }
+
+/* The message of a plot that has nothing to show (validate()): small gray text at the corner of the box
+   was easy to miss */
+.htmlwidgets-error.shiny-output-error-validation {
+    width: 100%;
+    padding: 60px 20px 0;
+    text-align: center;
+    font-size: 16px;
+    color: #555;
+}

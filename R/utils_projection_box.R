@@ -155,7 +155,7 @@ projection_selectors <- function(ns, dataset, output, input, gene_modules, globa
             session = session,
             inputId = "color_proj_gene_module",
             choices = modules,
-            selected = if (length(current) == 1 && current %in% modules) current else NULL
+            selected = if (length(current) == 1 && current %in% modules) current else modules[1]
         )
     })
 
