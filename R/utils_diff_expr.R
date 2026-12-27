@@ -12,7 +12,7 @@ calc_diff_expr <- function(mat, egc, columns, diff_thresh = 1.5, pval_thresh = 0
 
     df$pval <- NA
     if (nrow(m) > 0) {
-        tots <- colSums(m)
+        tots <- colSums(mat[, columns, drop = FALSE]) # of all the genes, not only the tested ones
 
         # chisq.test(matrix(c(m[i, ], tots), nrow = 2))$p.value of every row i (with Yates' continuity
         # correction), computed for all rows at once: calling chisq.test per gene took ~0.3s for 3K
@@ -228,8 +228,16 @@ diff_expr_switch_metacells <- function(dataset, input, output, session, groupA =
 
 diff_expr_auto_update_globals <- function(mc_mc_gene_scatter_df, globals) {
     observe({
-        req(mc_mc_gene_scatter_df())
-        globals$significant_genes <- mc_mc_gene_scatter_df() %>%
+        # NULL when there is nothing to compare (e.g. an empty group)
+        df <- tryCatch(mc_mc_gene_scatter_df(), shiny.silent.error = function(e) NULL)
+        if (is.null(df)) {
+            # not the genes of the previous comparison. Stays NULL until the first comparison
+            if (!is.null(isolate(globals$significant_genes))) {
+                globals$significant_genes <- character(0)
+            }
+            return()
+        }
+        globals$significant_genes <- df %>%
             filter(col %in% c("darkred", "darkblue")) %>%
             pull(gene) %>%
             unique()

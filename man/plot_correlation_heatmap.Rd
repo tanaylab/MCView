@@ -11,7 +11,8 @@ plot_correlation_heatmap(
   cluster = TRUE,
   max_genes = 50,
   mask_low_correlations = FALSE,
-  correlation_mode = "individual"
+  correlation_mode = "individual",
+  metacells = NULL
 )
 }
 \arguments{
@@ -24,6 +25,12 @@ plot_correlation_heatmap(
 \item{cluster}{Whether to cluster genes}
 
 \item{max_genes}{Maximum number of genes to include in heatmap}
+
+\item{mask_low_correlations}{Show the absolute correlations below 0.3 as neutral}
+
+\item{correlation_mode}{"individual" or "module": how the input genes are labelled}
+
+\item{metacells}{Metacells to compute the correlations on (default: all)}
 }
 \description{
 Create correlation heatmap for multiple genes

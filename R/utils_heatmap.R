@@ -458,7 +458,7 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
         req(cell_type_colors())
         req(is.null(input$selected_cell_types) || all(input$selected_cell_types %in% c(cell_type_colors()$cell_type, "(Missing)")))
 
-        if (input$mat_value == "Local") {
+        if (mode == "Markers" && isTRUE(input$mat_value == "Local")) {
             mc_egc <- get_marker_candidates_egc(dataset(), metacells = colnames(mat()))
             markers_df <- calc_marker_genes(mc_egc, genes_per_metacell = 20)
         } else {
@@ -491,6 +491,11 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
             }
         }
 
+        # the genes that make up metacells with too few markers have no fold
+        if (has_name(markers_df, "fp")) {
+            markers_df <- markers_df %>% filter(!is.na(fp))
+        }
+
         req(input$max_gene_num)
         if (!is.null(input$include_lateral) && !input$include_lateral) {
             lateral_genes <- get_mc_data(dataset(), "lateral_genes")
@@ -515,6 +520,10 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
             }
         }
 
+        if (nrow(markers_df) == 0) {
+            showNotification("No marker genes were found for the chosen metacells", type = "warning")
+            return()
+        }
         new_markers <- choose_markers(markers_df, input$max_gene_num, dataset = dataset())
 
         # If we did not choose all the cell types
@@ -611,6 +620,33 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 req(applied_params())
                 req(is.null(applied_params()$selected_cell_types) || all(applied_params()$selected_cell_types %in% c(cell_type_colors()$cell_type, "(Missing)")))
 
+                # the metacells of the clipboard and categorical filters
+                filtered_metacells <- NULL
+                if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) {
+                    filtered_metacells <- globals$clipboard
+                }
+                field <- applied_params()$categorical_filter_field
+                values <- applied_params()$categorical_filter_values
+                if (isTRUE(applied_params()$enable_categorical_filter) && !is.null(field) && length(values) > 0) {
+                    metadata <- get_mc_data(dataset(), "metadata")
+                    if (!is.null(metadata) && field %in% colnames(metadata)) {
+                        # without the metacells that have a missing or empty value
+                        field_values <- metadata[[field]]
+                        field_metacells <- metadata$metacell[!is.na(field_values) & field_values != "" & field_values %in% values]
+                        filtered_metacells <- intersect(filtered_metacells %||% field_metacells, field_metacells)
+                    }
+                }
+
+                # Local enrichment is relative to the shown metacells only
+                local_metacells <- NULL
+                if (mat_value() == "Local") {
+                    local_metacells <- zoom_metacells()
+                    if (!is.null(filtered_metacells)) {
+                        local_metacells <- intersect(local_metacells %||% filtered_metacells, filtered_metacells)
+                        req(any(local_metacells %in% metacell_types()$metacell))
+                    }
+                }
+
                 m <- get_marker_matrix(
                     dataset(),
                     markers(),
@@ -624,32 +660,11 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     metadata_order = metadata_order(),
                     cell_type_metadata_order = applied_params()$metadata_order_cell_type_var,
                     recalc = mat_value() == "Local",
-                    metacells = zoom_metacells()
+                    metacells = local_metacells
                 )
 
-
-                if (input$filter_by_clipboard) {
-                    if (!is.null(globals$clipboard) && length(globals$clipboard) > 0) {
-                        m <- m[, intersect(colnames(m), globals$clipboard), drop = FALSE]
-                    }
-                }
-
-                # Apply categorical filtering if enabled
-                if (!is.null(applied_params()$enable_categorical_filter) && applied_params()$enable_categorical_filter &&
-                    !is.null(applied_params()$categorical_filter_field) && !is.null(applied_params()$categorical_filter_values) &&
-                    length(applied_params()$categorical_filter_values) > 0) {
-                    metadata <- get_mc_data(dataset(), "metadata")
-                    if (!is.null(metadata) && applied_params()$categorical_filter_field %in% colnames(metadata)) {
-                        # Filter out rows with NULL, NA, or empty values in the categorical field
-                        field_values <- metadata[[applied_params()$categorical_filter_field]]
-                        valid_rows <- !is.na(field_values) & !is.null(field_values) & field_values != ""
-
-                        filtered_metacells <- metadata %>%
-                            filter(valid_rows) %>%
-                            filter(.data[[applied_params()$categorical_filter_field]] %in% applied_params()$categorical_filter_values) %>%
-                            pull(metacell)
-                        m <- m[, intersect(colnames(m), filtered_metacells), drop = FALSE]
-                    }
+                if (!is.null(filtered_metacells)) {
+                    m <- m[, intersect(colnames(m), filtered_metacells), drop = FALSE]
                 }
 
                 # Add genes to the matrix if exists
@@ -671,18 +686,18 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     }
                     if (input$include_metadata) {
                         metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
-                        metadata_m <- metadata %>%
-                            as.data.frame() %>%
-                            column_to_rownames("metacell") %>%
-                            t() %>%
-                            as.matrix()
                         ct_m <- metacell_types() %>%
                             select(metacell, cell_type) %>%
                             deframe()
                         ct_m <- ct_m[colnames(m)]
-                        metadata_m <- rbind(t(as.matrix(ct_m)), metadata_m)
-                        rownames(metadata_m)[1] <- "Cell type"
-                        m <- rbind(m, metadata_m)
+                        m <- rbind(m, `Cell type` = ct_m)
+                        if (!is.null(metadata)) {
+                            metadata_m <- metadata %>%
+                                as.data.frame() %>%
+                                column_to_rownames("metacell") %>%
+                                t()
+                            m <- rbind(m, metadata_m[, match(colnames(m), colnames(metadata_m)), drop = FALSE])
+                        }
                     }
                     fwrite(
                         m %>%
@@ -867,6 +882,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                             !is.null(input$selected_cell_types) &&
                                 length(input$selected_cell_types) < nrow(cell_type_colors())
                         ) ||
+                        isTRUE(applied_params()$enable_categorical_filter) ||
                         (
                             !is.null(input$filter_by_clipboard) &&
                                 input$filter_by_clipboard &&

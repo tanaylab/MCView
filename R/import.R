@@ -316,6 +316,11 @@ import_dataset <- function(project,
     } else {
         marker_genes <- calc_marker_genes(mc_egc[adata$var[, "marker_gene"], ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     }
+    # without the genes that make up metacells with too few markers (they have no fold)
+    markers_with_fold <- marker_genes %>% filter(!is.na(fp))
+    if (length(unique(markers_with_fold$gene)) >= 2) {
+        marker_genes <- markers_with_fold
+    }
     serialize_shiny_data(marker_genes, "marker_genes", dataset = dataset, cache_dir = cache_dir)
 
     # cache metacell correlations of default marker genes

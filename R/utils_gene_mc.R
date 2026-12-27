@@ -387,9 +387,12 @@ calc_gene_gene_correlations <- function(dataset, genes, cell_type_filter = NULL,
 #' @param dataset Dataset name
 #' @param cluster Whether to cluster genes
 #' @param max_genes Maximum number of genes to include in heatmap
+#' @param mask_low_correlations Show the absolute correlations below 0.3 as neutral
+#' @param correlation_mode "individual" or "module": how the input genes are labelled
+#' @param metacells Metacells to compute the correlations on (default: all)
 plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
                                      cluster = TRUE, max_genes = 50, mask_low_correlations = FALSE,
-                                     correlation_mode = "individual") {
+                                     correlation_mode = "individual", metacells = NULL) {
     # Get top correlated genes across all input genes
     top_genes <- correlation_results %>%
         arrange(desc(abs(cor))) %>%
@@ -405,7 +408,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
     }
 
     # Get expression matrix for these genes
-    mc_egc <- get_mc_egc(dataset, genes = all_genes)
+    mc_egc <- get_mc_egc(dataset, genes = all_genes, metacells = metacells)
     genes_in_data <- intersect(all_genes, rownames(mc_egc))
 
     if (length(genes_in_data) < 2) {
@@ -446,16 +449,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         )
     }
 
-    # Safety check for clustering - disable clustering if too many NAs
-    if (cluster && mask_low_correlations) {
-        na_proportion <- sum(is.na(cor_matrix_display)) / length(cor_matrix_display)
-        if (na_proportion > 0.5) {
-            cluster <- FALSE
-            warning("Disabled clustering due to too many masked correlations (>50% NAs)")
-        }
-    }
-
-    # Additional safety check - ensure matrix is suitable for clustering
+    # Safety check - ensure matrix is suitable for clustering
     if (cluster) {
         # Check if we have enough non-NA values for clustering
         min_complete_pairs <- apply(cor_matrix_display, 1, function(x) sum(!is.na(x)))
@@ -470,6 +464,12 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         breaks = c(-1, -0.5, 0, 0.5, 1),
         colors = c("#313695", "#74ADD1", "white", "#F46D43", "#A50026")
     )
+    if (mask_low_correlations) { # only the colors, so that the clustering uses all the correlations
+        breaks <- c(-1, -0.5, -0.3, -0.3 + 1e-6, 0.3 - 1e-6, 0.3, 0.5, 1)
+        colors <- col_fun(breaks)
+        colors[4:5] <- "white"
+        col_fun <- circlize::colorRamp2(breaks = breaks, colors = colors)
+    }
 
     # Annotation colors
     if (correlation_mode == "module") {
@@ -515,7 +515,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
         if (requireNamespace("pheatmap", quietly = TRUE)) {
             pheatmap::pheatmap(
                 cor_matrix_display,
-                color = colorRampPalette(c("#313695", "#74ADD1", "white", "#F46D43", "#A50026"))(100),
+                color = col_fun(seq(-0.99, 0.99, length.out = 100)),
                 breaks = seq(-1, 1, length.out = 101),
                 na_col = "grey90",
                 cluster_rows = cluster,
@@ -532,7 +532,9 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
             # Simple base R heatmap
             heatmap(cor_matrix_display,
                 main = "Gene Correlations",
-                col = colorRampPalette(c("blue", "white", "red"))(50)
+                scale = "none",
+                zlim = c(-1, 1),
+                col = col_fun(seq(-0.99, 0.99, length.out = 100))
             )
         }
     }
