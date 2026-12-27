@@ -19,6 +19,9 @@ cluster them the first time a tab is opened, which takes minutes for large datas
 MCView, or after changing the gene modules with \code{update_gene_modules}.
 }
 \details{
+A running app also keeps the last clusterings that it computed in the project, when it can write there, for the
+next time it starts.
+
 Under the hood - MCView writes a file named "default_clusterings.qs2" under \code{project/cache/dataset}, and
 skips datasets whose directory is a symlink to outside the project.
 When that directory isn't writable and the environment variable \code{MCVIEW_CLUSTERING_CACHE_DIR} is set, the

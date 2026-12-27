@@ -48,21 +48,46 @@ is_mc_dimnames <- function(x) {
     is.list(x) && all(c("genes", "metacells") %in% names(x))
 }
 
-# Write mc_dimnames to `dir` for the next processes of the app, when the project's directory is writable: to a
-# hidden temporary file first, renamed to mc_dimnames.qs2, so that another process never reads a partial file
-# (hidden files are not loaded, nor part of the shiny cache key). Returns whether it was written; never fails.
+# Write mc_dimnames to `dir` for the next processes of the app, when the project's directory is writable
 write_mc_dimnames <- function(dimnames, dir) {
+    write_app_file(dimnames, dir, "mc_dimnames.qs2")
+}
+
+# Write a file of a dataset from a running app: to a hidden temporary file first, renamed to `name`, so that another
+# process never reads a partial file (hidden files are not loaded, nor part of the shiny cache key). Returns whether
+# it was written; never fails.
+write_app_file <- function(object, dir, name) {
     tryCatch(
         {
-            file <- fs::path(dir, "mc_dimnames.qs2")
-            tmp <- tempfile(".mc_dimnames.qs2-", tmpdir = dir)
+            file <- fs::path(dir, name)
+            tmp <- tempfile(paste0(".", sub("^\\.", "", name), "-"), tmpdir = dir)
             on.exit(unlink(tmp), add = TRUE)
-            qs2::qs_save(dimnames, tmp)
+            qs2::qs_save(object, tmp)
             file.rename(tmp, file)
         },
         error = function(e) FALSE,
         warning = function(w) FALSE
     )
+}
+
+# Whether `dir` is `root` or under it, following links
+is_inside_dir <- function(dir, root) {
+    tryCatch(
+        {
+            real <- fs::path_real(dir)
+            root <- fs::path_real(root)
+            real == root || startsWith(real, paste0(root, "/"))
+        },
+        error = function(e) FALSE
+    )
+}
+
+# The directory of a dataset, for the files that the running app keeps there for its next processes, or NULL when it
+# can't be written or is linked from outside the project
+app_files_dir <- function(dataset) {
+    cache_dir <- project_cache_dir(project)
+    dir <- fs::path(cache_dir, dataset)
+    if (is_inside_dir(dir, cache_dir) && file.access(dir, 2) == 0) dir
 }
 
 # Once mc_mat of a dataset's environment `env` was read from `dir`: if the names stored for it are missing or
@@ -72,15 +97,7 @@ sync_mc_dimnames <- function(mc_mat, env, dir, cache_dir) {
     dimnames <- mc_dimnames_of(mc_mat)
     if (!identical(stored_mc_dimnames(env), dimnames)) {
         assign("mc_dimnames", dimnames, envir = env)
-        inside <- tryCatch(
-            {
-                real <- fs::path_real(dir)
-                root <- fs::path_real(cache_dir)
-                real == root || startsWith(real, paste0(root, "/"))
-            },
-            error = function(e) FALSE
-        )
-        if (inside) {
+        if (is_inside_dir(dir, cache_dir)) {
             write_mc_dimnames(dimnames, dir)
         }
     }

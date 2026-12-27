@@ -300,7 +300,7 @@ get_top_marks <- function(feat, notify_var_genes = TRUE) {
 #'
 #' @noRd
 #' @return named vector with metacell order
-order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers = FALSE, force_cell_type = FALSE, metacell_types = NULL, order_each_cell_type = FALSE, epsilon = 0, notify_var_genes = FALSE, log_transform = TRUE, cached_dist = NULL, secondary_order = NULL, precomputed_clusterings = NULL) {
+order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers = FALSE, force_cell_type = FALSE, metacell_types = NULL, order_each_cell_type = FALSE, epsilon = 0, notify_var_genes = FALSE, log_transform = TRUE, cached_dist = NULL, secondary_order = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL) {
     if (filter_markers) {
         gene_folds <- filter_markers_mat(gene_folds)
     }
@@ -354,7 +354,7 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
     if (ncol(feat) > 0) {
         key <- list("cluster_metacells", gene_folds[order(rownames(gene_folds), method = "radix"), , drop = FALSE], epsilon, log_transform, !is.null(cached_dist))
         key <- qs2::xxhash_raw(serialize(key, NULL, xdr = FALSE, version = 2)[-(1:14)])
-        hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings)
+        hc <- cluster_metacells(feat, key, cached_dist, precomputed_clusterings, clusterings_dir)
         ord <- reorder_clustering(hc, feat, main_mark, second_mark, key)
     } else {
         ord <- integer(0)
@@ -440,7 +440,8 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
 # cached_dist: NULL, or a function returning the distances between the metacells to cluster by instead of the
 # features. It is called only when the clustering is neither cached nor stored, since reading them is slow.
 # precomputed_clusterings: clusterings stored with the dataset (calc_default_clusterings), by key.
-cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_clusterings = NULL) {
+# clusterings_dir: NULL, or the directory where the app keeps the clusterings it computes (see stored_clustering).
+cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_clusterings = NULL, clusterings_dir = NULL) {
     cache <- shiny::getShinyOption("cache")
     if (!is.null(cache)) {
         hc <- cache$get(key)
@@ -467,6 +468,16 @@ cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_cluster
         }
     }
 
+    if (!is.null(clusterings_dir)) {
+        hc <- stored_clustering(clusterings_dir, key, ncol(feat))
+        if (!is.null(hc)) {
+            if (!is.null(cache)) {
+                cache$set(key, hc)
+            }
+            return(hc)
+        }
+    }
+
     if (!is.null(cached_dist)) {
         hc <- fastcluster::hclust(subset_dist(cached_dist(), colnames(feat)), method = "ward.D2")
     } else {
@@ -479,7 +490,33 @@ cluster_metacells <- function(feat, key, cached_dist = NULL, precomputed_cluster
     if (!is.null(shared)) {
         try(shared$set(key, hc), silent = TRUE)
     }
+    if (!is.null(clusterings_dir)) {
+        store_clustering(hc, clusterings_dir, key)
+    }
     return(hc)
+}
+
+# A running app keeps the last clusterings it computed (seconds for 25K metacells, during which the other sessions
+# wait) in the dataset's directory, when it is writable, for its next processes: a hidden file per clustering, ~0.5 MB
+# for 25K metacells. Files and not a directory: the owner of the project can remove files of the user that runs the app.
+clustering_file_name <- function(key) {
+    paste0(".clustering-", key, ".qs2")
+}
+
+stored_clustering <- function(dir, key, n_metacells) {
+    file <- fs::path(dir, clustering_file_name(key))
+    if (!file.exists(file)) {
+        return(NULL)
+    }
+    hc <- tryCatch(qs2::qs_read(file, validate_checksum = TRUE), error = function(e) NULL)
+    if (inherits(hc, "hclust") && length(hc$order) == n_metacells) hc
+}
+
+store_clustering <- function(hc, dir, key, max_files = 20) {
+    if (write_app_file(hc, dir, clustering_file_name(key))) {
+        files <- list.files(dir, pattern = "^\\.clustering-.*\\.qs2$", all.files = TRUE, full.names = TRUE)
+        unlink(files[order(file.mtime(files), decreasing = TRUE)][-seq_len(max_files)])
+    }
 }
 
 # The leaves of the clustering hc ordered by the difference between the main and the second mark, as
@@ -600,6 +637,9 @@ calc_default_clusterings <- function(dataset, cache_dir) {
 #' cluster them the first time a tab is opened, which takes minutes for large datasets.
 #' \code{import_dataset} already does this. Use this function for projects imported with an older version of
 #' MCView, or after changing the gene modules with \code{update_gene_modules}.
+#'
+#' A running app also keeps the last clusterings that it computed in the project, when it can write there, for the
+#' next time it starts.
 #'
 #' Under the hood - MCView writes a file named "default_clusterings.qs2" under \code{project/cache/dataset}, and
 #' skips datasets whose directory is a symlink to outside the project.
@@ -866,7 +906,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
             # transform to match the order of mat
             mc_order <- match(mc_order, colnames(mat))
         } else {
-            mc_order <- order_mc_by_most_var_genes(mat, force_cell_type = force_cell_type, metacell_types = metacell_types, epsilon = epsilon, notify_var_genes = notify_var_genes, log_transform = log_transform, cached_dist = cached_dist, secondary_order = secondary_order, precomputed_clusterings = tryCatch(get_mc_data(dataset, "default_clusterings"), error = function(e) NULL)) # stored clusterings only save time: if they can't be read, cluster
+            mc_order <- order_mc_by_most_var_genes(mat, force_cell_type = force_cell_type, metacell_types = metacell_types, epsilon = epsilon, notify_var_genes = notify_var_genes, log_transform = log_transform, cached_dist = cached_dist, secondary_order = secondary_order, precomputed_clusterings = tryCatch(get_mc_data(dataset, "default_clusterings"), error = function(e) NULL), clusterings_dir = if (shiny::isRunning()) app_files_dir(dataset)) # stored clusterings only save time: if they can't be read, cluster
 
             if (!is.null(cell_type_order)) {
                 mc_order_names <- tibble(metacell = colnames(mat)[mc_order]) %>%
