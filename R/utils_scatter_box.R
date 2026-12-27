@@ -359,7 +359,10 @@ render_axis_select_ui <- function(axis, title, output_id, md_choices, md_selecte
                 label = title
             )
         } else if (input[[glue("{axis}_type")]] == "Gene") {
-            update_gene_select(session, glue("{axis}_var"), dataset(), selected = selected_gene, label = title, atlas = atlas)
+            # a gene that was chosen for the axis from a list of correlated genes (see select_axis_gene())
+            chosen <- session$userData$axis_genes[[session$ns(axis)]]
+            session$userData$axis_genes[[session$ns(axis)]] <- NULL
+            update_gene_select(session, glue("{axis}_var"), dataset(), selected = chosen %||% selected_gene, label = title, atlas = atlas)
         } else if (input[[glue("{axis}_type")]] == "Gene module") {
             # keep the chosen module when the modules are edited
             modules <- levels(gene_modules()$module)

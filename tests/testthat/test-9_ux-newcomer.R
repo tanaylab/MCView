@@ -50,3 +50,24 @@ test_that("Manifold: 'Add genes' and 'Recompute' without genes show a message", 
     expect_match(msgs[2], "Add anchor genes")
     expect_length(msgs, 2)
 })
+
+test_that("the buttons of the correlated genes also work when the axis doesn't show a gene", {
+    app <- local_newcomer_app()
+    genes <- types <- character(0)
+    local_mocked_bindings(update_gene_select = function(session, inputId, dataset, selected = NULL, ...) genes <<- c(genes, setNames(selected, inputId)))
+    local_mocked_bindings(updatePrettyRadioButtons = function(session, inputId, ..., selected) types <<- c(types, setNames(selected, inputId)), .package = "shinyWidgets")
+    testServer(mod_gene_mc_server, args = c(list(id = "gene_mc"), app), {
+        session$setInputs(x_axis_type = "Gene", color_by_type = "Metadata", color_proj = "Scatter Axis", selected_top_x_axis = "g7")
+        # the color shows metadata: its type changes first, and then its gene is the chosen one
+        session$setInputs(select_top_cor_x_axis_color = 1)
+        expect_equal(types, c(color_by_type = "Gene"))
+        session$setInputs(color_by_type = "Gene")
+        expect_equal(tail(genes, 1), c(color_by_var = "g7"))
+        # only once: later changes of the type start from the default gene
+        session$setInputs(color_by_type = "Metadata")
+        session$setInputs(color_by_type = "Gene")
+        expect_equal(tail(genes, 1), c(color_by_var = "g1"))
+        session$setInputs(select_top_cor_x_axis_proj2d = 1)
+        expect_equal(tail(types, 1), c(color_proj = "Gene"))
+    })
+})

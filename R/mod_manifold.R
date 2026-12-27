@@ -193,7 +193,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
         function(input, output, session) {
             ns <- session$ns
 
-            top_correlated_selectors(input, output, session, dataset, metacell_types, ns, gene_modules = gene_modules)
+            top_correlated_selector("color_proj_gene", "color_proj", "color_proj", input, output, session, dataset, ns, button_labels = "2D", ids = "proj2d", gene_modules = gene_modules, metacell_types = metacell_types)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session)
 
             clipboard_changed <- clipboard_changed_2d_reactive(input, globals)
