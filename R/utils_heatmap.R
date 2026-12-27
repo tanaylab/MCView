@@ -25,9 +25,10 @@ heatmap_box <- function(id,
                         icon = icon("question-circle"),
                         label = "",
                         class = "btn-link",
-                        style = "padding: 0 0 0 0; color: white; font-size: 16px; background: transparent; border: none;"
+                        style = "padding: 0 0 0 0; color: inherit; font-size: 16px; background: transparent; border: none;"
                     ),
-                    uiOutput(ns("shown_metacells"), inline = TRUE)
+                    uiOutput(ns("shown_metacells"), inline = TRUE),
+                    uiOutput(ns("brushed_metacells"), inline = TRUE)
                 ),
                 status = "primary",
                 solidHeader = TRUE,
@@ -119,9 +120,7 @@ heatmap_box <- function(id,
                     )
                 ),
                 uiOutput(ns("plotting_area"))
-            ),
-            style = "position:relative",
-            uiOutput(ns("hover_info"), style = "pointer-events: none")
+            )
         )
     )
 }
@@ -592,8 +591,8 @@ heatmap_changes_pending <- function(choices, params, cell_types) {
     pending <- !is.null(choices$selected_cell_types) && differ(intersect(choices$selected_cell_types, cell_types), intersect(params$selected_cell_types, cell_types))
     pending <- pending || differ(choices$selected_md, params$selected_md)
     pending <- pending || !identical(choices$force_cell_type %||% TRUE, params$force_cell_type %||% TRUE)
-    if (isTruthy(choices$metadata_order_cell_type_var)) {
-        pending <- pending || differ(choices$metadata_order_cell_type_var, params$metadata_order_cell_type_var)
+    for (order in c("metadata_order_cell_type_var", "metadata_order_var")) {
+        pending <- pending || (isTruthy(choices[[order]]) && differ(choices[[order]], params[[order]]))
     }
     pending <- pending || isTRUE(choices$enable_categorical_filter) != isTRUE(params$enable_categorical_filter)
     if (isTRUE(choices$enable_categorical_filter)) {
@@ -611,12 +610,10 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             metacell_filter <- reactiveVal()
             selected_metacells <- reactiveVal()
 
-            # These inputs are NULL until they are initialized. Treat that as their defaults, so
-            # that their initialization doesn't recompute the heatmap.
+            # This input is NULL until it is initialized. Treat that as its default, so
+            # that its initialization doesn't recompute the heatmap.
             mat_value <- reactiveVal("Global")
             observe(mat_value(input$mat_value %||% "Global"))
-            metadata_order <- reactiveVal("Hierarchical-Clustering")
-            observe(metadata_order(if (isTruthy(input$metadata_order_var)) input$metadata_order_var else "Hierarchical-Clustering"))
 
             # Applied parameters for batched heatmap updates
             applied_params <- reactiveVal()
@@ -643,7 +640,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 if (mode == "Gene modules") gene_modules()
             }
             mat_params <- function() {
-                applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
+                applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "metadata_order_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
             }
 
             # A clustering of many metacells is computed in a background process: until it is done mat() stops with a
@@ -700,7 +697,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     local_metacells <- zoom_metacells()
                     if (!is.null(filtered_metacells)) {
                         local_metacells <- intersect(local_metacells %||% filtered_metacells, filtered_metacells)
-                        req(any(local_metacells %in% metacell_types()$metacell))
+                        if (!any(local_metacells %in% metacell_types()$metacell)) {
+                            return(matrix(numeric(0), nrow = length(markers()), ncol = 0, dimnames = list(markers(), NULL)))
+                        }
                     }
                 }
 
@@ -714,7 +713,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     force_cell_type = applied_params()$force_cell_type %||% TRUE,
                     mode = mode,
                     notify_var_genes = TRUE,
-                    metadata_order = metadata_order(),
+                    metadata_order = applied_params()$metadata_order_var %||% "Hierarchical-Clustering",
                     cell_type_metadata_order = applied_params()$metadata_order_cell_type_var,
                     recalc = mat_value() == "Local",
                     metacells = local_metacells,
@@ -734,7 +733,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 }
 
                 return(m)
-            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, metadata_order(), zoom_metacells(), mat_value(), clustering_done())
+            }) %>% bindCache(id, dataset(), metacell_types(), cell_type_colors(), markers(), gene_modules_key(), mat_params(), genes(), input$show_genes, clipboard_changed(), mode, zoom_metacells(), mat_value(), clustering_done())
 
             output$download_matrix <- downloadHandler(
                 filename = function() {
@@ -848,6 +847,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         selected_md = NULL,
                         force_cell_type = TRUE,
                         metadata_order_cell_type_var = "Hierarchical-Clustering",
+                        metadata_order_var = "Hierarchical-Clustering",
                         enable_categorical_filter = FALSE,
                         categorical_filter_field = NULL,
                         categorical_filter_values = NULL
@@ -897,6 +897,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     selected_md = input$selected_md,
                     force_cell_type = input$force_cell_type %||% TRUE,
                     metadata_order_cell_type_var = input$metadata_order_cell_type_var,
+                    metadata_order_var = if (isTruthy(input$metadata_order_var)) input$metadata_order_var else "Hierarchical-Clustering",
                     enable_categorical_filter = input$enable_categorical_filter,
                     categorical_filter_field = input$categorical_filter_field,
                     categorical_filter_values = input$categorical_filter_values
@@ -916,17 +917,22 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 showNotification(glue("Applied changes - updating heatmap..."), type = "message")
             })
 
-            # In the title of the box: how many metacells are shown when some are not, and why
-            output$shown_metacells <- renderUI({
-                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+            # Why some of the metacells are not shown
+            shown_filters <- function() {
                 params <- applied_params()
-                zoomed <- length(metacell_filter()) > 0
-                filters <- c(
+                c(
                     if (!all(metacell_types()$cell_type %in% params$selected_cell_types)) "cell types",
                     if (isTRUE(params$enable_categorical_filter)) params$categorical_filter_field,
                     if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) "clipboard",
-                    if (zoomed) "zoom"
+                    if (length(metacell_filter()) > 0) "zoom"
                 )
+            }
+
+            # In the title of the box: how many metacells are shown when some are not, and why
+            output$shown_metacells <- renderUI({
+                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+                zoomed <- length(metacell_filter()) > 0
+                filters <- shown_filters()
                 req(length(filters) > 0) # before mat(), which a cached plot doesn't need
                 metacells <- colnames(mat())
                 if (zoomed) {
@@ -935,7 +941,18 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 req(length(metacells) < nrow(metacell_types()))
                 span(
                     style = "font-size: 14px; margin-left: 10px;",
-                    glue("{n} of {total} metacells ({filters})", n = scales::comma(length(metacells)), total = scales::comma(nrow(metacell_types())), filters = paste(filters, collapse = ", "))
+                    glue("{n} of {total} metacells ({filters})", n = scales::comma(length(metacells)), total = scales::comma(nrow(metacell_types())), filters = paste(filters, collapse = ", ")),
+                    if (zoomed) actionLink(ns("reset_zoom_title"), "Reset zoom", class = "heatmap-title-link")
+                )
+            })
+
+            # Next to it: the metacells that were selected with the brush, until they are copied
+            output$brushed_metacells <- renderUI({
+                req(length(selected_metacells()) > 0, isTRUE(input$brush_action == "Select"))
+                span(
+                    style = "font-size: 14px; margin-left: 10px;",
+                    glue("{n} metacells selected", n = scales::comma(length(selected_metacells()))),
+                    actionLink(ns("copy_metacells_title"), "Copy metacells", class = "heatmap-title-link", title = "Copy the selected metacells to the clipboard for use in other tabs")
                 )
             })
 
@@ -1001,15 +1018,16 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 )
             })
 
-            observeEvent(input$reset_zoom, {
-                metacell_filter(NULL)
-            })
+            observeEvent(input$reset_zoom, metacell_filter(NULL))
+            observeEvent(input$reset_zoom_title, metacell_filter(NULL))
 
-            observeEvent(input$copy_metacells, {
+            copy_metacells <- function() {
                 globals$clipboard <- selected_metacells()
                 showNotification(glue("Copied {length(selected_metacells())} metacells to clipboard"))
                 selected_metacells(character(0))
-            })
+            }
+            observeEvent(input$copy_metacells, copy_metacells())
+            observeEvent(input$copy_metacells_title, copy_metacells())
 
             observeEvent(input$highlight_genes, {
                 req(genes_are_selected(input$selected_marker_genes))
@@ -1039,7 +1057,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         delay = 1000
                     )
                 )
-
+                # the hover text is placed relative to the plot
+                heatmap <- div(style = "position: relative;", heatmap, uiOutput(ns("hover_info"), style = "pointer-events: none"))
 
                 if (!is.null(input$plot_legend) && input$plot_legend) {
                     req(input$legend_width)
@@ -1115,13 +1134,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     req(input$midpoint < lfp_range()[2])
 
                     m <- mat()
-                    req(m)
-
                     m <- filter_heatmap_by_metacell(m, metacell_filter())
+                    # (all that the message depends on is in the key of the cache)
+                    validate(need(ncol(m) > 0, no_metacells_message(metacell_types(), cell_type_colors(), shown_filters())))
                     metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
 
                     req(nrow(m) > 0)
-                    req(ncol(m) > 0)
                     gene_colors <- get_gene_colors(
                         rownames(m),
                         lateral_genes = get_mc_data(dataset(), "lateral_genes"),
@@ -1168,12 +1186,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     return(structure(list(p = res$p, build = res$build, gtable = res$gtable), class = "gt_custom"))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, metadata_order(), mat_value(), clustering_done(), sizePolicy = plot_size_policy)
+            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, mat_value(), clustering_done(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
                 # (the sidebar of Gene modules has only the zoom)
                 brush_action <- input$brush_action %||% "Zoom"
-                m <- filter_heatmap_by_metacell(mat(), metacell_filter())
+                m <- filter_heatmap_by_metacell(ready_mat(), metacell_filter())
                 range <- max(1, round(input$heatmap_brush$xmin)):min(ncol(m), round(input$heatmap_brush$xmax))
                 req(all(range >= 1) && all(range <= ncol(m)))
                 metacells <- colnames(m)[range]
@@ -1185,9 +1203,10 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             observeEvent(input$heatmap_dblclick, {
-                m <- filter_heatmap_by_metacell(mat(), metacell_filter())
+                m <- filter_heatmap_by_metacell(ready_mat(), metacell_filter())
                 gene <- get_gene_by_heatmap_coord(m, input$heatmap_dblclick$y)
                 metacell <- get_metacell_by_heatmap_coord(m, input$heatmap_dblclick$x)
+                selected <- glue("{metacell} ({input$metacell_select})")
 
                 if (gene %in% gene_names(dataset())) {
                     if (input$gene_select == "X axis") {
@@ -1196,6 +1215,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         globals$selected_gene_y_axis <- gene
                     }
                     globals$selected_query_gene <- gene
+                    selected <- c(glue("{gene} ({input$gene_select})"), selected)
                 }
 
                 if (input$metacell_select == "Metacell A") {
@@ -1205,6 +1225,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 }
 
                 globals$selected_query_metacell <- metacell
+                showNotification(glue("Selected for the other tabs: {paste(selected, collapse = ', ')}"))
             })
 
             output$hover_info <- renderUI({
@@ -1223,30 +1244,28 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 req(metacell)
                 req(gene)
 
-                # taken from https://gitlab.com/-/snippets/16220
-                left_px <- hover$coords_css$x
-                top_px <- hover$coords_css$y
-
                 mcell_stats <- metacell_types() %>%
                     filter(metacell == !!metacell)
 
-                style <- glue(
-                    "position:absolute; z-index:100; left: {left_px + 2}px; top: {top_px + 2}px;"
-                )
+                # (the size of the plot is not a reason to show the text again)
+                size <- isolate(purrr::map(c("width", "height"), ~ session$clientData[[paste0("output_", ns("heatmap"), "_", .x)]]))
+                style <- hover_text_style(hover$coords_css$x, hover$coords_css$y, size[[1]], size[[2]])
 
                 top_genes <- mcell_stats %>%
                     glue::glue_data("{top1_gene} ({round(top1_lfp, digits=2)}), {top2_gene} ({round(top2_lfp, digits=2)})")
 
+                value <- glue("{value_name}: {round(value, digits=2)}", value_name = gsub("\n", " ", heatmap_values_title(mode)))
+                cell_type <- glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}")
+                mc_age <- if (has_name(mcell_stats, "mc_age")) glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}")
                 if (mode == "Outliers") {
-                    mcell_tooltip <- paste(
+                    mcell_tooltip <- c(
                         glue("Gene: {gene_name}", gene_name = gene_label(gene, dataset(), gene_modules())),
                         glue("Cell: {metacell}"),
-                        glue("Value: {round(value, digits=2)}"),
+                        value,
                         glue("Most similar metacell: {mcell_stats$most_similar_metacell}"),
-                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
+                        cell_type,
                         glue("Top genes: {top_genes}"),
-                        ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
-                        sep = "<br/>"
+                        mc_age
                     )
                 } else {
                     gene_prefix <- "Gene"
@@ -1259,14 +1278,13 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         gene_name <- htmltools::htmlEscape(gene)
                     }
 
-                    mcell_tooltip <- paste(
+                    mcell_tooltip <- c(
                         glue("{gene_prefix}: {gene_name}"),
                         glue("Metacell: {metacell}"),
-                        glue("Value: {round(value, digits=2)}"),
-                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
+                        value,
+                        cell_type,
                         glue("Top genes: {top_genes}"),
-                        ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
-                        sep = "<br/>"
+                        mc_age
                     )
 
                     metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
@@ -1274,16 +1292,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         mc_md <- metadata %>%
                             filter(metacell == !!metacell) %>%
                             select(-metacell)
-                        md_tooltip <- purrr::map_chr(colnames(mc_md), ~
-                            glue("{.x}: {mc_md[[.x]][1]}")) %>%
-                            paste(collapse = "<br/>")
-                        mcell_tooltip <- paste(mcell_tooltip, md_tooltip)
+                        mcell_tooltip <- c(mcell_tooltip, purrr::map_chr(colnames(mc_md), ~
+                            htmltools::htmlEscape(glue("{.x}: {format(mc_md[[.x]][1], digits = 4)}"))))
                     }
                 }
 
                 wellPanel(
                     style = style,
-                    p(HTML(mcell_tooltip))
+                    HTML(paste(mcell_tooltip, collapse = "<br/>"))
                 )
             })
         }
@@ -1310,6 +1326,34 @@ print.gt_custom <- function(x) {
         build = build,
         gtable = x$gtable
     ), class = "ggplot_build_gtable")
+}
+
+# Why a heatmap has no metacells to show. filters: what was chosen (see shown_filters())
+no_metacells_message <- function(metacell_types, cell_type_colors, filters) {
+    if (!any(metacell_types$cell_type %in% all_cell_types(cell_type_colors))) {
+        examples <- function(x) paste(utils::head(unique(as.character(x)), 3), collapse = ", ")
+        return(glue(
+            "No metacells to show: the cell types of the metacells ({examples(metacell_types$cell_type)}...) are not in the list of ",
+            "cell types and colors ({examples(cell_type_colors$cell_type)}...). ",
+            "The files metacell_types.tsv and cell_type_colors.tsv of the project don't match."
+        ))
+    }
+    if (length(filters) == 0) {
+        return("No metacells to show.")
+    }
+    glue("No metacells to show with the chosen {paste(filters, collapse = ' and ')}.")
+}
+
+# The place of the hover text of a plot of width x height, next to the mouse at x, y (all in pixels of the page): on the
+# side with more room. Text below the plot made the page longer, and the heatmap, which was then drawn again, removed it.
+hover_text_style <- function(x, y, width, height) {
+    left <- x > width / 2
+    above <- y > height / 2
+    glue(
+        "position: absolute; z-index: 100; margin: 0; padding: 10px; width: max-content; max-width: 400px; ",
+        "left: {round(x + if (left) -12 else 12)}px; top: {round(y + if (above) -12 else 12)}px; ",
+        "transform: translate({if (left) '-100%' else '0'}, {if (above) '-100%' else '0'});"
+    )
 }
 
 filter_heatmap_by_metacell <- function(m, f) {

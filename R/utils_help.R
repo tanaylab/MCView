@@ -13,7 +13,7 @@ title_with_help <- function(title, ns, help_id) {
             title = "Help",
             `aria-label` = "Help",
             class = "btn-link",
-            style = "padding: 0 0 0 0; color: white; font-size: 16px; background: transparent; border: none;"
+            style = "padding: 0 0 0 0; color: inherit; font-size: 16px; background: transparent; border: none;"
         )
     )
 }

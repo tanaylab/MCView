@@ -51,7 +51,6 @@ mod_gene_modules_ui <- function(id) {
                         id = ns("gene_modules_sidebar"),
                         span(
                             actionButton(ns("remove_gene_module_modal"), "Remove module", style = "margin-bottom: 15px;"),
-                            actionButton(ns("add_gene_module_modal"), "New module", style = "margin-bottom: 15px; margin-left: 5px;"),
                             downloadButton(ns("gene_modules_download"), "Export", style = "margin-bottom: 15px;"),
                             fileInput(ns("gene_modules_fn"),
                                 label = NULL,
@@ -74,9 +73,11 @@ mod_gene_modules_ui <- function(id) {
                         actionButton(ns("clear_genes"), "Clear", style = "align-items: center;", title = "Remove all the genes from the list below"),
                         actionButton(ns("reset_genes"), "Reset", style = "align-items: center;", title = "Return to the last saved genes of the module"),
                         actionButton(ns("reset_gene_modules_modal"), "Reset all", style = "align-items: left;", title = "Return to the gene modules of the project"),
+                        actionButton(ns("add_gene_module_modal"), "New module", title = "Add an empty gene module")
                     ),
                     br(),
                     br(),
+                    span(id = ns("genes_hint"), "Click genes in the list to remove them or move them to another module"),
                     actionButton(ns("remove_genes"), "Remove", style = "align-items: center;"),
                     actionButton(ns("move_selected_genes_modal"), "Move", style = "align-items: left;"),
                     br(),
@@ -328,6 +329,8 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
         prev_genes <- gene_modules() %>%
             filter(module == input$selected_gene_module) %>%
             pull(gene)
+        # (the button that saves them)
+        shinyjs::toggleClass(id = "update_module", class = "btn-primary btn-warning", condition = !setequal(genes(), prev_genes))
         if (!setequal(genes(), prev_genes)) {
             shinydashboardPlus::updateBox(
                 "gene_modules_box",
@@ -405,6 +408,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
             new_gene_modules <- (gene_modules() %||% tibble(gene = character(0), module = factor(character(0)))) %>%
                 mutate(module = forcats::fct_expand(module, input$new_gene_module_name))
             gene_modules(new_gene_modules)
+            showNotification(glue("Created {input$new_gene_module_name}. Add genes to it from the sidebar on the left, or from the differential expression plot, and press \"Update\" to save them."), type = "message", duration = 10)
         }
 
         shinyWidgets::updatePickerInput(session, "selected_gene_module", selected = input$new_gene_module_name)
@@ -547,10 +551,10 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
         showModal({
             req(values$module_list)
             modalDialog(
-                title = "Move gene module",
+                title = "Move genes",
                 shinyWidgets::pickerInput(
                     ns("selected_gene_module_move"),
-                    "Selected a gene module to move the gene(s) to:",
+                    "Gene module to move the gene(s) to:",
                     inline = TRUE,
                     choices = setdiff(values$module_list, input$selected_gene_module),
                     selected = NULL,
@@ -603,6 +607,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
 
     # Hide and show selected genes buttons
     observe({
+        shinyjs::toggle(id = "genes_hint", condition = is.null(input$genes_table_rows_selected) && length(genes()) > 0)
         shinyjs::toggle(id = "remove_genes", condition = !is.null(input$genes_table_rows_selected))
         shinyjs::toggle(id = "move_selected_genes_modal", condition = !is.null(input$genes_table_rows_selected))
     })
@@ -617,7 +622,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
         options = list(
             dom = "Bfrtip",
             paging = FALSE,
-            language = list(emptyTable = "Please select a gene module.")
+            language = list(emptyTable = if (isTruthy(input$selected_gene_module)) "No genes in this module" else "Please select a gene module.")
         )
     )
 }
@@ -633,9 +638,9 @@ add_genes_to_gene_module <- function(new_genes_input, gene_modules, genes, datas
             filter(gene %in% new_genes_input) %>%
             mutate(str = glue("{gene} ({module})")) %>%
             pull(str) %>%
-            paste(collapse = ",")
+            paste(collapse = ", ")
 
-        showNotification(glue("The following genes already exist in other gene modules: {existing_genes}"), type = "error")
+        showNotification(glue("Not added, since a gene can be in one module: {existing_genes}. To move genes, choose their module, click them in its list and press \"Move\"."), type = "error", duration = 10)
     }
 
     if (length(to_add) > 0) {

@@ -224,14 +224,17 @@ gene_correction_factor_scatter_plot <- function(dataset, input, globals) {
             mutate(max_expr = log2(max_expr + 1e-5)) %>%
             mutate(correction_factor = log2(correction_factor)) %>%
             rename(Gene = gene, `Correction factor` = correction_factor, `Max expression` = max_expr, Type = type) %>%
-            ggplot(aes(x = `Max expression`, y = `Correction factor`, label = Gene, color = Type)) +
+            ggplot(aes(x = `Max expression`, y = `Correction factor`, color = Type, customdata = Gene, group = Type)) +
             scale_color_manual(values = c("other" = "gray", "lateral" = "blue", "noisy" = "red", "lateral, noisy" = "purple")) +
             geom_point(size = 0.5) +
             geom_hline(yintercept = 0, linetype = "dashed") +
             xlab("log2(gene expression)") +
             ylab("log2(correction factor)")
 
-        plotly::ggplotly(p) %>%
+        # (hover texts and legend as in the plots of the genes in the QC tab)
+        plotly::ggplotly(p, tooltip = "none") %>%
+            set_hovertemplate(p$data, "Gene", c(), "Max expression (log2): %{x:.3~r}<br />Correction factor (log2): %{y:.3~r}<br />Gene: %{customdata[0]}<br />Type: %{fullData.name}<extra></extra>") %>%
+            plotly::layout(showlegend = n_distinct(p$data$Type) > 1, legend = list(itemsizing = "constant")) %>%
             sanitize_for_WebGL() %>%
             plotly::toWebGL() %>%
             sanitize_plotly_buttons() %>%
@@ -271,7 +274,6 @@ gene_correction_factor_table <- function(dataset, input) {
     )
 }
 
-# (the names of the cell types take ~200 px of the height)
 fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "450px") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
@@ -281,8 +283,11 @@ fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width 
         collapsible = TRUE,
         closable = FALSE,
         width = width,
-        shinycssloaders::withSpinner(
-            plotly::plotlyOutput(ns(output_id), height = height)
+        div(
+            style = glue("height: {height}; overflow-y: auto; overflow-x: hidden;"),
+            shinycssloaders::withSpinner(
+                plotly::plotlyOutput(ns(output_id), height = height)
+            )
         ),
         shinyWidgets::prettySwitch(inputId = ns("show_genes_per_cell_type_table"), value = FALSE, label = "Show table"),
         uiOutput(ns("fitted_gene_per_cell_type_selector")),
@@ -385,19 +390,33 @@ fitted_genes_per_cell_type_plot <- function(dataset, input, globals) {
             tibble::deframe()
 
         fitted_per_type <- fitted_per_type %>%
-            mutate(type = factor(type, levels = names(atlas_colors)))
+            # (from top to bottom)
+            mutate(type = factor(type, levels = rev(names(atlas_colors)))) %>%
+            mutate(text = glue("{type}<br />Non-common fitted genes: {scales::comma(n)}"))
 
+        # horizontal bars, as the names of the cell types ran into each other under vertical ones. The plot scrolls
+        # when there are more cell types than its box has room for (see inst/app/www/plot_height.js)
         p <- fitted_per_type %>%
-            ggplot(aes(x = type, y = n, fill = type)) +
+            ggplot(aes(x = type, y = n, fill = type, text = text)) +
             geom_col() +
-            xlab("Cell type") +
-            ylab("Number of non-common fitted genes") +
+            xlab("") +
+            ylab("Non-common fitted genes") +
+            scale_y_continuous(breaks = function(limits) unique(round(scales::breaks_extended()(limits)))) +
             scale_fill_manual(values = atlas_colors) +
             guides(fill = "none") +
-            theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) +
-            ggtitle(glue("Common set: {sum(common_set)} genes"))
+            coord_flip() +
+            ggtitle(glue("Common set: {scales::comma(sum(common_set))} genes"))
 
-        plotly::ggplotly(p) %>%
+        # The title starts at the left of the plot, as it was cut on its right after the names of the cell types, and
+        # the axis is above the bars, as the bottom may be out of view
+        fig <- plotly::ggplotly(p, tooltip = "text") %>%
+            plotly::layout(
+                title = list(x = 0.01, xref = "container", xanchor = "left", y = 1, yref = "container", yanchor = "top", pad = list(t = 8), font = list(size = 14)),
+                xaxis = list(side = "top"),
+                margin = list(t = 75, b = 10)
+            )
+        fig$x$minHeight <- nrow(fitted_per_type) * cell_type_plot_category_px + 100
+        fig %>%
             sanitize_plotly_buttons() %>%
             sanitize_plotly_download(globals)
     })

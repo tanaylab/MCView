@@ -72,6 +72,7 @@ mod_annotate_ui <- function(id) {
                         actionButton(ns("copy_metacells"), "Copy", title = "Copy the selected metacells to the clipboard"),
                         downloadButton(ns("metacell_types_download"), "", title = "Download the annotation of all the metacells")
                     ),
+                    uiOutput(ns("project_changes")),
                     uiOutput(ns("annotation_box")),
                     uiOutput(ns("update_all_selectors")),
                     shinycssloaders::withSpinner(
@@ -303,7 +304,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 } else {
                     list(
                         textOutput(ns("number_of_selected_metacells")),
-                        actionButton(ns("update_annotation"), "Apply"),
                         actionButton(ns("reset_annotation"), "Reset Selection"),
                         actionButton(ns("create_new_cell_type"), "Create New Cell Type"),
                         shinyWidgets::radioGroupButtons(
@@ -342,12 +342,38 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observeEvent(input$undo_annotation, {
                 req(length(undo_states()) > 0)
                 state <- undo_states()[[length(undo_states())]]
+                removeNotification(ns("annotation_message")) # of the change that is undone
+                showNotification(glue("Undone: {changes}", changes = paste(annotation_changes(state, shown_state)$text, collapse = ", ")), type = "message")
                 undo_states(utils::head(undo_states(), -1))
                 undoing <<- TRUE
                 # show the cell types that come back
                 selected_cell_types(union(selected_cell_types(), setdiff(state$cell_type_colors$cell_type, cell_type_colors()$cell_type)))
                 metacell_types(state$metacell_types)
                 cell_type_colors(state$cell_type_colors)
+            })
+
+            # What differs from the annotation of the project
+            changes <- reactive({
+                req(metacell_types(), cell_type_colors())
+                annotation_changes(project_edits(dataset()), list(metacell_types = metacell_types(), cell_type_colors = cell_type_colors()))
+            })
+            output$project_changes <- renderUI({
+                req(length(changes()$text) > 0)
+                p(
+                    glue("Compared with the project: {paste(changes()$text, collapse = ', ')}."),
+                    if (length(changes()$metacells) > 0) actionLink(ns("select_changed"), "Select these metacells")
+                )
+            })
+            observeEvent(input$select_changed, {
+                selected_metacell_types(metacell_types() %>% filter(metacell %in% changes()$metacells) %>% distinct(metacell, cell_type))
+            })
+
+            # The plots show the selected metacells (see inst/app/www/selected_metacells.js)
+            observe({
+                session$sendCustomMessage("mcview-selected-metacells", list(
+                    plots = I(ns(c("plot_gene_proj_2d", "plot_gene_gene_mc"))),
+                    metacells = I(as.character(selected_metacell_types()$metacell))
+                ))
             })
 
             # The metacells of the rows to change. The rows are those of the table, which shows to_show()
@@ -371,11 +397,14 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             }
 
             output$number_of_selected_metacells <- renderPrint(glue("Selected {nrow(selected_metacell_types())} metacells"))
-            output$please_select_metacells <- renderPrint(glue("Please select metacells"))
+            output$please_select_metacells <- renderPrint(glue("Please select metacells: drag over them or click them in the plots, or press \"Paste\" for those of the clipboard"))
 
             output$update_all_selectors <- renderUI({
                 req(nrow(selected_metacell_types()) > 0)
-                shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE))
+                tagList(
+                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE)),
+                    actionButton(ns("update_annotation"), "Apply", class = "btn-primary", style = "margin-bottom: 15px;", title = "Give the metacells of the table below the chosen cell type")
+                )
             })
 
 
@@ -405,7 +434,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 if (changed) {
                     metacell_types(new_metacell_types)
-                    showNotification(glue("Changed {length(metacells)} metacells to {input$selected_cell_type_update_all}"), type = "message")
+                    showNotification(glue("Changed {length(metacells)} metacells to {input$selected_cell_type_update_all}"), id = ns("annotation_message"), type = "message")
                 }
 
                 req(input$reset_on_apply)
@@ -493,7 +522,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 # Show a success notification
                 showNotification(glue("Created new cell type '{input$new_cell_type_name_from_selection}' and assigned {length(metacells)} metacells to it"),
-                    type = "message"
+                    id = ns("annotation_message"), type = "message"
                 )
             })
 
@@ -709,6 +738,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             output$annot_color_picker <- renderUI({
                 div(
                     class = "mcv-annotate-toolbar",
+                    span(id = ns("cell_types_hint"), "Click cell types in the table to change their color or order, or to rename, merge or delete them"),
                     actionButton(ns("submit_new_color"), "Change color"),
                     colourpicker::colourInput(ns("selected_new_color"), NULL, "black", width = "90px"),
                     actionButton(ns("delete_cell_type_colors_modal"), "Delete"),
@@ -720,6 +750,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observe({
+                shinyjs::toggle(id = "cell_types_hint", condition = is.null(input$cell_type_table_rows_selected))
                 shinyjs::toggle(id = "submit_new_color", condition = !is.null(input$cell_type_table_rows_selected))
                 shinyjs::toggle(id = "selected_new_color", condition = !is.null(input$cell_type_table_rows_selected))
                 shinyjs::toggle(id = "delete_cell_type_colors_modal", condition = !is.null(input$cell_type_table_rows_selected))
@@ -940,6 +971,31 @@ file_cell_type_colors <- function(metacell_types, current_order) {
             arrange(match(cell_type, current_order), cell_type) %>%
             mutate(order = seq_len(n()))
     )
+}
+
+# What changed between two annotations of a dataset (lists with metacell_types and cell_type_colors): the metacells that
+# have another cell type, and a text for each kind of change.
+annotation_changes <- function(from, to) {
+    types <- function(x) as.character(x$cell_type_colors$cell_type)
+    from_types <- from$metacell_types$cell_type[match(to$metacell_types$metacell, from$metacell_types$metacell)]
+    changed <- as.character(from_types) != as.character(to$metacell_types$cell_type)
+    metacells <- as.character(to$metacell_types$metacell)[changed %in% TRUE]
+
+    common <- intersect(types(from), types(to))
+    colors <- function(x) toupper(col2hex(x$cell_type_colors$color[match(common, types(x))]))
+    describe <- function(what, cell_types) {
+        if (length(cell_types) > 0) {
+            glue("{what} {if (length(cell_types) > 3) paste(length(cell_types), 'cell types') else paste(cell_types, collapse = ' and ')}")
+        }
+    }
+    text <- c(
+        if (length(metacells) > 0) glue("{scales::comma(length(metacells))} metacell{if (length(metacells) > 1) 's' else ''} with another cell type"),
+        describe("added", setdiff(types(to), types(from))),
+        describe("removed", setdiff(types(from), types(to))),
+        describe("another color for", common[colors(from) != colors(to)]),
+        if (!identical(types(from)[types(from) %in% common], types(to)[types(to) %in% common])) "another order of the cell types"
+    )
+    list(metacells = metacells, text = as.character(text))
 }
 
 # Add to cell_type_colors the cell types that metacells have and it lacks, with their colors in source:

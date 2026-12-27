@@ -485,6 +485,8 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
     # Create heatmap
     if (requireNamespace("ComplexHeatmap", quietly = TRUE)) {
         # Use ComplexHeatmap if available
+        # the names of neighboring genes don't overlap: the heatmap takes about 0.7 of the height of the plot
+        fontsize <- max(3, min(10, 0.7 * 72 * grDevices::dev.size("in")[2] / length(genes_in_data)))
         ComplexHeatmap::Heatmap(
             cor_matrix_display,
             name = "Correlation",
@@ -493,8 +495,8 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
             cluster_columns = cluster,
             show_row_names = TRUE,
             show_column_names = TRUE,
-            row_names_gp = grid::gpar(fontsize = 10),
-            column_names_gp = grid::gpar(fontsize = 10),
+            row_names_gp = grid::gpar(fontsize = fontsize),
+            column_names_gp = grid::gpar(fontsize = fontsize),
             left_annotation = ComplexHeatmap::rowAnnotation(
                 df = gene_annotation,
                 col = ann_colors,
@@ -503,6 +505,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
             top_annotation = ComplexHeatmap::columnAnnotation(
                 df = gene_annotation,
                 col = ann_colors,
+                show_legend = FALSE, # the same as of the left annotation
                 height = unit(0.5, "cm")
             ),
             heatmap_legend_param = list(

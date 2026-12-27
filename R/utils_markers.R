@@ -358,7 +358,8 @@ order_mc_by_most_var_genes <- function(gene_folds, marks = NULL, filter_markers 
 
     # after the clustering, which can stop here to continue in the background
     if (notify_var_genes) {
-        showNotification(glue("Ordering metacells based on {main_mark} vs {second_mark}"))
+        # (one at a time: an update can order the metacells more than once)
+        showNotification(glue("Ordering metacells based on {main_mark} vs {second_mark}"), id = "ordering_metacells")
     }
 
     if (any(zero_mcs)) {
