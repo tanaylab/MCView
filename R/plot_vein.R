@@ -128,7 +128,6 @@ plot_vein <- function(dataset,
     type_ag <- get_mc_data(dataset, "type_ag")
     type_flow <- get_mc_data(dataset, "type_flow")
     time_annot <- get_mc_data(dataset, "time_annot")
-    mc_egc <- get_mc_egc(dataset)
     mc_colors <- metacell_types$mc_col
     mc_network <- get_mc_data(dataset, "mc_network")
 
@@ -178,7 +177,7 @@ plot_vein <- function(dataset,
     foc_agn <- type_agn[adj_cols, t1:t2]
 
     if (!is.null(gene)) {
-        a <- mctnetwork_g_t_types(mc_network, min_t, max_t, gene, mc_egc, mc_colors)
+        a <- mctnetwork_g_t_types(mc_network, min_t, max_t, gene, get_mc_egc(dataset, genes = gene), mc_colors)
         src_g_tt <- a$src_g_tt
         targ_g_tt <- a$targ_g_tt
         plot_gene <- TRUE
