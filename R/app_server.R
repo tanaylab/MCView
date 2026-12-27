@@ -50,6 +50,10 @@ app_server <- function(input, output, session) {
     })
 
     observeEvent(input$update_tabs, {
+        if (length(input$selected_tabs) == 0) {
+            showNotification("Select at least one tab.", type = "warning")
+        }
+        req(input$selected_tabs)
         globals$active_tabs <- c(config$tabs, setdiff(input$selected_tabs, config$tabs))
         globals$active_tabs <- globals$active_tabs[globals$active_tabs %in% input$selected_tabs]
         globals$active_tabs <- order_tabs(globals$active_tabs)
