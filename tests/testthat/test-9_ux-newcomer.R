@@ -152,3 +152,14 @@ test_that("the help buttons of the boxes open their help", {
     })
     expect_length(titles, 7)
 })
+
+test_that("QC plots of measurements that the dataset doesn't have show a message", {
+    app <- local_newcomer_app()
+    mc_data$toy$mc_qc_metadata <- tibble(metacell = paste0("mc", 1:30), umis = 1:30)
+    testServer(mod_qc_server, args = c(list(id = "qc"), app), {
+        session$setInputs(plot_qc_umis_type = "Density", plot_qc_std_type = "Density")
+        expect_equal(validation_message(output$plot_qc_umis), NA_character_)
+        expect_match(validation_message(output$plot_qc_std), "don't include this measurement")
+        expect_match(validation_message(output$plot_zero_fold), "don't include this measurement")
+    })
+})
