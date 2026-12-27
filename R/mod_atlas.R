@@ -135,15 +135,14 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             output$cell_type_selector <- cell_type_selector(dataset, ns, id = "selected_cell_types", label = "Cell types", cell_type_colors = cell_type_colors, selected = "all")
 
-            # the picker of all the query metacells is large (~700KB for 15K metacells): it starts
-            # hidden, and shiny renders a hidden output only once it is shown
+            # (it starts hidden, and shiny renders a hidden output only once it is shown)
             output$metacell_selector <- renderUI({
                 metacell_names <- colnames(get_mc_data(dataset(), "mc_mat"))
-                shinyWidgets::pickerInput(ns("selected_metacell"), "Metacell",
+                shinyWidgets::virtualSelectInput(ns("selected_metacell"), "Metacell",
                     choices = metacell_names,
                     selected = config$selected_mc1 %||% metacell_names[1],
                     multiple = FALSE,
-                    options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE)
+                    search = TRUE
                 )
             })
 

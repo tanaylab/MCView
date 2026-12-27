@@ -510,13 +510,10 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
             # metacells)
             choices <- metacell_choices_with_similarity(metacell_names(), get_mc_data(dataset(), "metadata"))
 
-            cell_types_hex <- col2hex(metacell_colors())
-            shinyWidgets::pickerInput(ns("metacell1"), "Metacell",
+            metacell_select_input(ns("metacell1"), "Metacell",
                 choices = choices,
-                selected = config$selected_mc1 %||% metacell_names()[1], multiple = FALSE, options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains"),
-                choicesOpt = list(
-                    style = paste0("color: ", cell_types_hex, ";")
-                )
+                colors = metacell_colors(),
+                selected = config$selected_mc1 %||% metacell_names()[1]
             )
         } else if (input$mode == "Type") {
             req(cell_type_colors())
@@ -537,17 +534,14 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
         } else if (input$mode == "Group") {
             req(metacell_colors())
             req(metacell_names())
-            cell_types_hex <- col2hex(metacell_colors())
             tagList(
                 div(
                     title = "Select a metacell to add to the custom group for analysis",
                     style = "cursor: help;",
-                    shinyWidgets::pickerInput(ns("metacell"), "Metacell",
+                    metacell_select_input(ns("metacell"), "Metacell",
                         choices = metacell_names(),
-                        selected = config$selected_mc1 %||% metacell_names()[1], multiple = FALSE, options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
-                        choicesOpt = list(
-                            style = paste0("color: ", cell_types_hex, ";")
-                        )
+                        colors = metacell_colors(),
+                        selected = config$selected_mc1 %||% metacell_names()[1]
                     )
                 ),
                 div(

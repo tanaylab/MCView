@@ -50,15 +50,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
     metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
     output$metacell_selector <- renderUI({
-        cell_types_hex <- col2hex(metacell_colors())
-        shinyWidgets::pickerInput("metacells_to_add", "",
-            choices = metacell_names(),
-            multiple = TRUE,
-            options = shinyWidgets::pickerOptions(`actions-box` = TRUE, liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
-            choicesOpt = list(
-                style = paste0("color: ", cell_types_hex, ";")
-            )
-        )
+        metacell_select_input("metacells_to_add", "", choices = metacell_names(), colors = metacell_colors(), multiple = TRUE)
     })
 
     observeEvent(input$add_to_clipboard, {

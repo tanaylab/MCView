@@ -316,12 +316,12 @@ metacell_choices_with_similarity <- function(metacells, md) {
     choices
 }
 
-# A searchable single-select of the metacells, each shown in the color of its cell type.
+# A searchable select of the metacells, each shown in the color of its cell type.
 # A virtual select builds only the options in view (a picker builds DOM nodes for every metacell), and the
 # options are sent as columns, with a short class per color instead of an inline style per option.
 # `choices` as returned by metacell_choices_with_similarity() (the names, when given, are the labels).
 # Its value is set with updateSelectInput / updatePickerInput / updateVirtualSelect(selected = ...) alike.
-metacell_select_input <- function(input_id, label, choices, colors, selected) {
+metacell_select_input <- function(input_id, label, choices, colors, selected = NULL, multiple = FALSE) {
     hex <- col2hex(colors)
     palette <- unique(hex)
     # the colors are scoped by a class of the dropbox (the list), set by additionalDropboxClasses
@@ -345,7 +345,7 @@ metacell_select_input <- function(input_id, label, choices, colors, selected) {
             label,
             choices = vs_choices,
             selected = selected,
-            multiple = FALSE,
+            multiple = multiple,
             search = TRUE,
             # the list stays in the sidebar, as the picker's did: moved to <body>, it is under the sidebar
             additionalDropboxClasses = dropbox_class,
