@@ -679,3 +679,52 @@ input[type="radio"] {
 #gene_modules-gene_modules_box.box-warning .box-title {
     font-size: 15px;
 }
+
+/* Phones. The buttons of the header didn't fit next to the menu button: they hung below the header, and the page was
+   squeezed into the 15 px next to them. Smaller buttons fit in the row, and a narrower header grows with its rows. */
+@media (max-width: 767px) {
+    .main-header .navbar {
+        display: flow-root;
+    }
+
+    .main-header .bttn-unite.bttn-sm {
+        padding: 4px 7px;
+        font-size: 12px;
+    }
+
+    .main-header .navbar-custom-menu .navbar-nav > li > a {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+/* Annotate tab in one column: the box on the right of a pair has no space at its left, and stuck to the sidebar */
+@media (max-width: 991px) {
+    #shiny-tab-annotate > .row > .col-sm-8 > .row > .col-sm-6 {
+        padding-left: 15px !important;
+    }
+}
+
+/* The button of a file input ("Load"), whose input itself is out of the window */
+.btn-file:has(input:focus-visible) {
+    outline: 2px solid #0b57d0;
+    outline-offset: 1px;
+}
+
+/* "Reduce motion" of the operating system: no sliding or fading. (The spinners stay: they say that the app works.
+   Not "none": shiny draws the plots in their new size when the transition of the sidebar ends) */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 1ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Safari cut the lower half of the text of these selectors (in the settings of the plots) */
+select.form-control:not([multiple]):not([size]) {
+    padding-top: 0;
+    padding-bottom: 0;
+}

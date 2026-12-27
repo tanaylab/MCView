@@ -1,5 +1,5 @@
 // The legend of a 2D projection whose "Legend orientation" is "Automatic" (x.autoLegend, see set_legend_orientation()
-// in R): right of the plot when all of it fits there, otherwise below the plot, if all of it fits there and leaves enough
+// in R): right of the plot when all of it fits there and it leaves most of the width to the plot, otherwise below the plot, if all of it fits there and leaves enough
 // room for the plot. Chosen here, by the size of the plot in the page, and again when that size changes.
 (function() {
     // as plotly draws a legend: rows of 19 px, 5 px around it, and 40 px for the symbol of an entry and its spaces
@@ -26,7 +26,9 @@
         var margin = layout.margin || {};
         var plotHeight = height - (margin.t || 0) - (margin.b || 0);
         // (the title takes a row. Without the space under the last entry all of them are still shown)
-        if ((names.length + 1) * ROW + PAD <= plotHeight) return "v";
+        var fitsRight = (names.length + 1) * ROW + PAD <= plotHeight;
+        // (in a narrow plot, e.g. on a phone, a legend at the right would take much of the width)
+        if (fitsRight && Math.max.apply(null, widths) <= width * 0.4) return "v";
 
         var rows = 1, used = 0;
         widths.forEach(function(w) {
