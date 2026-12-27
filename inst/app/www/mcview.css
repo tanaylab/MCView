@@ -136,7 +136,7 @@
     background-color: #f39c12;
 }
 
-.btn-default.btn-primary {
+.btn-default.btn-primary:not(.btn-warning) {
     color: #fff;
 }
 
