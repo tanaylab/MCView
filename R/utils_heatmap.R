@@ -25,7 +25,7 @@ heatmap_box <- function(id,
                         icon = icon("question-circle"),
                         label = "",
                         class = "btn-link",
-                        style = "padding: 0 0 0 0; color: white; font-size: 16px; background: transparent; border: none;"
+                        style = "padding: 0 0 0 0; color: inherit; font-size: 16px; background: transparent; border: none;"
                     ),
                     uiOutput(ns("shown_metacells"), inline = TRUE)
                 ),

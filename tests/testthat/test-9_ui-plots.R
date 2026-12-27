@@ -34,7 +34,7 @@ test_that("the points of the Cell types plot are drawn once and have the metacel
     fig <- cell_type_plotly(cell_type_gene_boxplot("g1", "toy", plot_type = "sina"))
     boxes <- traces_of(fig, "box")
     points <- traces_of(fig, "scatter")
-    expect_length(boxes, 3)
+    expect_length(boxes, 2) # not of the group with a single metacell
     # the outliers of the boxes are hidden, but still are outliers: the whiskers don't reach them
     expect_true(all(purrr::map_dbl(boxes, ~ .x$marker$opacity) == 0))
     expect_true(all(purrr::map_chr(boxes, "boxpoints") == "outliers"))
@@ -43,7 +43,7 @@ test_that("the points of the Cell types plot are drawn once and have the metacel
     expect_setequal(ids, paste0("m", 1:60))
     # the box plots have the quartiles of the same values as before
     y <- unlist(purrr::map(boxes, "y"))
-    expect_equal(sort(y), sort(unname(log2(get_gene_egc("g1", "toy") + 1e-5))))
+    expect_equal(sort(y), sort(unname(log2(get_gene_egc("g1", "toy")[paste0("m", 1:59)] + 1e-5))))
     # not in the units of the log axis
     expect_true(all(purrr::map_chr(boxes, "hoverinfo") == "skip"))
     b <- purrr::detect(points, ~ "m1" %in% .x$customdata[, 1])
@@ -63,7 +63,8 @@ test_that("a violin of the Cell types plot has a hover text, and a single metace
     expect_equal(purrr::map_dbl(shown, ~ as.numeric(.x$x)), 2)
     hover <- unlist(purrr::map(purrr::discard(markers, ~ .x$marker$opacity > 0), ~ unique(.x$text)))
     expect_match(hover, "^B<br />30 metacells<br />median: ", all = FALSE)
-    expect_match(hover, "^T<br />1 metacell<br />", all = FALSE)
+    expect_length(hover, 2)
+    expect_equal(unname(shown[[1]]$customdata[, 1]), "m60")
     # a metadata field with the name of a column of the calculation
     expect_no_error(fig <- cell_type_plotly(cell_type_metadata_boxplot("n", "toy", plot_type = "sina")))
     b <- purrr::detect(fig$x$data, ~ "m7" %in% .x$customdata[, 1])
@@ -77,7 +78,7 @@ test_that("the panels of the Cell types plot fit their names and values", {
     for (facet_var in c("batch", "cell_type")) {
         for (coord_flip in c(FALSE, TRUE)) {
             fig <- figure(plot_type = "sina", facet_var = facet_var, coord_flip = coord_flip)
-            axes <- unique(purrr::map(traces_of(fig, "box"), ~ c(.x$xaxis, .x$yaxis)))
+            axes <- unique(purrr::map(fig$x$data, ~ c(.x$xaxis, .x$yaxis)))
             place <- function(axis) paste(round(fig$x$layout[[sub("^([xy])", "\\1axis", axis)]]$domain, 3), collapse = "-")
             expect_length(axes, if (facet_var == "batch") 4 else 3)
             expect_equal(anyDuplicated(purrr::map_chr(axes, ~ paste(place(.x[1]), place(.x[2])))), 0)
@@ -133,4 +134,30 @@ test_that("the plots of the projection QC tab name the genes and the cell types"
 test_that("the color bar of a scatter colored by expression has a unit", {
     expect_equal(scatter_colorbar_title("g1", "Gene"), "g1\nExpression\n(log2)")
     expect_equal(scatter_colorbar_title("age", "Metadata"), "age")
+})
+
+test_that("groups of few metacells in the Cell types plot are points, and the other groups keep their outliers", {
+    local_plots_dataset()
+    mc_data$toy$metacell_types$cell_type <<- c(rep("B", 38), rep("NK", 11), rep("T", 11))
+    for (plot_type in c("boxplot", "violin", "sina")) {
+        fig <- cell_type_plotly(cell_type_gene_boxplot("g1", "toy", plot_type = plot_type))
+        expect_equal(fig$x$layout$xaxis$ticktext, c("NK", "T", "B"))
+        expect_length(c(traces_of(fig, "box"), purrr::keep(fig$x$data, ~ identical(.x$fill, "toself"))), 1)
+        points <- unlist(purrr::map(fig$x$data, ~ .x$customdata[, 1]))
+        expect_setequal(points, paste0("m", if (plot_type == "sina") 1:60 else 39:60))
+        expect_true(all(purrr::map_dbl(traces_of(fig, "box"), ~ .x$marker$opacity) == (plot_type == "boxplot")))
+        # only small groups
+        expect_no_error(cell_type_plotly(cell_type_gene_boxplot("g1", "toy", cell_types = c("NK", "T"), plot_type = plot_type)))
+        expect_no_error(cell_type_plotly(cell_type_metadata_boxplot("n", "toy", facet_var = "batch", plot_type = plot_type)))
+    }
+})
+
+test_that("the categories of a metadata field in the Cell types plot have the colors of the field", {
+    local_plots_dataset()
+    mc_data$toy$metadata_colors <<- list(batch = c(a = "#112233", b = "#445566", c = "#778899"))
+    mc_data$toy$metadata$batch[1:4] <<- NA
+    for (p in list(cell_type_gene_boxplot("g1", "toy", x_axis_var = "batch"), cell_type_metadata_boxplot("n", "toy", x_axis_var = "batch"))) {
+        scale <- p$scales$get_scales("fill")
+        expect_equal(unname(scale$palette(5)[c("a", "b", "c", "d", "(Missing)")]), c("#112233", "#445566", "#778899", "gray", "gray"))
+    }
 })

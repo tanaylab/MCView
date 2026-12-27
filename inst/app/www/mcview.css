@@ -113,19 +113,12 @@
 
 /* Colors with a contrast of at least 4.5 (WCAG AA) between the text and its background: darker shades of
    the colors of AdminLTE and shinyWidgets. */
-.box.box-solid.box-primary > .box-header,
-.box.box-solid.box-info > .box-header,
-.box-info .btn-box-tool,
 .skin-blue .main-header .logo,
 .btn-primary,
 .irs--shiny .irs-from,
 .irs--shiny .irs-to,
 .irs--shiny .irs-single {
     background-color: #357ca5;
-}
-
-.box.box-solid.box-info {
-    border-color: #3c8dbc;
 }
 
 /* "Update Heatmap" when the choices are not applied yet */
@@ -227,8 +220,7 @@ input[type="checkbox"]:focus-visible,
 }
 
 .sidebar a:focus-visible,
-.main-header a:focus-visible,
-.box-header button:focus-visible {
+.main-header a:focus-visible {
     outline: 2px solid #fff !important;
     outline-offset: -2px;
     box-shadow: none;
@@ -504,7 +496,39 @@ input[type="radio"] {
     border-radius: 4px;
 }
 
-/* ---- Boxes: title bars of the same height, with and without a help button, and the handle that resizes a box in its
+/* ---- Boxes: white title bars, so that the plots are the strongest thing on the page */
+.box.box-solid.box-primary,
+.box.box-solid.box-info {
+    border: 1px solid #c8d5de;
+}
+
+.box.box-solid.box-primary > .box-header,
+.box.box-solid.box-info > .box-header {
+    color: #2a6485;
+    background: #fff;
+    border-bottom: 1px solid #dfe6eb;
+}
+
+.box.box-solid.box-primary > .box-header > .box-title,
+.box.box-solid.box-info > .box-header > .box-title {
+    font-weight: 600;
+}
+
+.box.box-solid.box-primary > .box-header a,
+.box.box-solid.box-primary > .box-header .btn,
+.box.box-solid.box-info > .box-header a,
+.box.box-solid.box-info > .box-header .btn {
+    color: #2a6485;
+    background: transparent;
+}
+
+.box.box-solid.box-primary > .box-header .btn:hover,
+.box.box-solid.box-info > .box-header .btn:hover {
+    color: #1b4259;
+    background: #e8eff4;
+}
+
+/* Boxes: title bars of the same height, with and without a help button, and the handle that resizes a box in its
    corner (it was below the box, in its margin) */
 .box-title .btn-link {
     height: 18px;

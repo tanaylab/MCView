@@ -37,29 +37,36 @@ cell_type_plot_number <- function(x) as.character(signif(x, 3))
 # columns "X axis", "Facet variable" (when there are facets) and `var` (the y axis), and `groups` is
 # cell_type_plot_groups() of it. The points have the metacell as customdata. The hover text of a box or a violin is in
 # points at its quartiles, which cell_type_plotly() makes invisible.
+# A group of few metacells (in cell_type_plot_min_group) is shown as points only, as their quartiles or density would say
+# little about the group.
 cell_type_plot_layers <- function(df, groups, var, plot_type) {
+    few <- df %>% semi_join(groups %>% filter(n < cell_type_plot_min_group), by = intersect(c("X axis", "Facet variable"), names(groups)))
+    many <- df %>% anti_join(few, by = "metacell")
+    all_categories <- geom_blank() # first, so that the axis has all the categories in their order
+
     if (plot_type == "sina") {
         # (the outliers are among the points)
         return(suppressWarnings(list( # (customdata is known only to plotly)
-            geom_boxplot(outlier.shape = NA, alpha = 0.4),
+            all_categories,
+            if (nrow(many) > 0) geom_boxplot(data = many, outlier.shape = NA, alpha = 0.4),
             ggforce::geom_sina(aes(group = `X axis`, customdata = metacell), scale = "width", maxwidth = 0.8, shape = 21, stroke = 0.2)
         )))
     }
 
-    hover <- suppressWarnings(geom_point(data = groups %>% tidyr::unnest("quartiles"), aes(y = quartiles, group = `X axis`, text = hover)))
-    if (plot_type == "violin") {
-        # the density of a single metacell can't be estimated: it is a point
-        single <- groups %>%
-            filter(n == 1) %>%
-            mutate(!!var := purrr::map_dbl(quartiles, 1))
-        return(list(
-            hover, # (first: it has all the categories, and so their order)
-            geom_violin(data = df %>% anti_join(single, by = intersect(c("X axis", "Facet variable"), names(df))), scale = "width"),
-            geom_point(data = single, shape = 21, stroke = 0.2)
-        ))
-    }
-    list(geom_boxplot(), hover)
+    suppressWarnings(c(
+        all_categories,
+        if (nrow(many) > 0) {
+            list(
+                if (plot_type == "violin") geom_violin(data = many, scale = "width") else geom_boxplot(data = many),
+                geom_point(data = groups %>% filter(n >= cell_type_plot_min_group) %>% tidyr::unnest("quartiles"), aes(y = quartiles, group = `X axis`, text = hover))
+            )
+        },
+        if (nrow(few) > 0) geom_point(data = few, aes(group = `X axis`, customdata = metacell), shape = 21, stroke = 0.2)
+    ))
 }
+
+# The least number of metacells of a group with a box plot or a violin
+cell_type_plot_min_group <- 12
 
 # The number of metacells, the quartiles and the hover text of each group (category of the x axis, in each facet) of the
 # Cell types plots. The quartiles are calculated on the scale of the axis, as the box plots are.
@@ -76,6 +83,16 @@ cell_type_plot_groups <- function(df, var, value_log = FALSE, format_value = cel
             glue("{scales::comma(.x)} {ifelse(.x == 1, 'metacell', 'metacells')}<br />median: {v[3]}<br />quartiles: {v[2]}, {v[4]}<br />range: {v[1]}, {v[5]}")
         })) %>%
         mutate(hover = paste0(`X axis`, if (has_name(., "Facet variable")) paste0(", ", `Facet variable`), "<br />", hover))
+}
+
+# The colors of the categories of a metadata field on the x axis: the same as in the other plots colored by the field, and
+# gray for metacells without a value
+cell_type_plot_metadata_colors <- function(dataset, var, metadata, categories) {
+    colors <- get_metadata_colors(dataset, var, metadata = metadata)
+    categories <- unique(as.character(categories))
+    colors <- rlang::set_names(unlist(colors)[categories], categories)
+    colors[is.na(colors)] <- "gray"
+    colors
 }
 
 # The room that the names of the categories need in the Cell types plots (px)
@@ -151,6 +168,7 @@ cell_type_plotly <- function(p, source = "cell_type_boxplot") {
         }
     }
 
+    fig$x$data <- purrr::discard(fig$x$data, ~ is.null(.x$type)) # (of geom_blank())
     has_points <- any(purrr::map_lgl(fig$x$data, ~ !is.null(.x$customdata)))
     point_size <- if (nrow(p$data) > 5000) 4 else 5
     fig$x$data <- purrr::map(fig$x$data, function(tr) {
@@ -163,7 +181,7 @@ cell_type_plotly <- function(p, source = "cell_type_boxplot") {
             tr$marker$color <- tr$fillcolor
             # (without outliers the whiskers would reach them)
             tr$boxpoints <- "outliers"
-            tr$marker$opacity <- if (has_points) 0 else 1
+            tr$marker$opacity <- if (identical(info$plot_type, "sina")) 0 else 1
             tr$line$width <- 1
         } else if (identical(tr$type, "scatter") && identical(tr$mode, "lines") && identical(tr$fill, "toself")) { # violins
             tr$text <- NULL
@@ -291,10 +309,7 @@ cell_type_gene_boxplot <- function(gene,
         df <- df %>%
             mutate(`X axis` = factor(`X axis`, levels = unique(c(cell_types_in_order(cell_type_colors), "(Missing)"))))
     } else {
-        # For metadata x-axis, use default colors
-        categories <- unique(df$`X axis`)
-        fill_colors <- rainbow(length(categories))
-        names(fill_colors) <- categories
+        fill_colors <- cell_type_plot_metadata_colors(dataset, x_axis_var, metadata, df$`X axis`)
     }
 
     # Handle y-axis scaling
@@ -353,7 +368,7 @@ cell_type_gene_boxplot <- function(gene,
     # for cell_type_plotly()
     names_shown <- if (!identical(facet_var, x_axis_var)) df$`X axis`
     attr(p, "cell_type_plot") <- list(
-        groups = groups, var = gene, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = scales::scientific,
+        groups = groups, var = gene, plot_type = plot_type, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = scales::scientific,
         min_height = cell_type_plot_min_height(
             x_names = if (!coord_flip) names_shown,
             y_names = if (coord_flip) names_shown,
@@ -462,10 +477,7 @@ cell_type_metadata_boxplot <- function(var,
         df <- df %>%
             mutate(`X axis` = factor(`X axis`, levels = unique(c(cell_types_in_order(cell_type_colors), "(Missing)"))))
     } else {
-        # For metadata x-axis, use default colors
-        categories <- unique(df$`X axis`)
-        fill_colors <- rainbow(length(categories))
-        names(fill_colors) <- categories
+        fill_colors <- cell_type_plot_metadata_colors(dataset, x_axis_var, metadata, df$`X axis`)
     }
 
     groups <- cell_type_plot_groups(df, var, value_log = log_scale, format_value = cell_type_plot_number)
@@ -520,7 +532,7 @@ cell_type_metadata_boxplot <- function(var,
     # for cell_type_plotly()
     names_shown <- if (!identical(facet_var, x_axis_var)) df$`X axis`
     attr(p, "cell_type_plot") <- list(
-        groups = groups, var = var, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = cell_type_plot_number,
+        groups = groups, var = var, plot_type = plot_type, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = cell_type_plot_number,
         min_height = cell_type_plot_min_height(
             x_names = if (!coord_flip) names_shown,
             y_names = if (coord_flip) names_shown,
