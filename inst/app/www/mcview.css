@@ -589,3 +589,40 @@ input[type="radio"] {
     background-color: #e4eef5 !important;
     border-color: #c5dbe8;
 }
+
+/* ---- Value boxes: white, with the color only where it says something (green, yellow or red by the value: the outlier
+   cells, the dissimilar metacells and the fitted genes). Each box had a strong color of its own. */
+.mcv-value-boxes .small-box[class*="bg-"] {
+    color: #333 !important;
+    background-color: #fff !important;
+    border-left: 4px solid #357ca5;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.mcv-value-boxes .small-box[class*="bg-"] p {
+    color: #555 !important;
+}
+
+.mcv-value-boxes .small-box.bg-green {
+    border-left-color: #00804a;
+}
+
+.mcv-value-boxes .small-box.bg-green h3 {
+    color: #00804a;
+}
+
+.mcv-value-boxes .small-box.bg-yellow {
+    border-left-color: #f39c12;
+}
+
+.mcv-value-boxes .small-box.bg-yellow h3 {
+    color: #8a5a00;
+}
+
+.mcv-value-boxes .small-box.bg-red {
+    border-left-color: #c9302c;
+}
+
+.mcv-value-boxes .small-box.bg-red h3 {
+    color: #c9302c;
+}
