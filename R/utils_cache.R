@@ -211,10 +211,7 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
             mat <- get_mc_data(dataset, "inner_fold_mat", atlas = atlas)
             excluded <- c(get_mc_data(dataset, "lateral_genes", atlas = atlas), get_mc_data(dataset, "noisy_genes", atlas = atlas))
             mat <- mat[!(rownames(mat) %in% excluded), , drop = FALSE]
-            # densify a block of metacells at a time: the whole sparse matrix can take GBs dense
-            blocks <- split(seq_len(ncol(mat)), ceiling(seq_len(ncol(mat)) / 256))
-            maxs <- unlist(lapply(blocks, function(j) matrixStats::colMaxs(as.matrix(mat[, j, drop = FALSE]), na.rm = TRUE)), use.names = FALSE)
-            object$max_inner_fold_no_lateral <- maxs[match(object$metacell, colnames(mat))]
+            object$max_inner_fold_no_lateral <- unname(col_maxs(mat))[match(object$metacell, colnames(mat))]
         }
     }
     if (name == "gene_zero_fold" && !atlas && !has_name(object, "type")) {

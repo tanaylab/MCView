@@ -26,7 +26,7 @@ load_outliers <- function(outliers_anndata_file, project, dataset, gene_names = 
 
     cli_alert_info("Calculating top inner-fold genes")
     deviant_fold_genes <- rownames(deviant_fold_mat)[Matrix::rowSums(deviant_fold_mat) > 0]
-    deviant_fold_gene_metacells <- matrixStats::rowSums2(as.matrix(deviant_fold_mat[deviant_fold_genes, , drop = FALSE]) > 0)
+    deviant_fold_gene_metacells <- count_positive_by_row(deviant_fold_mat[deviant_fold_genes, , drop = FALSE])
 
     # fp here is the number of non-zero entries per gene
     marker_genes_deviant_fold <- tibble(gene = deviant_fold_genes, fp = deviant_fold_gene_metacells) %>%

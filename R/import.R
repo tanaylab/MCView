@@ -329,7 +329,7 @@ import_dataset <- function(project,
 
         cli_alert_info("Calculating top inner-fold genes")
         inner_fold_genes <- rownames(inner_fold_mat)[Matrix::rowSums(inner_fold_mat) > 0]
-        inner_fold_gene_metacells <- matrixStats::rowSums2(as.matrix(inner_fold_mat[inner_fold_genes, , drop = FALSE]) > 0)
+        inner_fold_gene_metacells <- count_positive_by_row(inner_fold_mat[inner_fold_genes, , drop = FALSE])
         # fp here is the number of non-zero entries per gene
         marker_genes_inner_fold <- tibble(gene = inner_fold_genes, fp = inner_fold_gene_metacells) %>%
             arrange(desc(fp))
@@ -348,7 +348,7 @@ import_dataset <- function(project,
 
         cli_alert_info("Calculating top inner-stdev genes")
         inner_stdev_genes <- rownames(inner_stdev_mat)[Matrix::rowSums(inner_stdev_mat) > 0]
-        inner_stdev_gene_metacells <- matrixStats::rowSums2(as.matrix(inner_stdev_mat[inner_stdev_genes, , drop = FALSE]) > 0)
+        inner_stdev_gene_metacells <- count_positive_by_row(inner_stdev_mat[inner_stdev_genes, , drop = FALSE])
         # fp here is the number of non-zero entries per gene
         marker_genes_inner_stdev <- tibble(gene = inner_stdev_genes, fp = inner_stdev_gene_metacells) %>%
             arrange(desc(fp))
@@ -521,7 +521,7 @@ import_dataset <- function(project,
     }
 
     # by blocks of genes; the rest of the import doesn't need mc_mat
-    egc_stats <- purrr::map(gene_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
+    egc_stats <- purrr::map(index_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
         egc <- get_egc(.x)
         list(mean = rowMeans(egc), max = matrixStats::rowMaxs(egc))
     })
@@ -543,9 +543,9 @@ import_dataset <- function(project,
         select(metacell, umis = total_umis, cells = grouped)
 
     if (!is.null(adata$layers[["inner_fold"]])) {
-        max_inner_fold <- apply(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes), , drop = FALSE], 2, max, na.rm = TRUE) %>%
+        max_inner_fold <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes), , drop = FALSE]) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold")
-        max_inner_fold_no_lateral <- apply(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes) & !(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE], 2, max, na.rm = TRUE) %>%
+        max_inner_fold_no_lateral <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes) & !(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE]) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold_no_lateral")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_fold, by = "metacell") %>%
@@ -553,7 +553,7 @@ import_dataset <- function(project,
     }
 
     if (!is.null(adata$layers[["inner_stdev_log"]])) {
-        max_inner_stdev_log <- apply(inner_stdev_mat, 2, max, na.rm = TRUE) %>%
+        max_inner_stdev_log <- col_maxs(inner_stdev_mat) %>%
             tibble::enframe(name = "metacell", value = "max_inner_stdev_log")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_stdev_log, by = "metacell")
@@ -740,9 +740,10 @@ metacell_fractions <- function(mc_mat, mc_sum, genes = TRUE) {
     egc
 }
 
-# Blocks of rows (genes), so that a dense matrix with n_cols columns is not copied whole
-gene_blocks <- function(n_genes, n_cols) {
-    unname(split(seq_len(n_genes), ceiling(seq_len(n_genes) / marker_block_size(n_cols))))
+# Blocks of 1:n, to go over the rows (or columns) of a large matrix with `other_dim` columns (or rows) without copying
+# it whole
+index_blocks <- function(n, other_dim) {
+    unname(split(seq_len(n), ceiling(seq_len(n) / marker_block_size(other_dim))))
 }
 
 # The largest log ratio between the observed and the expected number of cells without UMIs, for some of the genes (with
@@ -753,7 +754,7 @@ calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, gene
         fractions <- methods::as(fractions, "CsparseMatrix") # columns of a dgRMatrix are slow to extract
     }
     metacells_max <- rep(-Inf, nrow(obs_zeros))
-    blocks <- purrr::map(gene_blocks(length(genes), nrow(obs_zeros)), function(i) {
+    blocks <- purrr::map(index_blocks(length(genes), nrow(obs_zeros)), function(i) {
         zeros <- as.matrix(obs_zeros[, genes[i], drop = FALSE])
         # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
         expected <- exp(-as.matrix(fractions[, genes[i], drop = FALSE]) * downsample_umis) * n_cells
@@ -764,6 +765,19 @@ calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, gene
         tibble(gene = colnames(zeros), zero_fold = matrixStats::colMaxs(zero_fold, useNames = FALSE), obs = zeros[at], exp = expected[at], metacell = rownames(zeros)[idx])
     })
     list(genes = bind_rows(blocks), metacells = stats::setNames(metacells_max, rownames(obs_zeros)))
+}
+
+# The number of positive values in each row of a sparse or dense matrix, as double (Matrix counts in integers)
+count_positive_by_row <- function(mat) {
+    counts <- Matrix::rowSums(mat > 0)
+    storage.mode(counts) <- "double"
+    counts
+}
+
+# The maximum of each column, ignoring missing values. By blocks of columns: a sparse matrix can take GBs when dense.
+col_maxs <- function(mat) {
+    maxs <- lapply(index_blocks(ncol(mat), nrow(mat)), function(j) matrixStats::colMaxs(as.matrix(mat[, j, drop = FALSE]), na.rm = TRUE, useNames = FALSE))
+    stats::setNames(as.numeric(unlist(maxs)), colnames(mat))
 }
 
 is_dataset_dir <- function(dir) {
