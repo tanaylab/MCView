@@ -42,8 +42,8 @@ plot_type_predictions_bar <- function(dataset, metacell_types, cell_type_colors)
                 ) +
                 scale_x_discrete(drop = FALSE) +
                 scale_y_continuous(expand = c(0, 0)) +
-                ylab("Fraction") +
-                xlab("Metacell") +
+                ylab("Fraction of atlas cell types") +
+                xlab("Query metacells (strip: their cell type)") +
                 guides(fill = "none")
 
             cell_type_colors <- cell_type_colors() %>%

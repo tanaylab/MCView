@@ -102,3 +102,35 @@ test_that("the plot of categorical metadata by cell types has no empty (Missing)
     types <- get_mc_data("toy", "metacell_types") %>% mutate(cell_type = ifelse(metacell == "m1", NA, cell_type))
     expect_true("(Missing)" %in% cell_type_metadata_confusion("batch", "toy", metacell_types = types)$data$`Cell type`)
 })
+
+test_that("the plots of the projection QC tab name the genes and the cell types", {
+    local_plots_dataset()
+    qc <- tibble(gene = c("g1", "g2", "g3"), max_expr = c(0.01, 0.001, 0.1), correction_factor = c(2, 0.5, 4), type = "other")
+    # g1 is fitted in both cell types
+    qc <- mutate(qc, fitted_gene_of_B = c(TRUE, TRUE, FALSE), fitted_gene_of_NK = c(TRUE, FALSE, FALSE))
+    colors <- tibble(cell_type = c("NK", "B"), color = c("green", "red"))
+    local_mocked_bindings(get_gene_qc = function(...) qc, has_atlas = function(...) TRUE, get_mc_data = function(...) colors)
+    globals <- reactiveValues(plotly_format = "svg", plotly_width = NULL, plotly_height = NULL, plotly_scale = 1)
+    shiny::testServer(function(input, output, session) {
+        output$p <- gene_correction_factor_scatter_plot(reactive("toy"), input, globals)
+        output$fitted <- fitted_genes_per_cell_type_plot(reactive("toy"), input, globals)
+    }, {
+        fig <- jsonlite::fromJSON(output$p, simplifyVector = FALSE)$x
+        points <- purrr::keep(fig$data, ~ !is.null(.x$customdata))[[1]]
+        expect_match(points$hovertemplate, "Correction factor (log2)", fixed = TRUE)
+        expect_setequal(unlist(points$customdata), qc$gene)
+        expect_false(fig$layout$showlegend)
+
+        # horizontal bars, the first cell type of the atlas on top, and a height that has room for the names
+        fig <- jsonlite::fromJSON(output$fitted, simplifyVector = FALSE)$x
+        expect_true(all(purrr::map_chr(fig$data, "orientation") == "h"))
+        expect_equal(unlist(fig$layout$yaxis$ticktext), c("B", "NK"))
+        expect_equal(fig$minHeight, 2 * cell_type_plot_category_px + 100)
+        expect_true("B<br />Non-common fitted genes: 1" %in% unlist(purrr::map(fig$data, "text")))
+    })
+})
+
+test_that("the color bar of a scatter colored by expression has a unit", {
+    expect_equal(scatter_colorbar_title("g1", "Gene"), "g1\nExpression\n(log2)")
+    expect_equal(scatter_colorbar_title("age", "Metadata"), "age")
+})
