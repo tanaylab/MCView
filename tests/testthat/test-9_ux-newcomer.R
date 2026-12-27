@@ -119,3 +119,19 @@ test_that("Genes: an empty selection of cell types is not applied", {
     expect_match(msgs[2], "Select at least one cell type")
     expect_match(msgs[3], "clipboard is empty")
 })
+
+test_that("a gene is not in the list of its own correlated genes, also with some of the cell types", {
+    local_newcomer_app()
+    cors <- get_top_cor_gene("toy", "g3", type = "both", metacell_filter = paste0("mc", 1:20))
+    expect_gt(length(cors), 10)
+    expect_false("g3" %in% cors)
+})
+
+test_that("correlated genes are listed also when the dataset has no stored correlations", {
+    app <- local_newcomer_app()
+    mc_data$toy$gg_mc_top_cor <- NULL
+    testServer(mod_gene_mc_server, args = c(list(id = "gene_mc"), app), {
+        session$setInputs(show_correlations = TRUE, x_axis_type = "Gene", x_axis_var = "g3")
+        expect_match(as.character(output$top_correlated_select_x_axis$html), "Top correlated to g3")
+    })
+})

@@ -187,7 +187,6 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
             }
             req(input$show_correlations)
         }
-        req(has_gg_mc_top_cor(project, dataset()))
         req(input[[type_id]] == "Gene" || input[[type_id]] == "Gene module" || input[[type_id]] == "Metadata")
         req(input[[gene_id]])
 
