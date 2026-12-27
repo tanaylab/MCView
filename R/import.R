@@ -253,7 +253,7 @@ import_dataset <- function(project,
     if (!is.null(metadata_colors)) {
         cli_alert_info("Processing metadata colors")
         if (is.character(metadata_colors)) {
-            metadata_colors <- yaml::read_yaml(metadata_colors) %>% as_tibble()
+            metadata_colors <- yaml::read_yaml(metadata_colors)
         }
         metadata_colors <- parse_metadata_colors(metadata_colors, metadata)
         serialize_shiny_data(metadata_colors, "metadata_colors", dataset = dataset, cache_dir = cache_dir)
