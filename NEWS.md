@@ -1,3 +1,12 @@
+# MCView 0.2.70
+
+* Annotations and gene modules that were not downloaded are kept in the browser: if the app disconnects or is closed, it asks whether to restore them when it is opened again.
+* Heatmaps of large datasets (8,000 metacells or more) are clustered in the background: the other users and tabs keep responding, and the heatmap shows that it is being computed.
+* The app opens on the About tab, unless the project starts with another tab than the default (QC).
+* The default genes separate the cell types and differ from each other (when the config doesn't set `selected_gene1` and `selected_gene2`).
+* 2D projections: the legend is below the plot when it is too long to be next to it and there is room (#17). "Legend orientation" sets it.
+* Cell type names with characters such as "<" are shown correctly in the tables of metacells and in the tooltip of the heatmaps.
+
 # MCView 0.2.69
 
 Results that change:
