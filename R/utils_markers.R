@@ -672,6 +672,12 @@ update_default_clusterings <- function(project, overwrite = FALSE) {
     }
 }
 
+# The "method" attribute tgs_dist gives its result: "euclidian" in some tgstat versions, so cor_dist copies it rather
+# than assuming "euclidean".
+tgs_dist_method <- function() {
+    attr(tgs_dist(matrix(0, nrow = 2, ncol = 2)), "method")
+}
+
 # Same as tgs_dist(tgs_cor(feat, pairwise.complete.obs = TRUE)): the euclidean distances between the rows of
 # the metacell correlation matrix, without computing it. With z the standardized columns of feat, the correlation
 # matrix is t(z) %*% z, so the dot products of its rows are t(z) %*% w with w = z %*% t(z) %*% z. That costs
@@ -693,7 +699,7 @@ cor_dist <- function(feat) {
         e <- eigen(tcrossprod(z), symmetric = TRUE)
         y <- e$vectors %*% (sqrt(pmax(e$values, 0)) * crossprod(e$vectors, z))
         d <- tgs_dist(t(y))
-        attributes(d) <- list(Size = ncol(z), Labels = colnames(feat), Diag = FALSE, Upper = FALSE, method = "euclidean", class = "dist")
+        attributes(d) <- list(Size = ncol(z), Labels = colnames(feat), Diag = FALSE, Upper = FALSE, method = tgs_dist_method(), class = "dist")
         return(d)
     }
     w <- tcrossprod(z) %*% z
@@ -713,7 +719,7 @@ cor_dist <- function(feat) {
         d[(pos + 1):(pos + length(d2))] <- sqrt(d2)
         pos <- pos + length(d2)
     }
-    attributes(d) <- list(Size = n, Labels = colnames(feat), Diag = FALSE, Upper = FALSE, method = "euclidean", class = "dist")
+    attributes(d) <- list(Size = n, Labels = colnames(feat), Diag = FALSE, Upper = FALSE, method = tgs_dist_method(), class = "dist")
 
     return(d)
 }
