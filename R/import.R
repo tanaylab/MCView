@@ -203,18 +203,27 @@ import_dataset <- function(project,
 
         cli_alert_info("Reading {.file {anndata_file}}")
         adata <- read_h5ad(anndata_file)
+        anndata_name <- anndata_file
     }
 
-    if (is.null(adata$uns$mcview_format)) {
-        cli_abort("The anndata file {.file {anndata_file}} is missing the {.field mcview_format} field. Did you run the {.code compute_for_mcview()} function in the {.pkg metacells} package?")
+    # read before adata is subsetted: missing fields of a view are an error rather than NULL
+    uns <- adata$uns
+
+    if (is.null(uns$mcview_format)) {
+        cli_abort("The anndata file {.file {anndata_name}} is missing the {.field mcview_format} field. Did you run the {.code compute_for_mcview()} function in the {.pkg metacells} package?")
     }
 
-    if (adata$uns$mcview_format != "1.0") {
-        cli_abort("The file {.file {anndata_file}} was created by an old version of {.pkg metacells}. Please convert it to the new format and try again. The conversion script can be found at: {.url https://github.com/tanaylab/metacells/blob/master/bin/convert_0.8_to_0.9.py}")
+    if (uns$mcview_format != "1.0") {
+        cli_abort("The file {.file {anndata_name}} was created by an old version of {.pkg metacells}. Please convert it to the new format and try again. The conversion script can be found at: {.url https://github.com/tanaylab/metacells/blob/master/bin/convert_0.8_to_0.9.py}")
     }
 
     if (rlang::has_name(adata$obs, "hidden")) {
         adata <- adata[!adata$obs$hidden, ]
+    }
+
+    duplicated_genes <- unique(colnames(adata$X)[duplicated(colnames(adata$X))])
+    if (length(duplicated_genes) > 0) {
+        cli_abort("Some gene names appear more than once in {.file {anndata_name}}: {.val {duplicated_genes}}. Please make them unique (e.g. using {.code adata.var_names_make_unique()} in python).")
     }
 
     # sort the gene names lexycographically
@@ -222,7 +231,7 @@ import_dataset <- function(project,
 
     cli_alert_info("Processing metacell matrix")
     if (is.null(adata$obs$total_umis)) {
-        cli_abort("The file {.file {anndata_file}} doesn't contain the metacell sum. Please convert it to the new format and try again.")
+        cli_abort("The file {.file {anndata_name}} doesn't contain the metacell sum. Please convert it to the new format and try again.")
     }
     mc_sum <- adata$obs$total_umis
     names(mc_sum) <- rownames(adata$obs)
@@ -264,6 +273,10 @@ import_dataset <- function(project,
         update_2d_projection(project, dataset, layout, default_graph)
     } else {
         load_default_2d_projection(project, dataset, adata, mc_egc, umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
+        if (!is.null(layout) || !is.null(default_graph)) { # only one of them was given: take the other from the default
+            mc2d <- load_shiny_data("mc2d", dataset, cache_dir)
+            update_2d_projection(project, dataset, layout %||% mc2d_to_df(mc2d), default_graph %||% rename(mc2d$graph, from = mc1, to = mc2))
+        }
     }
 
     if (!is.null(metacell_graphs)) {
@@ -275,7 +288,7 @@ import_dataset <- function(project,
     cli_alert_info("Calculating top genes per metacell (marker genes)")
     lateral_field <- "lateral_gene"
 
-    if (is.null(adata$var[, lateral_field])) {
+    if (!has_name(adata$var, lateral_field)) {
         lateral_genes <- c()
         lateral <- rep(FALSE, nrow(mc_egc))
     } else {
@@ -298,7 +311,7 @@ import_dataset <- function(project,
     serialize_shiny_data(noisy_genes, "noisy_genes", dataset = dataset, cache_dir = cache_dir)
 
 
-    if (is.null(adata$var[, "marker_gene"])) {
+    if (!has_name(adata$var, "marker_gene")) {
         marker_genes <- calc_marker_genes(mc_egc[!lateral, ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     } else {
         marker_genes <- calc_marker_genes(mc_egc[adata$var[, "marker_gene"], ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
@@ -567,8 +580,8 @@ import_dataset <- function(project,
             mutate(
                 gene = modify_gene_names(gene, gene_names),
                 avg = gene_avgs[gene],
-                obs = purrr::map2_dbl(gene, idxs, ~ obs_zeros[.y, .x]),
-                exp = purrr::map2_dbl(gene, idxs, ~ exp_zeros[.y, .x]),
+                obs = obs_zeros[cbind(idxs, seq_along(idxs))],
+                exp = exp_zeros[cbind(idxs, seq_along(idxs))],
                 metacell = rownames(obs_zeros)[idxs],
                 type = case_when(
                     (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
@@ -596,7 +609,7 @@ import_dataset <- function(project,
     serialize_shiny_data(mc_qc_metadata, "mc_qc_metadata", dataset = dataset, cache_dir = cache_dir)
 
     qc_stats <- list(
-        n_outliers = adata$uns$outliers,
+        n_outliers = uns$outliers,
         n_cells = sum(mc_qc_metadata$cells),
         n_umis = sum(mc_qc_metadata$umis),
         median_umis_per_metacell = median(mc_qc_metadata$umis, na.rm = TRUE),
@@ -608,8 +621,11 @@ import_dataset <- function(project,
         cli::cli_abort("A column named {.field 'gene'} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
     }
 
-    gene_qc <- adata$var %>%
+    gene_var <- adata$var %>%
         rownames_to_column("gene") %>%
+        mutate(gene = modify_gene_names(gene, gene_names))
+
+    gene_qc <- gene_var %>%
         select(gene) %>%
         mutate(max_expr = matrixStats::rowMaxs(mc_egc)) %>%
         mutate(type = case_when(
@@ -628,19 +644,13 @@ import_dataset <- function(project,
     }
 
     if (has_name(adata$var, "correction_factor")) {
-        if (has_name(adata$var, "gene")) {
-            cli::cli_abort("A column named {.field gene} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
-        }
         gene_qc <- gene_qc %>%
-            left_join(adata$var %>% rownames_to_column("gene") %>% select(gene, correction_factor), by = "gene")
+            left_join(gene_var %>% select(gene, correction_factor), by = "gene")
     }
 
     if (any(grepl("^fitted_gene", colnames(adata$var)))) {
-        if (has_name(adata$var, "gene")) {
-            cli::cli_abort("A column named {.field gene} already exists in the var slot of the anndata object. Please rename it to avoid conflicts.")
-        }
         gene_qc <- gene_qc %>%
-            left_join(adata$var %>% rownames_to_column("gene") %>% select(gene, starts_with("fitted_gene")), by = "gene")
+            left_join(gene_var %>% select(gene, starts_with("fitted_gene")), by = "gene")
     }
 
     serialize_shiny_data(gene_qc, "gene_qc", dataset = dataset, cache_dir = cache_dir)
@@ -687,12 +697,12 @@ import_dataset <- function(project,
     )
     cli::cli_alert_info("MCView version: {.field {utils::packageVersion('MCView')}}")
 
-    if (!is.null(adata$uns$metacells_algorithm)) {
+    if (!is.null(uns$metacells_algorithm)) {
         writeLines(
-            as.character(adata$uns$metacells_algorithm),
+            as.character(uns$metacells_algorithm),
             project_metacells_algorithm_file(project)
         )
-        cli::cli_alert_info("Metacells algorithm version: {.field {adata$uns$metacells_algorithm}}")
+        cli::cli_alert_info("Metacells algorithm version: {.field {uns$metacells_algorithm}}")
     }
 
     # Add app.R file to make the project ready for direct deployment
@@ -795,11 +805,13 @@ calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
 
 color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
     cli_alert_info("Generating cell type colors using {.pkg chameleon} package.")
-    feat_mat <- mc_egc[marker_genes, ]
+    # the metacells in the order of metacell_types, as their groups below
+    metacells <- as.character(metacell_types$metacell)
+    feat_mat <- mc_egc[marker_genes, metacells]
 
     if (all(c("u", "v", "w") %in% colnames(adata$obs))) {
         cli_alert_info("Coloring using pre-calculated 3D umap")
-        umap_data <- adata$obs %>% select(any_of(c("u", "v", "w")))
+        umap_data <- adata$obs[metacells, c("u", "v", "w")]
         color_of_clusters <- chameleon::data_colors(umap_data, groups = metacell_types$cell_type, run_umap = FALSE)
     } else {
         cli_alert_info("Coloring using umap on feature matrix")
