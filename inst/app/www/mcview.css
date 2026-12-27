@@ -436,3 +436,47 @@ input[type="checkbox"],
 input[type="radio"] {
     accent-color: #357ca5;
 }
+
+/* ---- Sidebar: the names of the tabs start at the same place and the open tab is marked; the lines between the groups
+   of inputs are quieter than the inputs. The colors are translucent, for the dark and the light themes. */
+.sidebar-menu .treeview-menu > li > a {
+    border-left: 3px solid transparent;
+    padding-left: 12px;
+}
+
+.sidebar-menu .treeview-menu > li > a > i {
+    width: 22px;
+    margin-right: 4px;
+    text-align: center;
+}
+
+.sidebar-menu .treeview-menu > li > a:hover {
+    background-color: rgba(120, 170, 200, 0.12);
+}
+
+.sidebar-menu .treeview-menu > li.active > a {
+    border-left-color: #3c8dbc;
+    background-color: rgba(60, 141, 188, 0.28);
+}
+
+.main-sidebar hr {
+    margin: 15px;
+    border-color: rgba(140, 160, 170, 0.35);
+}
+
+/* The labels were white also on the white sidebar of the light themes */
+[class*="-light"] .sidebar {
+    color: #333;
+}
+
+/* one size of buttons */
+.main-sidebar .btn:not(.dropdown-toggle):not(.btn-file) {
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 5px 10px;
+}
+
+/* a list of choices that is cut ends with "..." */
+.bootstrap-select .filter-option-inner-inner {
+    text-overflow: ellipsis;
+}
