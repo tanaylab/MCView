@@ -145,7 +145,9 @@ connect_gene_plots <- function(input, output, session, ns, source) {
         restyle_events <- plotly::event_data(source = source, event = "plotly_restyle")
         req(restyle_events)
 
+        # the traces of the plots match only when both are colored by the cell types
         req(is.null(input$color_by_var) || input$color_by_var == "Cell type")
+        req(isolate(input$color_proj) == "Cell type")
         plotly::plotlyProxyInvoke(plot_gene_gene_mc_proxy, "restyle", restyle_events[[1]], restyle_events[[2]])
     })
 }
