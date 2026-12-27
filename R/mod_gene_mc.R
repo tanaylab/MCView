@@ -13,12 +13,12 @@ mod_gene_mc_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 7,
-                scatter_box(ns, "gene_gene_box", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", collapsed_accordion = FALSE),
+                scatter_box(ns, "gene_gene_box", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", collapsed_accordion = FALSE, help = TRUE),
                 uiOutput(ns("atlas_gene_gene_box_ui"))
             ),
             generic_column(
                 width = 5,
-                projection_box(ns, "gene_projection", title = "Gene projections", collapsed_accordion = FALSE, show_legend = FALSE, color_choices = c("Scatter Axis", "Cell type", "Gene", "Gene module", "Metadata"))
+                projection_box(ns, "gene_projection", title = "Gene projections", collapsed_accordion = FALSE, show_legend = FALSE, color_choices = c("Scatter Axis", "Cell type", "Gene", "Gene module", "Metadata"), help = TRUE)
             )
         )
     )
@@ -62,6 +62,8 @@ mod_gene_mc_server <- function(id, dataset, metacell_types, cell_type_colors, ge
         function(input, output, session) {
             ns <- session$ns
             selected_cell_types <- reactiveVal(NULL)
+
+            help_observers(input, c("gene_gene", "gene_projection"))
 
             # Keep the selected cell types in sync with the current list of cell types. Whenever the
             # reactive `cell_type_colors` data changes (e.g., after loading a new metacell_types file

@@ -135,3 +135,20 @@ test_that("correlated genes are listed also when the dataset has no stored corre
         expect_match(as.character(output$top_correlated_select_x_axis$html), "Top correlated to g3")
     })
 })
+
+test_that("the help buttons of the boxes open their help", {
+    ns <- NS("tab")
+    expect_match(as.character(title_with_help("Genes", ns, "gene_gene")), "tab-help_gene_gene", fixed = TRUE)
+    expect_equal(title_with_help("Other", ns, "no_help"), "Other")
+
+    app <- local_newcomer_app()
+    ui <- as.character(mod_qc_ui("qc"))
+    ids <- unique(regmatches(ui, gregexpr("(?<=qc-help_)[a-z_]+", ui, perl = TRUE))[[1]])
+    expect_length(ids, 7)
+    titles <- character(0)
+    local_mocked_bindings(showModal = function(ui, ...) titles <<- c(titles, as.character(ui)))
+    testServer(mod_qc_server, args = c(list(id = "qc"), app), {
+        for (id in ids) do.call(session$setInputs, setNames(list(1), paste0("help_", id)))
+    })
+    expect_length(titles, 7)
+})

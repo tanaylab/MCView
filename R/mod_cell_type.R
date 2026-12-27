@@ -15,7 +15,7 @@ mod_cell_type_ui <- function(id) {
                 width = 12,
                 generic_box(
                     id = ns("boxplot_box"),
-                    title = "Cell types",
+                    title = title_with_help("Cell types", ns, "cell_type"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -95,15 +95,19 @@ mod_cell_type_ui <- function(id) {
                                 size = "mini"
                             ),
                             br(),
-                            shinyWidgets::switchInput(
-                                ns("log_scale"),
-                                "Log scale Y-axis",
-                                value = FALSE,
-                                onLabel = "Yes",
-                                offLabel = "No",
-                                onStatus = "success",
-                                offStatus = "secondary",
-                                size = "mini"
+                            div(
+                                title = "For metadata. The expression of genes is on a log scale also without it, unless \"Custom Y limits\" is on.",
+                                style = "cursor: help;",
+                                shinyWidgets::switchInput(
+                                    ns("log_scale"),
+                                    "Log scale Y-axis",
+                                    value = FALSE,
+                                    onLabel = "Yes",
+                                    offLabel = "No",
+                                    onStatus = "success",
+                                    offStatus = "secondary",
+                                    size = "mini"
+                                )
                             )
                         ),
                         column(
@@ -114,7 +118,7 @@ mod_cell_type_ui <- function(id) {
                                 "• Plot type affects visualization", br(),
                                 "• Faceting splits into panels", br(),
                                 "• Flip coords for long labels", br(),
-                                "• Y limits in plot sidebar"
+                                "• Y limits in the settings (gears) of the plot"
                             )
                         )
                     )
@@ -167,9 +171,10 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
         function(input, output, session) {
             ns <- session$ns
 
+            help_observers(input, "cell_type")
             top_correlated_selector("boxplot_axis_var", "boxplot_axis", "boxplot_axis_type", input, output, session, dataset, ns, button_labels = c("Select"), ids = c("boxplot"), gene_modules = gene_modules, metacell_types = metacell_types, selected_cell_types = "boxplot_cell_types")
 
-            render_axis_select_ui("boxplot_axis", "Data", "boxplot_axis_select", md_choices = dataset_metadata_fields(dataset()), md_selected = dataset_metadata_fields(dataset())[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, gene_modules = gene_modules, session = session)
+            render_axis_select_ui("boxplot_axis", "Y axis", "boxplot_axis_select", md_choices = dataset_metadata_fields(dataset()), md_selected = dataset_metadata_fields(dataset())[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, gene_modules = gene_modules, session = session)
 
             # Dynamic cell type selector based on x-axis type
             output$cell_type_selector_ui <- renderUI({

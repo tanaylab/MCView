@@ -1,7 +1,7 @@
-scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, collapsed_accordion = TRUE) {
+scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, collapsed_accordion = TRUE, help = FALSE) {
     generic_box(
         id = ns(id),
-        title = title,
+        title = if (help) title_with_help(title, ns, "gene_gene") else title,
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,

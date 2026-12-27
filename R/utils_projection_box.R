@@ -8,10 +8,11 @@ projection_box <- function(ns,
                            additional_elements = NULL,
                            collapsed_accordion = TRUE,
                            legend_orientation = "Vertical",
-                           show_legend = TRUE) {
+                           show_legend = TRUE,
+                           help = FALSE) {
     generic_box(
         id = ns(id),
-        title = title,
+        title = if (help) title_with_help(title, ns, "gene_projection") else title,
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,
