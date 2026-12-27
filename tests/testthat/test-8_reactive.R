@@ -307,3 +307,28 @@ test_that("a project is zipped without touching the files of another download", 
     zip::unzip(file, exdir = out)
     expect_setequal(list.files(out, recursive = TRUE), c("proj/app.R", "proj/cache/ds/b.tsv"))
 })
+
+test_that("the menu has no tabs that the dataset has no data for", {
+    app <- local_toy_app()
+    local_mocked_bindings(available_tabs = function(dataset) if (dataset == "toy") c("Genes", "Annotate", "Samples") else c("Genes", "Annotate"))
+    tabs <- c("Genes", "Samples")
+    expect_identical(menu_tabs(tabs, "toy"), tabs)
+    expect_identical(menu_tabs(tabs, "toy2"), "Genes")
+    # tabs of the config are always shown
+    config$tabs <<- c("Genes", "Samples")
+    expect_identical(menu_tabs(tabs, "toy2"), tabs)
+})
+
+test_that("editing the cell types keeps their order when their file is not sorted by it", {
+    app <- local_toy_app()
+    mc_data$toy$cell_type_colors <- mc_data$toy$cell_type_colors %>% mutate(order = 3:1)
+    app$cell_type_colors(get_cell_type_data("toy"))
+    expect_identical(isolate(app$cell_type_colors())$cell_type, c("B", "NK", "T"))
+    test_annotate(app, {
+        session$flushReact()
+        session$setInputs(cell_type_table_rows_selected = 2, delete_cell_type_colors = 1)
+        expect_identical(cell_type_colors()$cell_type, c("B", "T"))
+        session$setInputs(reset_metacell_types = 1)
+        expect_identical((cell_type_colors() %>% arrange(order))$cell_type, c("B", "T", "NK"))
+    })
+})

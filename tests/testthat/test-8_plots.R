@@ -60,6 +60,25 @@ test_that("the 2D projection's color bar shows the values and has the requested 
     expect_length(tr$x, 12)
 })
 
+test_that("points that all have the same value are colored by the limits", {
+    # the color of the points, and the colors of the color bar
+    colors_of <- function(fig) {
+        traces <- purrr::keep(fig$x$data, ~ identical(.x$mode, "markers"))
+        bar <- purrr::detect(traces, ~ !is.null(.x$marker$colorscale))
+        points <- purrr::detect(traces, ~ length(.x$x) == 12)
+        list(points = unique(unlist(points$marker$color)), bar = unname(bar$marker$colorscale[, 2]))
+    }
+    for (score in c(0, 1)) {
+        md <- tibble(metacell = paste0("m", 1:12), score = score)
+        local_toy_dataset(metadata = md, metadata_colors = list(score = list(colors = c("blue", "white", "red"), breaks = c(0, 0.5, 1))))
+        shown <- colors_of(mc2d_plot_metadata_ggp("toy", "score"))
+        expect_equal(col2rgb(shown$bar[c(1, 101)]), col2rgb(c("blue", "red")))
+        expect_equal(shown$points, shown$bar[1 + 100 * score])
+    }
+    shown <- colors_of(mc2d_plot_gene_ggp("toy", "g1", stat = "enrichment", min_lfp = -9, max_lfp = -8))
+    expect_equal(shown$points, shown$bar[101])
+})
+
 test_that("metadata is colored in the 2D projection and in scatter plots by its color breaks", {
     md <- tibble(metacell = paste0("m", 1:12), score = seq(-0.2, 0.6, length.out = 12))
     local_toy_dataset(metadata = md, metadata_colors = list(score = list(colors = c("blue", "white", "red"), breaks = c(0, 0.5, 1))))

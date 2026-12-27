@@ -140,11 +140,36 @@ mc2d_plot_gene_ggp <- function(dataset, gene, point_size = initial_proj_point_si
 
     fig <- fig %>%
         mc2d_plotly_layout() %>%
-        plotly::colorbar(title = legend_title, limits = color_limits) %>%
+        mc2d_colorbar(legend_title, color_limits, shades) %>%
         set_hovertemplate(df, "id", c("expr_text", "enrich_text", "Cell type", "Top genes"), hovertemplate) %>%
         mc2d_collapse_edges_hoverinfo()
 
     return(fig)
+}
+
+# When all the points have the same value, plotly gives the points and the whole color bar the middle color: set the color
+# of the points by the limits, and all the colors in the color bar.
+mc2d_colorbar <- function(fig, title, limits, colors) {
+    fig <- plotly::colorbar(fig, title = title, limits = limits)
+    is_constant_bar <- function(trace) {
+        is.matrix(trace$marker$colorscale) && length(unique(trace$marker$colorscale[, 2])) == 1
+    }
+    bar <- purrr::detect(fig$x$data, is_constant_bar)
+    value <- unlist(bar$marker$color)[1]
+    if (is.null(value) || is.na(value)) {
+        return(fig)
+    }
+    shades <- grDevices::colorRampPalette(colors)(101)
+    point_color <- shades[1 + round(100 * scales::rescale(value, from = limits))]
+    fig$x$data <- purrr::map(fig$x$data, function(trace) {
+        if (is_constant_bar(trace)) {
+            trace$marker$colorscale <- structure(cbind(seq(0, 1, length.out = 101), shades), class = class(trace$marker$colorscale))
+        } else if (identical(trace$mode, "markers")) {
+            trace$marker$color <- point_color
+        }
+        trace
+    })
+    fig
 }
 
 # The layout of the 2D projection plots:

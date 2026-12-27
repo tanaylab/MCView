@@ -250,7 +250,7 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
 
     fig <- fig %>%
         mc2d_plotly_layout() %>%
-        plotly::colorbar(title = legend_title, limits = color_limits) %>%
+        mc2d_colorbar(legend_title, color_limits, colors) %>%
         set_hovertemplate(mc2d_df, "id", hover_fields, paste0(hovertemplate, "<extra></extra>")) %>%
         mc2d_collapse_edges_hoverinfo()
 

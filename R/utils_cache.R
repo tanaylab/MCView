@@ -332,6 +332,11 @@ get_cell_type_data <- function(dataset, atlas = FALSE) {
         filter(!is.na(cell_type)) %>%
         mutate(cell_type = as.character(cell_type))
 
+    # the rows of an imported file can be in another order than its order field
+    if (rlang::has_name(cell_type_colors, "order")) {
+        cell_type_colors <- cell_type_colors %>% arrange(order)
+    }
+
     # Projects imported before the default order was natural have cell types named by numbers in the order
     # of sort() (1, 10, 11, ..., 2): show them as 1, 2, ..., 10. Any other order is the user's and is kept.
     ord <- cell_types_display_order(cell_type_colors$cell_type)
