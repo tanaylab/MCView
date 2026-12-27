@@ -13,6 +13,21 @@ app_server <- function(input, output, session) {
         dataset <- function() datasets[1]
     }
 
+    # The tabs that show genes need the expression matrix, which takes seconds to read for a large project. run_app()
+    # doesn't read it when the default genes are stored: read it a few seconds after the first page is shown, unless
+    # a tab already did.
+    if (is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
+        waited <- FALSE
+        observe({
+            if (waited) {
+                get_mc_data(datasets[1], "mc_mat")
+            } else {
+                waited <<- TRUE
+                invalidateLater(5000)
+            }
+        })
+    }
+
     # the choices of the user that a dataset switch keeps
     globals <- reactiveValues(active_tabs = config$tabs, plotly_scale = 1, plotly_format = "svg")
 

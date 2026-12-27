@@ -101,9 +101,10 @@ run_app <- function(project,
             }
         }
         # the first session's gene selectors choose the default genes from the expression matrix of the first
-        # dataset, unless the config sets them: read it now, while the page renders, rather than on the first
-        # visit of the Manifold or Genes tab (~1 s for 33K genes x 5K metacells)
-        if (is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
+        # dataset, unless the config sets them or a previous process stored them: read it now, while the page
+        # renders, rather than on the first visit of the Manifold or Genes tab (~1 s for 33K genes x 5K metacells).
+        # With stored genes the first page doesn't need the matrix: app_server() reads it after that page is shown.
+        if ((is.null(config$selected_gene1) || is.null(config$selected_gene2)) && is.null(stored_default_genes(dataset_ls(project)[1]))) {
             invisible(get_mc_data(dataset_ls(project)[1], "mc_mat"))
         }
         if (!is.null(job)) {
