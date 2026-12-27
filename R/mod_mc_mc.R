@@ -149,7 +149,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             })
 
             metacell_names <- metacell_names_reactive(dataset)
-            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types)
+            metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
             group_selectors(input, output, session, dataset, ns, groupA, groupB, metacell_types, cell_type_colors, globals)
@@ -252,13 +252,11 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals)
 
             # metacell click observers
-            metacell_click_observer("proj_manifold_plot", session)
-            metacell_click_observer("md_md_plot", session)
-            metacell_click_observer("gene_gene_plot", session)
-            metacell_click_observer("proj_metadata_plot", session)
-            metacell_click_observer("proj_mc_plot_gene_tab", session)
-            metacell_click_observer("gene_time_mc_plot1", session)
-            metacell_click_observer("gene_time_mc_plot2", session)
+            # the pickers have metacells only in the MCs mode: in the Types mode a metacell would clear them
+            purrr::walk(
+                c("proj_manifold_plot", "md_md_plot", "gene_gene_plot", "proj_metadata_plot", "proj_mc_plot_gene_tab", "gene_time_mc_plot1", "gene_time_mc_plot2"),
+                ~ metacell_click_observer(.x, session, enabled = function() isTRUE(input$mode == "MCs"))
+            )
 
             # Output priorities
             # the comparison needs the two pickers, also when another tab started this module (globals$load_tab)
