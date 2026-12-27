@@ -138,7 +138,8 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
 
     flat_file <- fs::path(cache_dir, glue("{name}.tsv"))
     if (fs::file_exists(flat_file)) {
-        object <- fread_ids(flat_file)
+        # the app doesn't use the names of the cells, which take most of the time and memory of reading their metadata
+        object <- fread_ids(flat_file, drop = if (name == "cell_metadata") "cell_id")
         if (name == "metadata" && has_mc_data(dataset, "metadata_colors", atlas = atlas)) {
             # categories that are numbers are read as numbers
             for (field in names(purrr::keep(get_mc_data(dataset, "metadata_colors", atlas = atlas), is_category_colors))) {
