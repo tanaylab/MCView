@@ -332,6 +332,17 @@ mod_gene_correlation_ui <- function(id) {
     )
 }
 
+# The names in available_genes of genes that a user typed: the exact name, or else one that differs only by
+# case (e.g. "cd8a"), when there is a single one. NA for genes that are not found.
+match_gene_names <- function(genes, available_genes) {
+    found <- match(genes, available_genes)
+    lower <- tolower(available_genes)
+    lower[duplicated(lower) | duplicated(lower, fromLast = TRUE)] <- NA
+    other_case <- is.na(found)
+    found[other_case] <- match(tolower(genes[other_case]), lower, incomparables = NA)
+    available_genes[found]
+}
+
 #' gene_correlation Server Function
 #'
 #' @noRd
@@ -347,6 +358,12 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             # the parameters of correlation_results (the inputs can change after the calculation)
             calculation <- reactiveVal(NULL)
             calculation_status <- reactiveVal("")
+
+            # the results are of the previous dataset
+            observeEvent(dataset(), ignoreInit = TRUE, {
+                correlation_results(NULL)
+                calculation_status("")
+            })
 
             # Parse genes from input
             observe({
@@ -456,12 +473,15 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
 
             # Main calculation triggered by button
             observeEvent(input$calculate_correlations, {
-                req(length(parsed_genes()) > 0)
+                if (length(parsed_genes()) == 0) {
+                    showNotification("Please enter at least one gene name", type = "warning")
+                    req(FALSE)
+                }
 
                 # Validate genes
-                available_genes <- gene_names(dataset())
-                valid_genes <- parsed_genes()[parsed_genes() %in% available_genes]
-                invalid_genes <- setdiff(parsed_genes(), valid_genes)
+                found_genes <- match_gene_names(parsed_genes(), gene_names(dataset()))
+                valid_genes <- unique(found_genes[!is.na(found_genes)])
+                invalid_genes <- parsed_genes()[is.na(found_genes)]
 
                 if (length(invalid_genes) > 0) {
                     showNotification(
@@ -671,21 +691,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             output$correlation_table <- DT::renderDataTable({
                 req(correlation_results())
 
-                # Filter by direction (except for gene-gene correlations)
-                filtered_data <- correlation_results()
-
-                # Apply direction filter (except for gene-gene correlations)
-                if (is_gene_gene()) {
-                    # For gene-gene correlations, don't apply direction filter
-                } else {
-                    if (input$correlation_direction == "positive") {
-                        filtered_data <- filtered_data %>% filter(cor > 0)
-                    } else if (input$correlation_direction == "negative") {
-                        filtered_data <- filtered_data %>% filter(cor < 0)
-                    }
-                }
-
-                filtered_data <- filtered_data %>%
+                filtered_data <- correlation_results() %>%
                     select(
                         `Input Gene` = input_gene,
                         `Correlated Gene` = gene2,
@@ -713,7 +719,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                         "Correlation",
                         backgroundColor = DT::styleInterval(
                             c(-0.7, -0.3, 0, 0.3, 0.7),
-                            c("#d73027", "#fc8d59", "#fee08b", "#e0f3f8", "#91bfdb", "#4575b4")
+                            c("#92c5de", "#d1e5f0", "#f7f7f7", "#f7f7f7", "#fddbc7", "#f4a582") # as in the heatmap: positive in red
                         )
                     )
             })
@@ -722,20 +728,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             copy_genes_data <- reactive({
                 req(correlation_results())
 
-                all_genes <- correlation_results()
-
-                # Apply direction filter (except for gene-gene correlations)
-                if (is_gene_gene()) {
-                    # For gene-gene correlations, don't apply direction filter
-                } else {
-                    if (input$correlation_direction == "positive") {
-                        all_genes <- all_genes %>% filter(cor > 0)
-                    } else if (input$correlation_direction == "negative") {
-                        all_genes <- all_genes %>% filter(cor < 0)
-                    }
-                }
-
-                unique(all_genes$gene2)
+                unique(correlation_results()$gene2)
             })
 
             # Render copy button using utility function
@@ -761,20 +754,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                 content = function(file) {
                     req(correlation_results())
 
-                    data <- correlation_results()
-
-                    # Apply direction filter (except for gene-gene correlations)
-                    if (is_gene_gene()) {
-                        # For gene-gene correlations, don't apply direction filter
-                    } else {
-                        if (input$correlation_direction == "positive") {
-                            data <- data %>% filter(cor > 0)
-                        } else if (input$correlation_direction == "negative") {
-                            data <- data %>% filter(cor < 0)
-                        }
-                    }
-
-                    data <- data %>%
+                    data <- correlation_results() %>%
                         select(
                             input_gene,
                             correlated_gene = gene2,
@@ -791,8 +771,8 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
                         paste("# Date:", Sys.time()),
                         paste("# Mode:", calculation()$mode),
                         paste("# Analysis type:", calculation()$analysis_type),
-                        # the results are filtered by the direction of the calculation, then by the current one
-                        paste("# Direction:", if (calculation()$direction == "both") input$correlation_direction else calculation()$direction),
+                        # (the correlations between the input genes are not filtered by direction)
+                        paste("# Direction:", if (is_gene_gene()) "both" else calculation()$direction),
                         paste("# Threshold:", calculation()$threshold),
                         paste("# Input genes:", paste(calculation()$genes, collapse = ", ")),
                         paste("# Cell types:", if (is.null(calculation()$cell_types)) "all" else paste(calculation()$cell_types, collapse = ", ")),
