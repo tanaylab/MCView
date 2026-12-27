@@ -43,6 +43,8 @@ get_mc_gene_modules_egc <- function(dataset, modules = NULL, gene_modules = NULL
 }
 
 get_gene_module_egc <- function(module, dataset, gene_modules = NULL, atlas = FALSE) {
+    gene_modules <- gene_modules %||% get_mc_data(dataset, "gene_modules", atlas = atlas)
+    validate(need(module %in% gene_modules$module, glue("Gene module {module} has no genes.")))
     res <- get_mc_gene_modules_egc(dataset = dataset, modules = module, gene_modules = gene_modules, atlas = atlas)
     return(res[module, ])
 }
