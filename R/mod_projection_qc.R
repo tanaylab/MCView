@@ -19,26 +19,28 @@ mod_projection_qc_ui <- function(id) {
             value_box_output(ns("fitted_genes")),
             min_width = "160px"
         ),
-        generic_column(
-            width = 7,
-            generic_box(
-                id = ns("metacell_projection"),
-                title = "Type Projections",
-                status = "primary",
-                solidHeader = TRUE,
-                collapsible = TRUE,
-                closable = FALSE,
-                width = 12,
-                shinycssloaders::withSpinner(
-                    plotOutput(ns("plot_mc_stacked_type"))
-                )
+        fluidRow(
+            generic_column(
+                width = 7,
+                generic_box(
+                    id = ns("metacell_projection"),
+                    title = "Type Projections",
+                    status = "primary",
+                    solidHeader = TRUE,
+                    collapsible = TRUE,
+                    closable = FALSE,
+                    width = 12,
+                    shinycssloaders::withSpinner(
+                        plotOutput(ns("plot_mc_stacked_type"))
+                    )
+                ),
+                qc_stat_box(ns, id, "Projected correlation per metacell", "plot_projected_correlation")
             ),
-            qc_stat_box(ns, id, "Projected correlation per metacell", "plot_projected_correlation")
-        ),
-        generic_column(
-            width = 5,
-            uiOutput(ns("correction_factor_box")),
-            fitted_genes_per_cell_type_stat_box(ns, id, "Fitted genes per cell type", "plot_fitted_genes_per_cell_type"),
+            generic_column(
+                width = 5,
+                uiOutput(ns("correction_factor_box")),
+                fitted_genes_per_cell_type_stat_box(ns, id, "Fitted genes per cell type", "plot_fitted_genes_per_cell_type"),
+            )
         )
     )
 }

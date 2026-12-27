@@ -53,12 +53,34 @@
     overflow-wrap: anywhere;
 }
 
+/* The boxes of a tab: 15 px from the sidebar and from the edge of the window, 15 to 30 px
+   between columns. Bootstrap's
+   column of each box (width = 12) added 15 px on each side to the padding of the column of the tab. */
+.jqui-resizable.col-sm-12 {
+    padding: 0;
+}
+
+.tab-pane > .row > [class*="col-sm-"],
+.tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+    padding-right: 15px !important;
+}
+
+/* Below 992 px the columns of a tab are one above the other: the plots of two columns were too narrow for their
+   titles, axes and legends. */
+@media (max-width: 991px) {
+    .tab-pane > .row > [class*="col-sm-"],
+    .tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+        width: 100%;
+    }
+}
+
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
    --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
    shrinks with its box so that the numbers fit in it. */
 .mcv-value-boxes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--mcv-value-box-min-width, 200px), 1fr));
+    margin: 0 -15px;
 }
 
 .mcv-value-boxes > .mcv-value-box {

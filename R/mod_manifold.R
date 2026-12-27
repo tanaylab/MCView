@@ -10,9 +10,11 @@
 mod_manifold_ui <- function(id) {
     ns <- NS(id)
     tagList(
-        generic_column(
-            width = 12,
-            projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE)
+        fluidRow(
+            generic_column(
+                width = 12,
+                projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE)
+            )
         )
     )
 }
