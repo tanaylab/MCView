@@ -90,8 +90,8 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         h4("Interacting With The Heatmap"),
         tags$ul(
             tags$li(strong("Hover"), " - See details about genes and metacells"),
-            tags$li(strong("Double-click"), " - Select a gene or metacell for further analysis"),
-            tags$li(strong("Brush"), " - Select a range of metacells to zoom or analyze")
+            tags$li(strong("Double-click"), " - Select the gene and the metacell for the other tabs (Genes, Diff. Expression)"),
+            tags$li(strong("Drag"), " - Zoom into a range of metacells, or select them when 'Brush action' in the sidebar is 'Select'. 'Reset zoom' is in the title of the heatmap and in the sidebar.")
         ),
         h4("Cell Type Bars"),
         p("The colored bars above and below the heatmap indicate the cell type for each metacell column."),

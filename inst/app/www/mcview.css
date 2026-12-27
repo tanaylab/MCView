@@ -668,3 +668,9 @@ input[type="radio"] {
 #shiny-tab-about .box-body h4[id$="dataset_summary"] {
     font-size: 20px;
 }
+
+/* Heatmaps: the links in the title of the box ("Reset zoom", "Copy metacells") */
+.box .box-title a.heatmap-title-link {
+    margin-left: 8px;
+    text-decoration: underline;
+}
