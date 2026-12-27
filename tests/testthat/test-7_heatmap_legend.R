@@ -22,7 +22,7 @@ test_that("the heatmap legend fits in the plot", {
             width <- size[1] / 96
             height <- size[2] / 96
             l <- heatmap_legend_layout(ct_widths, gene_widths, width, height)
-            expect_gte(l$fontsize, 6.5)
+            expect_gte(l$fontsize, 6) # 6.5, or 6 when only then the full names fit
             expect_lte(l$fontsize, 10)
             expect_equal(sort(unique(l$cell_types$col)), seq_len(max(l$cell_types$col)))
             expect_true(all(table(l$cell_types$col) <= l$cell_types$nrow))

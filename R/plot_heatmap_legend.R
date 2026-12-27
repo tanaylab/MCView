@@ -27,8 +27,8 @@ heatmap_gene_label_colors <- function(mode, highlight_color = "#fba236") {
 #' allows. The layout is the one with the largest font size (between \code{min_fontsize} and
 #' \code{max_fontsize}) at which both legends fit in \code{width} x \code{height} inches, when at most
 #' \code{max_truncated} cell type labels are truncated, each to at least \code{min_visible} of its width.
-#' When there is none, it is the one with the smallest font size, and the labels are truncated to the width
-#' of their columns.
+#' When there is none, the font can be 0.5 points smaller than \code{min_fontsize}. If that doesn't fit as well, the
+#' layout is the one of \code{min_fontsize}, and the labels are truncated to the width of their columns.
 #'
 #' @param ct_widths,gene_widths the widths (in inches) of the labels of the cell types and of the genes at a font size of 1 point
 #' @param width,height the size of the plot in inches
@@ -136,6 +136,12 @@ heatmap_legend_layout <- function(ct_widths, gene_widths, width, height, title_w
                 return(l)
             }
         }
+    }
+
+    # Many cell types in a small window: full names in a slightly smaller font, rather than truncated ones
+    l <- layout(min_fontsize - 0.5, 1.1)
+    if (l$fits) {
+        return(l)
     }
 
     # Nothing fits: the smallest font and spacing, with the labels truncated to their columns. When not even
