@@ -2,6 +2,10 @@
    some tabs (e.g. Markers) is several screens long, and it used to scroll with the page, so that the plot was
    out of view while using the inputs below the first screen. In narrower windows AdminLTE hides the sidebar. */
 @media (min-width: 768px) {
+    html {
+        scroll-padding-top: 60px;
+    }
+
     .wrapper {
         height: auto;
         min-height: 100vh;
@@ -192,6 +196,35 @@
 .bootstrap-select .dropdown-menu li.selected a[style*="color"],
 .bootstrap-select .dropdown-menu li.active a[style*="color"] {
     background-color: #e4eef5;
+}
+
+/* The element that has the keyboard's focus (not after a click). AdminLTE and shinyWidgets removed the outline of
+   links, buttons, radio buttons and switches. */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.vscomp-wrapper:focus-visible,
+input[type="checkbox"]:focus-visible,
+.pretty > input:focus-visible ~ .state label::before,
+.bootstrap-switch:has(input:focus-visible) {
+    outline: 2px solid #0b57d0 !important;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px #fff, 0 0 0 5px #fff;
+}
+
+.sidebar a:focus-visible,
+.main-header a:focus-visible,
+.box-header button:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* The inputs of a closed sidebar can't get the focus */
+.box:not(.direct-chat-contacts-open) .direct-chat-contacts,
+.control-sidebar:not(.control-sidebar-open) {
+    visibility: hidden;
+    transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
 }
 
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
