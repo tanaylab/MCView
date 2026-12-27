@@ -532,8 +532,8 @@ import_dataset <- function(project,
     }
 
     # by blocks of genes; the rest of the import doesn't need mc_mat
-    egc_stats <- purrr::map(index_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
-        egc <- get_egc(.x)
+    egc_stats <- purrr::map(gene_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
+        egc <- mc_mat[.x, , drop = FALSE] / rep(as.vector(mc_sum), each = length(.x))
         list(mean = rowMeans(egc), max = matrixStats::rowMaxs(egc))
     })
     mean_egc <- unlist(purrr::map(egc_stats, "mean"))
@@ -555,9 +555,10 @@ import_dataset <- function(project,
         select(metacell, umis = total_umis, cells = grouped)
 
     if ("inner_fold" %in% names(adata$layers)) {
-        max_inner_fold <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes), , drop = FALSE]) %>%
+        # the matrix is without the noisy genes
+        max_inner_fold <- col_maxs(inner_fold_mat) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold")
-        max_inner_fold_no_lateral <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes) & !(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE]) %>%
+        max_inner_fold_no_lateral <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE]) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold_no_lateral")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_fold, by = "metacell") %>%
@@ -763,10 +764,9 @@ metacell_fractions <- function(mc_mat, mc_sum, genes = TRUE) {
     egc
 }
 
-# Blocks of 1:n, to go over the rows (or columns) of a large matrix with `other_dim` columns (or rows) without copying
-# it whole
-index_blocks <- function(n, other_dim) {
-    unname(split(seq_len(n), ceiling(seq_len(n) / marker_block_size(other_dim))))
+# Blocks of genes, to go over a large matrix without copying it whole
+gene_blocks <- function(n_genes, n_metacells) {
+    unname(split(seq_len(n_genes), ceiling(seq_len(n_genes) / marker_block_size(n_metacells))))
 }
 
 # The largest log ratio between the observed and the expected number of cells without UMIs, for some of the genes (with
@@ -774,7 +774,7 @@ index_blocks <- function(n, other_dim) {
 # so that the fractions, the expected zeros and the folds are never dense for all the genes at once.
 calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, genes) {
     metacells_max <- rep(-Inf, nrow(obs_zeros))
-    blocks <- purrr::map(index_blocks(length(genes), nrow(obs_zeros)), function(i) {
+    blocks <- purrr::map(gene_blocks(length(genes), nrow(obs_zeros)), function(i) {
         zeros <- as.matrix(obs_zeros[, genes[i], drop = FALSE])
         # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
         expected <- exp(-as.matrix(fractions[, genes[i], drop = FALSE]) * downsample_umis) * n_cells
@@ -794,10 +794,19 @@ count_positive_by_row <- function(mat) {
     counts
 }
 
-# The maximum of each column, ignoring missing values. By blocks of columns: a sparse matrix can take GBs when dense.
+# The maximum of each column of a sparse or dense matrix, ignoring missing values, without a dense copy
 col_maxs <- function(mat) {
-    maxs <- lapply(index_blocks(ncol(mat), nrow(mat)), function(j) matrixStats::colMaxs(as.matrix(mat[, j, drop = FALSE]), na.rm = TRUE, useNames = FALSE))
-    stats::setNames(as.numeric(unlist(maxs)), colnames(mat))
+    if (!methods::is(mat, "sparseMatrix")) {
+        return(matrixStats::colMaxs(mat, na.rm = TRUE, useNames = TRUE))
+    }
+    mat <- methods::as(mat, "CsparseMatrix")
+    maxs <- vapply(seq_len(ncol(mat)), function(j) {
+        n <- mat@p[j + 1] - mat@p[j]
+        values <- mat@x[seq.int(mat@p[j] + 1, length.out = n)]
+        # -Inf when all the values are missing, as matrixStats::colMaxs()
+        max(-Inf, values, if (n < nrow(mat)) 0, na.rm = TRUE)
+    }, numeric(1))
+    stats::setNames(maxs, colnames(mat))
 }
 
 # Delete the matrices that the import doesn't use from an anndata object that was read from a file, in place. They can
