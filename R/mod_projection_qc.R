@@ -74,8 +74,9 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             ns <- session$ns
 
             output$num_metacells_atlas <- shinydashboard::renderValueBox({
+                # the names, here and below: the atlas can take GBs, and this tab needs only their number
                 num_metacells <- length(dataset_metacell_names(dataset(), atlas = TRUE))
-                req(num_metacells)
+                req(num_metacells > 0)
                 shinydashboard::valueBox(
                     scales::comma(num_metacells),
                     "Number of atlas metacells",
@@ -85,7 +86,7 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             output$num_metacells_query <- qc_value_box("n_metacells", "Number of query metacells", dataset, color = "purple")
             output$num_metacells_similar <- shinydashboard::renderValueBox({
                 num_metacells <- length(dataset_metacell_names(dataset()))
-                req(num_metacells)
+                req(num_metacells > 0)
 
                 md <- get_mc_data(dataset(), "metadata")
                 req(md)
@@ -108,10 +109,10 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             })
 
             output$common_genes <- shinydashboard::renderValueBox({
-                query_genes <- gene_names(dataset())
-                atlas_genes <- gene_names(dataset(), atlas = TRUE)
-                req(query_genes)
-                req(atlas_genes)
+                query_genes <- get_mc_dimnames(dataset())$genes
+                atlas_genes <- get_mc_dimnames(dataset(), atlas = TRUE)$genes
+                req(!is.null(query_genes))
+                req(!is.null(atlas_genes))
 
                 common_genes <- intersect(query_genes, atlas_genes)
 
