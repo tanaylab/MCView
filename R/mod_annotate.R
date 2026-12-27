@@ -513,7 +513,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             output$mc_type_table <- DT::renderDataTable(
                 to_show(),
-                escape = FALSE,
                 server = FALSE,
                 rownames = FALSE,
                 filter = "top",

@@ -1209,7 +1209,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         glue("Cell: {metacell}"),
                         glue("Value: {round(value, digits=2)}"),
                         glue("Most similar metacell: {mcell_stats$most_similar_metacell}"),
-                        glue("Cell type: {mcell_stats$cell_type}"),
+                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
                         glue("Top genes: {top_genes}"),
                         ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
                         sep = "<br/>"
@@ -1222,14 +1222,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
                     gene_name <- gene_label(gene, dataset(), gene_modules())
                     if (mode == "Gene modules") {
-                        gene_name <- gene
+                        gene_name <- htmltools::htmlEscape(gene)
                     }
 
                     mcell_tooltip <- paste(
                         glue("{gene_prefix}: {gene_name}"),
                         glue("Metacell: {metacell}"),
                         glue("Value: {round(value, digits=2)}"),
-                        glue("Cell type: {mcell_stats$cell_type}"),
+                        glue("Cell type: {htmltools::htmlEscape(mcell_stats$cell_type)}"),
                         glue("Top genes: {top_genes}"),
                         ifelse(has_name(mcell_stats, "mc_age"), glue("Metacell age (E[t]): {round(mcell_stats$mc_age, digits=2)}"), ""),
                         sep = "<br/>"

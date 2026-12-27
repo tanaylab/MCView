@@ -84,7 +84,6 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
 
     output$clipboard_table <- DT::renderDataTable(
         clipboard_metacells(),
-        escape = FALSE,
         server = FALSE,
         rownames = FALSE,
         filter = "top",
