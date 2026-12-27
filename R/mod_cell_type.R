@@ -175,6 +175,31 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
 
             render_axis_select_ui("boxplot_axis", "Y axis", "boxplot_axis_select", md_choices = dataset_metadata_fields(dataset()), md_selected = dataset_metadata_fields(dataset())[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, gene_modules = gene_modules, session = session)
 
+            # The cell types of the metacells, in the order of the cell types (as the plot), and those the user chose. They
+            # change only when their value does, so that an annotation edit that keeps the cell types doesn't reset the choice.
+            # When the cell types change, the selector starts again with all of them chosen.
+            # Until the browser sends that, the input has the previous choice: don't draw the plot by it and then again
+            # (with no previous choice, wait: the plot's other selectors are sent with the first one).
+            cell_type_choices <- reactiveVal()
+            chosen_cell_types <- reactiveVal()
+            previous_choices <- NULL
+            previous_choice <- NULL # a list with the input's value, until it changes
+            observe(priority = 1, {
+                req(metacell_types())
+                req(cell_type_colors())
+                req(input$x_axis_type)
+                choices <- as.character(cell_types_in_order(cell_type_colors(), metacell_types()$cell_type))
+                chosen <- if (input$x_axis_type == "cell_types") input$boxplot_cell_types else input$cell_type_filter
+                if (!identical(previous_choices, choices)) {
+                    previous_choices <<- choices
+                    previous_choice <<- list(chosen)
+                } else if (!identical(previous_choice, list(chosen))) {
+                    previous_choice <<- NULL
+                }
+                cell_type_choices(choices)
+                chosen_cell_types(if (is.null(previous_choice) || is.null(chosen)) chosen else choices)
+            })
+
             # Dynamic cell type selector based on x-axis type
             output$cell_type_selector_ui <- renderUI({
                 req(input$x_axis_type)
@@ -182,11 +207,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 if (input$x_axis_type == "cell_types") {
                     # For cell types on x-axis, we need to call the cell_type_selector function
                     # But we can't nest renderUI calls, so we'll create the UI directly here
-                    req(metacell_types())
-                    req(cell_type_colors())
-
-                    # in the order of the cell types (as the plot)
-                    cell_types <- cell_types_in_order(cell_type_colors(), metacell_types()$cell_type)
+                    req(cell_type_choices())
 
                     # Create a simple version similar to the original cell_type_selector
                     tagList(
@@ -195,8 +216,8 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                             style = "cursor: help;",
                             checkboxGroupInput(ns("boxplot_cell_types"),
                                 "Cell types:",
-                                choices = as.character(cell_types),
-                                selected = as.character(cell_types)
+                                choices = cell_type_choices(),
+                                selected = cell_type_choices()
                             )
                         ),
                         div(
@@ -215,17 +236,15 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                     )
                 } else {
                     # Cell type filter for metadata x-axis (similar to category selector)
-                    req(metacell_types())
-                    # in the order of the cell types (as the plot)
-                    cell_types <- cell_types_in_order(cell_type_colors(), metacell_types()$cell_type)
+                    req(cell_type_choices())
 
                     div(
                         title = "Filter the analysis to include only specific cell types when using metadata on X-axis. This controls which cell types contribute to each metadata category.",
                         style = "cursor: help;",
                         checkboxGroupInput(ns("cell_type_filter"),
                             "Filter by cell types:",
-                            choices = as.character(cell_types),
-                            selected = as.character(cell_types)
+                            choices = cell_type_choices(),
+                            selected = cell_type_choices()
                         )
                     )
                 }
@@ -497,12 +516,13 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 req(cell_type_colors())
                 validate_axis_has_choices(input$boxplot_axis_type, "Y axis", dataset_metadata_fields(dataset()), gene_modules())
                 # Handle cell type requirements based on x-axis type
-                if (input$x_axis_type == "cell_types") {
-                    need_selected("boxplot_cell_types", "cell type")
-                } else {
+                if (input$x_axis_type != "cell_types") {
                     validate(need(cell_type_plot_categories(dataset()), "This dataset has no categorical metadata. Choose \"Cell types\" for the X axis."))
-                    need_selected("cell_type_filter", "cell type")
                 }
+                if (length(chosen_cell_types()) == 0) {
+                    need_selected(if (input$x_axis_type == "cell_types") "boxplot_cell_types" else "cell_type_filter", "cell type")
+                }
+                req(chosen_cell_types())
                 req(input$boxplot_axis_var)
                 req(input$plot_type)
                 req(input$x_axis_type)
@@ -553,12 +573,12 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                     # Determine x-axis parameters
                     if (input$x_axis_type == "cell_types") {
                         x_axis_var <- "cell_type"
-                        x_axis_categories <- input$boxplot_cell_types
-                        cell_type_filter <- input$boxplot_cell_types
+                        x_axis_categories <- chosen_cell_types()
+                        cell_type_filter <- chosen_cell_types()
                     } else {
                         x_axis_var <- input$x_axis_metadata_var
                         x_axis_categories <- input$x_axis_categories
-                        cell_type_filter <- input$cell_type_filter
+                        cell_type_filter <- chosen_cell_types()
                     }
 
                     # Determine facet parameters
@@ -612,12 +632,12 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         # Determine x-axis parameters
                         if (input$x_axis_type == "cell_types") {
                             x_axis_var <- "cell_type"
-                            x_axis_categories <- input$boxplot_cell_types
-                            cell_type_filter <- input$boxplot_cell_types
+                            x_axis_categories <- chosen_cell_types()
+                            cell_type_filter <- chosen_cell_types()
                         } else {
                             x_axis_var <- input$x_axis_metadata_var
                             x_axis_categories <- input$x_axis_categories
-                            cell_type_filter <- input$cell_type_filter
+                            cell_type_filter <- chosen_cell_types()
                         }
 
                         # Determine facet parameters
@@ -648,7 +668,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                             input$boxplot_axis_var,
                             dataset(),
                             color_by = input$confusion_color_by,
-                            cell_types = if (input$x_axis_type == "cell_types") input$boxplot_cell_types else input$cell_type_filter,
+                            cell_types = chosen_cell_types(),
                             metacell_types = metacell_types(),
                             cell_type_colors = cell_type_colors()
                         )
@@ -663,7 +683,19 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                     sanitize_plotly_download(globals)
 
                 return(fig)
-            })
+            }) %>% bindCache(
+                dataset(), metacell_types(), cell_type_colors(), chosen_cell_types(), input$boxplot_axis_type, input$boxplot_axis_var,
+                # (bindCache caches the messages and req() failures too: see need_selected())
+                if (length(chosen_cell_types()) == 0) list(shown$boxplot_cell_types, shown$cell_type_filter),
+                if (isTRUE(input$x_axis_type == "metadata") && length(input$x_axis_categories) == 0) isTRUE(shown$x_axis_categories),
+                if (isTRUE(input$boxplot_axis_type == "Gene module")) gene_modules(), # the module's genes can change
+                input$plot_type, input$coord_flip, input$log_scale,
+                if (isTRUE(input$boxplot_axis_type == "Metadata")) input$confusion_color_by,
+                input$x_axis_type, if (isTRUE(input$x_axis_type == "metadata")) list(input$x_axis_metadata_var, input$x_axis_categories),
+                input$facet_by, if (isTRUE(input$facet_by == "metadata")) input$facet_metadata_var,
+                if (isTRUE(input$custom_ylim)) list(input$ylim_min, input$ylim_max),
+                globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale
+            )
         }
     )
 }
