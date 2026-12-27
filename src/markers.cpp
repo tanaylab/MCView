@@ -312,6 +312,7 @@ extern "C" SEXP egc_at(SEXP x_, SEXP rows_, SEXP cols_, SEXP sums_) {
 }
 
 extern "C" SEXP reorder_uwmean(SEXP merge_, SEXP wts_, SEXP max_depth_, SEXP long_double_);  // reorder.cpp
+extern "C" SEXP cor_log1p(SEXP counts_, SEXP rows_, SEXP cols_, SEXP scale_, SEXP x_, SEXP x_norm_);         // cors.cpp
 
 extern "C" {
 static const R_CallMethodDef call_methods[] = {
@@ -319,6 +320,7 @@ static const R_CallMethodDef call_methods[] = {
     {"row_maxs_at", (DL_FUNC)&row_maxs_at, 2},
     {"egc_at", (DL_FUNC)&egc_at, 4},
     {"reorder_uwmean", (DL_FUNC)&reorder_uwmean, 4},
+    {"cor_log1p", (DL_FUNC)&cor_log1p, 6},
     {NULL, NULL, 0}};
 
 void R_init_MCView(DllInfo* dll) {
