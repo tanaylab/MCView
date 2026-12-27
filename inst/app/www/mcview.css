@@ -74,6 +74,11 @@
     padding: 0;
 }
 
+/* A box that is resized to less than its content doesn't cover what is below it */
+.tab-pane .ui-resizable {
+    min-height: fit-content;
+}
+
 .tab-pane > .row > [class*="col-sm-"],
 .tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
     padding-right: 15px !important;
