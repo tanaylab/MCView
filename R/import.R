@@ -560,25 +560,13 @@ import_dataset <- function(project,
     }
 
     if (!is.null(adata$layers[["zeros"]]) && has_name(adata$obs, "__zeros_downsample_umis")) {
-        obs_zeros <- adata$layers[["zeros"]]
-
-        # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
-        exp_zeros <- exp(-as.matrix(adata$X) * adata$obs$`__zeros_downsample_umis`) * adata$obs$grouped
-        obs_zeros <- obs_zeros[, !noisy, drop = FALSE]
-        exp_zeros <- exp_zeros[, !noisy, drop = FALSE]
-        zero_fold <- log(obs_zeros + 1) - log(exp_zeros + 1)
-        gene_max_folds <- matrixStats::colMaxs(zero_fold)
-        names(gene_max_folds) <- colnames(zero_fold)
+        zero_folds <- calc_zero_folds(adata$layers[["zeros"]], adata$X, adata$obs$`__zeros_downsample_umis`, adata$obs$grouped, genes = which(!noisy))
         gene_avgs <- log2(mean_egc + 1e-5)
-        idxs <- apply(zero_fold, 2, which.max)
 
-        gene_zero_fold_df <- tibble::enframe(gene_max_folds, name = "gene", value = "zero_fold") %>%
+        gene_zero_fold_df <- zero_folds$genes %>%
+            mutate(gene = modify_gene_names(gene, gene_names)) %>%
+            mutate(avg = gene_avgs[gene], .after = zero_fold) %>%
             mutate(
-                gene = modify_gene_names(gene, gene_names),
-                avg = gene_avgs[gene],
-                obs = obs_zeros[cbind(idxs, seq_along(idxs))],
-                exp = exp_zeros[cbind(idxs, seq_along(idxs))],
-                metacell = rownames(obs_zeros)[idxs],
                 type = case_when(
                     (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
                     gene %in% noisy_genes ~ "noisy",
@@ -590,11 +578,8 @@ import_dataset <- function(project,
 
         serialize_shiny_data(gene_zero_fold_df, "gene_zero_fold", dataset = dataset, cache_dir = cache_dir)
 
-        mc_max_folds <- matrixStats::rowMaxs(zero_fold)
-        names(mc_max_folds) <- rownames(zero_fold)
-
         mc_qc_metadata <- mc_qc_metadata %>%
-            mutate(zero_fold = mc_max_folds[metacell])
+            mutate(zero_fold = zero_folds$metacells[metacell])
     }
 
     if (has_name(adata$obs, "projected_correlation")) {
@@ -758,6 +743,27 @@ metacell_fractions <- function(mc_mat, mc_sum, genes = TRUE) {
 # Blocks of rows (genes), so that a dense matrix with n_cols columns is not copied whole
 gene_blocks <- function(n_genes, n_cols) {
     unname(split(seq_len(n_genes), ceiling(seq_len(n_genes) / marker_block_size(n_cols))))
+}
+
+# The largest log ratio between the observed and the expected number of cells without UMIs, for some of the genes (with
+# the metacell where it is found) and for each metacell. The matrices have a row for each metacell. By blocks of genes,
+# so that the fractions, the expected zeros and the folds are never dense for all the genes at once.
+calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, genes) {
+    if (methods::is(fractions, "sparseMatrix")) {
+        fractions <- methods::as(fractions, "CsparseMatrix") # columns of a dgRMatrix are slow to extract
+    }
+    metacells_max <- rep(-Inf, nrow(obs_zeros))
+    blocks <- purrr::map(gene_blocks(length(genes), nrow(obs_zeros)), function(i) {
+        zeros <- as.matrix(obs_zeros[, genes[i], drop = FALSE])
+        # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
+        expected <- exp(-as.matrix(fractions[, genes[i], drop = FALSE]) * downsample_umis) * n_cells
+        zero_fold <- log(zeros + 1) - log(expected + 1)
+        metacells_max <<- pmax(metacells_max, matrixStats::rowMaxs(zero_fold, useNames = FALSE))
+        idx <- unname(apply(zero_fold, 2, which.max))
+        at <- cbind(idx, seq_along(idx))
+        tibble(gene = colnames(zeros), zero_fold = matrixStats::colMaxs(zero_fold, useNames = FALSE), obs = zeros[at], exp = expected[at], metacell = rownames(zeros)[idx])
+    })
+    list(genes = bind_rows(blocks), metacells = stats::setNames(metacells_max, rownames(obs_zeros)))
 }
 
 is_dataset_dir <- function(dir) {
