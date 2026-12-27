@@ -1,3 +1,8 @@
+# MCView 0.2.67
+
+* `import_dataset()` computes the metacell distances of the default markers in time quadratic rather than cubic in the
+  metacells (hours at about 38,000 metacells), with the same result.
+
 # MCView 0.2.66
 
 * Heatmaps: "Update genes" with Local values is several times faster on large datasets.
