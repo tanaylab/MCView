@@ -547,3 +547,45 @@ input[type="radio"] {
 .box-group > .panel > .box-header a[data-toggle="collapse"][aria-expanded="true"]::before {
     transform: translateY(-2px) rotate(45deg);
 }
+
+/* ---- Notifications: they were half transparent, over the text of the page */
+.shiny-notification {
+    opacity: 1;
+    color: #333;
+    background-color: #fff;
+    border: 1px solid #c8d0d6;
+    border-left: 4px solid #357ca5;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.shiny-notification-warning {
+    background-color: #fff8e5;
+    border-left-color: #f39c12;
+}
+
+.shiny-notification-error {
+    background-color: #fdecea;
+    border-left-color: #c9302c;
+}
+
+.modal-content {
+    border-radius: 4px;
+}
+
+/* ---- The file input in the settings of the Gene modules box ran out of the box */
+.direct-chat-contacts .shiny-input-container:has(input[type="file"]) {
+    max-width: calc(100% - 10px);
+}
+
+/* ---- Help texts: readable on the dark settings, and the notes of the Gene correlation tab, which were white on cyan */
+.control-sidebar-dark .help-block,
+.direct-chat-contacts .help-block {
+    color: #b8c7ce;
+}
+
+.box-body .alert-info {
+    color: #245269 !important;
+    background-color: #e4eef5 !important;
+    border-color: #c5dbe8;
+}
