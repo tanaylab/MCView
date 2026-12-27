@@ -1,0 +1,31 @@
+# The name of the tab that a link opens (see inst/app/www/share_link.js), or NULL when the link has no tab or the dataset has
+# no data for it. url_search: the part of the URL from the "?"
+link_tab <- function(url_search, dataset) {
+    tab <- parseQueryString(url_search %||% "")$tab
+    names(purrr::keep(tab_defs[available_tabs(dataset)], ~ identical(.x$module_name, tab))) %>% purrr::pluck(1)
+}
+
+# What the link says about an input of the tab, or NULL. An output that uses link_value() and is cached needs it in its key.
+link_param <- function(session, id) {
+    params <- parseQueryString(isolate(session$clientData$url_search) %||% "")
+    if (identical(session$ns(id), paste0(params$tab, "-", id))) params[[id]]
+}
+
+# The value that the link gives to an input of the tab that is rendered with its choices, or default when it gives none or it
+# is not one of the choices. (The other inputs are set by share_link.js.)
+link_value <- function(session, id, choices, default) {
+    value <- link_param(session, id)
+    if (is.null(value)) {
+        return(default)
+    }
+    # (rendered again before the browser sent its value, or in another mode: tell only the first time)
+    first <- !(id %in% session$userData$link_values)
+    session$userData$link_values <- union(session$userData$link_values, id)
+    if (value %in% choices) {
+        return(value)
+    }
+    if (first) {
+        showNotification(glue("\"{value}\", which is in the link, is not in this app"), type = "warning", duration = 8)
+    }
+    default
+}

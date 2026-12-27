@@ -29,7 +29,8 @@ app_server <- function(input, output, session) {
     }
 
     # the choices of the user that a dataset switch keeps
-    globals <- reactiveValues(active_tabs = config$tabs, plotly_scale = 1, plotly_format = "svg")
+    tab_of_link <- isolate(link_tab(session$clientData$url_search, dataset()))
+    globals <- reactiveValues(active_tabs = if (all(tab_of_link %in% config$tabs)) config$tabs else order_tabs(c(config$tabs, tab_of_link)), plotly_scale = 1, plotly_format = "svg")
 
     observe({
         globals$screen_width <- input$screen_width
@@ -56,10 +57,12 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
-        # open on the About tab, unless the project was configured to start with another tab than the default (QC), and
+        # open on the tab of the link, or on the About tab, unless the project was configured to start with another tab than the default (QC), and
         # stay in the current tab when the menu is rendered again (another dataset or tabs): without a selected item
         # the first tab is opened
-        current_tab <- isolate(input$tab_sidebar) %||% if (isTRUE(config$tabs[1] == "QC")) "about"
+        current_tab <- isolate(input$tab_sidebar) %||%
+            (if (!is.null(tab_of_link)) tab_defs[[tab_of_link]]$module_name) %||%
+            (if (isTRUE(config$tabs[1] == "QC")) "about")
         items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
             shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon), selected = identical(.x$module_name, current_tab))
         })

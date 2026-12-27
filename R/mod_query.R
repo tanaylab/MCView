@@ -523,7 +523,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
             metacell_select_input(ns("metacell1"), "Metacell",
                 choices = choices,
                 colors = metacell_colors(),
-                selected = config$selected_mc1 %||% metacell_names()[1]
+                selected = link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1])
             )
         } else if (input$mode == "Type") {
             req(cell_type_colors())
@@ -534,7 +534,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
             cell_types <- types_df$cell_type
             shinyWidgets::pickerInput(ns("metacell1"), "Cell type",
                 choices = cell_types,
-                selected = cell_types[1],
+                selected = link_value(session, "metacell1", cell_types, cell_types[1]),
                 multiple = FALSE,
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
                 choicesOpt = list(
@@ -567,7 +567,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
         }
     }) %>% bindCache(
         # building the metacells picker takes ~1-2s in a dataset with 5-15K metacells
-        dataset(), input$mode,
+        dataset(), input$mode, link_param(session, "metacell1"),
         if (isTRUE(input$mode == "Type")) {
             list(cell_type_colors(), metacell_types())
         } else {

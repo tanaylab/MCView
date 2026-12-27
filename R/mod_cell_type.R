@@ -290,7 +290,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         selectInput(ns("x_axis_metadata_var"),
                             "Select metadata variable:",
                             choices = categorical_cols,
-                            selected = categorical_cols[1]
+                            selected = link_value(session, "x_axis_metadata_var", categorical_cols, categorical_cols[1])
                         )
                     )
                 } else {

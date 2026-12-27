@@ -367,7 +367,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             metacell_select_input(ns("metacell1"), "Metacell A",
                 choices = choices,
                 colors = metacell_colors(),
-                selected = keep_selected(isolate(input$metacell1), metacell_names(), config$selected_mc1 %||% metacell_names()[1])
+                selected = keep_selected(isolate(input$metacell1), metacell_names(), link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1]))
             )
         } else if (input$mode == "Types") {
             req(cell_type_colors())
@@ -377,7 +377,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             cell_types <- types_df$cell_type
             shinyWidgets::pickerInput(ns("metacell1"), "Cell type A",
                 choices = cell_types,
-                selected = keep_selected(isolate(input$metacell1), cell_types, cell_types[1]),
+                selected = keep_selected(isolate(input$metacell1), cell_types, link_value(session, "metacell1", cell_types, cell_types[1])),
                 multiple = FALSE,
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
                 choicesOpt = list(
@@ -411,7 +411,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             metacell_select_input(ns("metacell2"), "Metacell B",
                 choices = metacell_names(),
                 colors = metacell_colors(),
-                selected = keep_selected(isolate(input$metacell2), metacell_names(), config$selected_mc2 %||% metacell_names()[2])
+                selected = keep_selected(isolate(input$metacell2), metacell_names(), link_value(session, "metacell2", metacell_names(), config$selected_mc2 %||% metacell_names()[2]))
             )
         } else if (input$mode == "Types") {
             req(cell_type_colors())
@@ -420,7 +420,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             cell_types <- types_df$cell_type
             shinyWidgets::pickerInput(ns("metacell2"), "Cell type B",
                 choices = cell_types,
-                selected = keep_selected(isolate(input$metacell2), cell_types, cell_types[2]),
+                selected = keep_selected(isolate(input$metacell2), cell_types, link_value(session, "metacell2", cell_types, cell_types[2])),
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
