@@ -193,3 +193,33 @@ test_that("the Cell types tab doesn't use the previous choice of cell types afte
         }
     )
 })
+
+test_that("default genes that were chosen before a re-import aren't used after it", {
+    project <- withr::local_tempdir()
+    dir <- fs::path(project, "cache", "ds")
+    fs::dir_create(dir)
+    mat <- matrix(10, 30, 12, dimnames = list(paste0("g", 1:30), paste0("m", 1:12)))
+    mat["g5", 1] <- 4000
+    mat["g9", 2] <- 2000
+    qs2::qs_save(mat, fs::path(dir, "mc_mat.qs2"))
+    qs2::qs_save(colSums(mat), fs::path(dir, "mc_sum.qs2"))
+    Sys.chmod(fs::path(dir, "mc_mat.qs2"), "644", use_umask = FALSE)
+    local_globals(project = project, cache_dir = fs::path(project, "cache"), config = list(), mc_data = list())
+    withr::defer(rm(list = c("default_gene1", "default_gene2"), envir = globalenv()))
+
+    load_all_data(fs::path(project, "cache"), datasets = "ds")
+    files <- default_genes_files("ds")
+    get_mc_data("ds", "mc_mat")
+    rownames(mat) <- paste0("new", 1:30)
+    qs2::qs_save(mat, fs::path(dir, "mc_mat.qs2"))
+    Sys.setFileTime(fs::path(dir, "mc_mat.qs2"), Sys.time() + 100)
+    init_selected_genes(files)
+    expect_true(file.exists(fs::path(dir, ".default_genes.qs2")))
+    expect_null(stored_default_genes("ds"))
+
+    # the file can be read by whoever can read the dataset
+    umask <- Sys.umask("077")
+    withr::defer(Sys.umask(umask))
+    write_app_file(1, dir, ".x.qs2")
+    expect_equal(file.mode(fs::path(dir, ".x.qs2")), file.mode(fs::path(dir, "mc_mat.qs2")))
+})

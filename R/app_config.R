@@ -53,12 +53,14 @@ init_defs <- function() {
     # Choosing the default genes reads the expression matrices (the project's and the atlas's) when
     # the config doesn't set them, which took seconds for large projects: do it when a tab first uses
     # them instead of at startup. (init_selected_genes() replaces both bindings.)
+    # The state of the files now, before the matrix is read: the project may be imported again before a tab uses them.
+    files <- default_genes_files(dataset_ls(project)[1])
     delayedAssign("default_gene1", {
-        init_selected_genes()
+        init_selected_genes(files)
         default_gene1
     }, assign.env = globalenv())
     delayedAssign("default_gene2", {
-        init_selected_genes()
+        init_selected_genes(files)
         default_gene2
     }, assign.env = globalenv())
 
@@ -84,7 +86,9 @@ stored_default_genes <- function(dataset) {
     if (is.list(stored) && identical(stored$files, default_genes_files(dataset))) stored$genes
 }
 
-init_selected_genes <- function() {
+# files: the state of the dataset's files (default_genes_files) not later than when its matrix was read
+init_selected_genes <- function(files = default_genes_files(dataset_ls(project)[1])) {
+    force(files)
     # if selected genes are not set - choose them from the first dataset
     if (is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
         dataset <- dataset_ls(project)[1]
@@ -93,7 +97,7 @@ init_selected_genes <- function() {
             genes <- choose_default_genes(dataset)
             dir <- app_files_dir(dataset)
             if (!is.null(dir)) {
-                write_app_file(list(genes = genes, files = default_genes_files(dataset)), dir, ".default_genes.qs2")
+                write_app_file(list(genes = genes, files = files), dir, ".default_genes.qs2")
             }
         }
     }

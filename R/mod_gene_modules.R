@@ -259,16 +259,24 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     shown_module <- NULL
     keep_unsaved_module <- function(module) {
         previous <- shown_module
-        shown_module <<- list(dataset = dataset(), module = module)
-        if (is.null(previous) || !identical(previous$dataset, shown_module$dataset) || identical(previous$module, module)) {
+        shown_module <<- list(dataset = dataset(), module = module, genes = gene_modules()$gene[gene_modules()$module %in% module])
+        if (is.null(previous)) {
+            return()
+        }
+        # (in another dataset gene_modules() doesn't have the previous module)
+        switched <- !identical(previous$dataset, shown_module$dataset)
+        if (!switched && (identical(previous$module, module) || !(previous$module %in% levels(gene_modules()$module)))) {
             return()
         }
         edited_genes <- isolate(genes())
-        saved_genes <- gene_modules()$gene[gene_modules()$module %in% previous$module]
-        if (previous$module %in% levels(gene_modules()$module) && !setequal(edited_genes, saved_genes)) {
-            unsaved_module <<- list(dataset = dataset(), module = previous$module, genes = edited_genes)
+        if (!setequal(edited_genes, previous$genes)) {
+            unsaved_module <<- list(dataset = previous$dataset, module = previous$module, genes = edited_genes)
             showNotification(
-                glue("The changes of {previous$module} were not saved: press \"Update\" before choosing another module."),
+                if (switched) {
+                    glue("The changes of {previous$module} in {previous$dataset} were not saved. To save them, go back to {previous$dataset} and click")
+                } else {
+                    glue("The changes of {previous$module} were not saved: press \"Update\" before choosing another module.")
+                },
                 action = actionLink(ns("save_unsaved_module"), "Save them now"),
                 id = ns("unsaved_module"), type = "warning", duration = NULL
             )
@@ -288,8 +296,12 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     }
 
     observeEvent(input$save_unsaved_module, {
+        if (!identical(unsaved_module$dataset, dataset())) {
+            showNotification(glue("Choose the dataset {unsaved_module$dataset} first"), type = "warning")
+            req(FALSE)
+        }
         removeNotification(ns("unsaved_module"))
-        req(identical(unsaved_module$dataset, dataset()), unsaved_module$module %in% levels(gene_modules()$module))
+        req(unsaved_module$module %in% levels(gene_modules()$module))
         # (a gene is in one module: without the genes that were added to others in the meantime)
         other_genes <- gene_modules()$gene[!(gene_modules()$module %in% unsaved_module$module)]
         save_module(unsaved_module$module, setdiff(unsaved_module$genes, other_genes))

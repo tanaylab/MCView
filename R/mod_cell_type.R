@@ -184,15 +184,20 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
             chosen_cell_types <- reactiveVal()
             previous_choices <- NULL
             previous_choice <- NULL # a list with the input's value, until it changes
+            kept_choice <- NULL # the choice for the next time the selector is rendered, when only the order changed
             observe(priority = 1, {
                 req(metacell_types())
                 req(cell_type_colors())
                 req(input$x_axis_type)
                 choices <- as.character(cell_types_in_order(cell_type_colors(), metacell_types()$cell_type))
                 chosen <- if (input$x_axis_type == "cell_types") input$boxplot_cell_types else input$cell_type_filter
-                if (!identical(previous_choices, choices)) {
+                if (is.null(previous_choice) && !is.null(chosen) && !identical(previous_choices, choices) && setequal(previous_choices, choices)) {
+                    previous_choices <<- choices
+                    kept_choice <<- chosen
+                } else if (!identical(previous_choices, choices)) {
                     previous_choices <<- choices
                     previous_choice <<- list(chosen)
+                    kept_choice <<- NULL
                 } else if (!identical(previous_choice, list(chosen))) {
                     previous_choice <<- NULL
                 }
@@ -203,6 +208,8 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
             # Dynamic cell type selector based on x-axis type
             output$cell_type_selector_ui <- renderUI({
                 req(input$x_axis_type)
+                selected <- kept_choice %||% cell_type_choices()
+                kept_choice <<- NULL
 
                 if (input$x_axis_type == "cell_types") {
                     # For cell types on x-axis, we need to call the cell_type_selector function
@@ -217,7 +224,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                             checkboxGroupInput(ns("boxplot_cell_types"),
                                 "Cell types:",
                                 choices = cell_type_choices(),
-                                selected = cell_type_choices()
+                                selected = selected
                             )
                         ),
                         div(
@@ -244,7 +251,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         checkboxGroupInput(ns("cell_type_filter"),
                             "Filter by cell types:",
                             choices = cell_type_choices(),
-                            selected = cell_type_choices()
+                            selected = selected
                         )
                     )
                 }

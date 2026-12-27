@@ -69,6 +69,11 @@ write_app_file <- function(object, dir, name) {
             tmp <- tempfile(paste0(".", sub("^\\.", "", name), "-"), tmpdir = dir)
             on.exit(unlink(tmp), add = TRUE)
             qs2::qs_save(object, tmp)
+            # readable by whoever can read the dataset: "Run locally" and create_bundle() copy also the hidden files
+            mc_mat_file <- list.files(dir, pattern = "^mc_mat\\.", full.names = TRUE)
+            if (length(mc_mat_file) > 0) {
+                Sys.chmod(tmp, file.mode(mc_mat_file[1]), use_umask = FALSE)
+            }
             file.rename(tmp, file)
         },
         error = function(e) FALSE,
