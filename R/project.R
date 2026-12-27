@@ -28,6 +28,13 @@ source_metacells_file_path <- function(path) {
 
 add_metacells_file <- function(path, metacells_file, copy = FALSE) {
     dest <- source_metacells_file_path(path)
+    if (fs::file_exists(dest) && fs::path_real(metacells_file) == fs::path_real(dest)) {
+        if (!fs::link_exists(dest)) {
+            return(invisible(NULL)) # imported from the project's own copy
+        }
+        # dest is deleted below, and metacells_file can be dest itself
+        metacells_file <- fs::path_real(dest)
+    }
     if (fs::file_exists(dest)) {
         try(fs::file_delete(dest))
     }
@@ -312,16 +319,16 @@ create_project <- function(project,
 #' @inheritDotParams gert::git_clone
 #' @examples
 #' \dontrun{
-#' MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC")
+#' MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC_bundle")
 #'
 #' # latest release
-#' MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC", self_contained = TRUE)
+#' MCView::create_bundle(project = "PBMC", path = getwd(), name = "PBMC_bundle", self_contained = TRUE)
 #'
 #' # development version
 #' MCView::create_bundle(
 #'     project = "PBMC",
 #'     path = getwd(),
-#'     name = "PBMC",
+#'     name = "PBMC_bundle",
 #'     self_contained = TRUE,
 #'     branch = NULL
 #' )
@@ -330,7 +337,7 @@ create_project <- function(project,
 #' MCView::create_bundle(
 #'     project = "PBMC",
 #'     path = getwd(),
-#'     name = "PBMC",
+#'     name = "PBMC_bundle",
 #'     self_contained = TRUE,
 #'     branch = "feat@atlas-projection"
 #' )
@@ -343,6 +350,9 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         cli::cli_abort("{.path {project}} does not exists.")
     }
     if (fs::dir_exists(bundle_dir)) {
+        if (fs::path_has_parent(fs::path_real(project), fs::path_real(bundle_dir))) {
+            cli::cli_abort("The bundle cannot be created at {.path {bundle_dir}}, since it is the project itself or contains it. Please choose a different {.field name} or {.field path}.")
+        }
         if (overwrite) {
             fs::dir_delete(bundle_dir)
             fs::dir_create(bundle_dir)
@@ -416,7 +426,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
 
 add_to_config <- function(file, ...) {
     config <- yaml::read_yaml(file)
-    config <- c(config, list(...))
+    config <- utils::modifyList(config, list(...))
     yaml::write_yaml(config, file)
 }
 
