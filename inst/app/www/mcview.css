@@ -1,3 +1,58 @@
+/* The page has one scrollbar, and the header stays at the top. The sidebar scrolls by itself: the sidebar of
+   some tabs (e.g. Markers) is several screens long, and it used to scroll with the page, so that the plot was
+   out of view while using the inputs below the first screen. In narrower windows AdminLTE hides the sidebar. */
+@media (min-width: 768px) {
+    .wrapper {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+        overflow-x: clip;
+    }
+
+    .main-header {
+        position: sticky;
+        top: 0;
+    }
+
+    .main-sidebar {
+        position: fixed;
+        bottom: 0;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #5b6b73 transparent;
+    }
+
+    .control-sidebar {
+        position: fixed;
+        bottom: 0;
+        overflow-y: auto;
+    }
+
+    /* (AdminLTE's script sets it to the height of the sidebar) */
+    .content-wrapper {
+        min-height: calc(100vh - 101px) !important;
+    }
+}
+
+/* A tab is as high as its columns, also when they are not in a row() */
+.tab-content > .tab-pane.active {
+    display: flow-root;
+}
+
+/* The menus of the sidebar's pickers: as wide as the sidebar, which cuts what is out of it, with long names
+   on several lines. */
+.main-sidebar .bootstrap-select .dropdown-menu {
+    max-width: 100%;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
    --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
    shrinks with its box so that the numbers fit in it. */
