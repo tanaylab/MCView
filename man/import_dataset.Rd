@@ -157,7 +157,8 @@ log fraction (mc_fp) above this this value}
   }}
 }
 \value{
-invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}
+invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}, without the matrices that MCView
+doesn't use (e.g. the \code{total_umis} layer and \code{obsp$umap_distances}).
 }
 \description{
 Read an \code{anndata} file which is the output of python \code{metacells} package,

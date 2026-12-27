@@ -72,7 +72,8 @@
 #' @param overwrite if a dataset with the same name already exists, overwrite it. Otherwise, an error would be thrown.
 #' @param copy_source_file if TRUE, copy the source file to the project cache directory. If FALSE, create a symbolic link to the source file.
 #'
-#' @return invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}
+#' @return invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}, without the matrices that MCView
+#' doesn't use (e.g. the \code{total_umis} layer and \code{obsp$umap_distances}).
 #'
 #'
 #' @examples
@@ -183,6 +184,7 @@ import_dataset <- function(project,
 
         cli_alert_info("Reading {.file {anndata_file}}")
         adata <- read_h5ad(anndata_file)
+        drop_unused_matrices(adata)
         anndata_name <- anndata_file
     }
 
@@ -782,6 +784,30 @@ count_positive_by_row <- function(mat) {
 col_maxs <- function(mat) {
     maxs <- lapply(index_blocks(ncol(mat), nrow(mat)), function(j) matrixStats::colMaxs(as.matrix(mat[, j, drop = FALSE]), na.rm = TRUE, useNames = FALSE))
     stats::setNames(as.numeric(unlist(maxs)), colnames(mat))
+}
+
+# Delete the matrices that the import doesn't use from an anndata object that was read from a file, in place. They can
+# be larger than those it uses: umap_distances has a value for each pair of metacells, and layers such as total_umis
+# are dense.
+drop_unused_matrices <- function(adata) {
+    used <- list(
+        layers = c("inner_fold", "inner_stdev_log", "zeros", "corrected_fraction", "projected_fraction", "projected_fold"),
+        obsp = "obs_outgoing_weights",
+        varp = "var_similarity"
+    )
+    tryCatch(
+        {
+            # the python object: the fields of the R object are converted copies
+            py_adata <- adata$.__enclos_env__$private$.anndata
+            for (slot in names(used)) {
+                for (field in setdiff(as.character(names(py_adata[[slot]])), used[[slot]])) {
+                    py_adata[[slot]]$pop(field)
+                }
+            }
+        },
+        error = function(e) cli_alert_verbose("Could not delete the unused matrices: {conditionMessage(e)}")
+    )
+    invisible(adata)
 }
 
 is_dataset_dir <- function(dir) {
