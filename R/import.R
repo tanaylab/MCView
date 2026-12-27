@@ -136,38 +136,66 @@ import_dataset <- function(project,
     project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
 
     if (missing(dataset)) {
-        dataset <- basename(project)
+        dataset <- basename(fs::path_abs(project))
         cli::cli_alert_info("Setting dataset name to {.field {dataset}}. Set {.field dataset} to a different name if you want to change it.")
     }
 
-    if (!grepl("^[A-Za-z0-9_.-]+$", dataset)) {
-        cli_abort("Dataset name can only contain letters, numbers, '.', '-' and '_'")
+    # a name that starts with a dot is a hidden directory (which dataset_ls() doesn't list), or the cache directory
+    # itself ('.') or the project ('..')
+    if (!grepl("^[A-Za-z0-9_-][A-Za-z0-9_.-]*$", dataset)) {
+        cli_abort("Dataset name can only contain letters, numbers, '.', '-' and '_', and cannot start with '.'")
     }
 
     cli_alert_info("Importing {.field {dataset}}")
 
+    cache_dir <- project_cache_dir(project)
+    dataset_dir <- fs::path(cache_dir, dataset)
+    # the previous dataset is kept in a hidden directory (which dataset_ls() doesn't list) until the import succeeds
+    prev_dataset_dir <- fs::path(cache_dir, paste0(".", dataset, ".previous"))
+
     # if dataset directory already exists and overwrite is FALSE - throw an error
-    if (fs::dir_exists(fs::path(project_cache_dir(project), dataset))) {
+    if (is_dataset_dir(dataset_dir) || is_dataset_dir(prev_dataset_dir)) {
         if (!overwrite) {
             cli_abort("Dataset {.field {dataset}} already exists in project {.field {project}}. If you want to overwrite it, set {.field overwrite=TRUE}.")
         } else {
             cli_alert_warning("Dataset {.field {dataset}} already exists in project {.field {project}}. Overwriting it.")
         }
-        # delete the dataset directory
-        fs::dir_delete(fs::path(project_cache_dir(project), dataset))
     }
 
-    cache_dir <- project_cache_dir(project)
+    if (is_dataset_dir(prev_dataset_dir)) {
+        # left by an import that was killed: dataset_dir is only what that import wrote
+        delete_dataset_dir(dataset_dir)
+    } else if (is_dataset_dir(dataset_dir) && !file.rename(dataset_dir, prev_dataset_dir)) {
+        cli_abort("Could not move the existing dataset {.file {dataset_dir}}. Do you have write permissions?")
+    }
 
-    # a failed import leaves no partial dataset, which would stop the app from loading the project
-    dataset_dir <- fs::path(cache_dir, dataset)
+    # a failed import leaves no partial dataset, which would stop the app from loading the project, and restores the
+    # previous dataset
     imported <- FALSE
-    on.exit(if (!imported && fs::dir_exists(dataset_dir)) fs::dir_delete(dataset_dir), add = TRUE)
+    on.exit(
+        {
+            if (imported) {
+                # renamed first: prev_dataset_dir must not stay if it can't be deleted, since the next import would
+                # take it for the dataset to restore
+                old_dataset_dir <- tempfile(paste0(".", dataset, ".old-"), tmpdir = cache_dir)
+                if (is_dataset_dir(prev_dataset_dir) && file.rename(prev_dataset_dir, old_dataset_dir)) {
+                    tryCatch(delete_dataset_dir(old_dataset_dir), error = function(e) cli_warn("Could not delete {.file {old_dataset_dir}}, which holds the previous dataset: {conditionMessage(e)}"))
+                }
+            } else {
+                delete_dataset_dir(dataset_dir)
+                if (is_dataset_dir(prev_dataset_dir) && file.rename(prev_dataset_dir, dataset_dir)) {
+                    cli_alert_info("The import failed. The previous {.field {dataset}} dataset was restored.")
+                }
+            }
+        },
+        add = TRUE
+    )
 
     # if anndata is an anndata object - just use it
     if (inherits(anndata_file, "AnnDataR6")) {
         cli_alert_info("Using the provided anndata object")
         adata <- anndata_file
+        anndata_name <- "anndata object"
     } else {
         if (!fs::file_exists(anndata_file)) {
             cli_abort("{.file {anndata_file}} doesn't exist. Maybe there is a typo?")
@@ -702,7 +730,25 @@ import_dataset <- function(project,
 #'
 #' @export
 dataset_rm <- function(project, dataset) {
-    fs::dir_delete(fs::path(project_cache_dir(project), dataset))
+    missing_datasets <- setdiff(dataset, dataset_ls(project))
+    if (length(missing_datasets) > 0) {
+        cli_abort("Dataset {.field {missing_datasets}} doesn't exist in project {.field {project}}.")
+    }
+    purrr::walk(fs::path(project_cache_dir(project), dataset), delete_dataset_dir)
+}
+
+is_dataset_dir <- function(dir) {
+    fs::dir_exists(dir) || fs::link_exists(dir)
+}
+
+# Delete a dataset's directory if it exists. When it is a link (e.g. to a dataset of another project), only the link
+# is deleted.
+delete_dataset_dir <- function(dir) {
+    if (fs::link_exists(dir)) {
+        fs::link_delete(dir)
+    } else if (fs::dir_exists(dir)) {
+        fs::dir_delete(dir)
+    }
 }
 
 #' List datasets in a project
