@@ -81,7 +81,7 @@ The title of the app. This would be shown on the top left of the screen.
 
 ### tabs
 
-Controls which tabs to show in the left sidebar and their order. The app opens on the "About" tab, wherever it is in the list, and without it on the first tab. Options are: 
+Controls which tabs to show in the left sidebar and their order. The app opens on the "About" tab when the first tab in the list is "QC" (as in the default list), and otherwise on the first tab. Options are: 
 
 ```yaml
 ["QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About"]

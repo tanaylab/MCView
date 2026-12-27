@@ -237,7 +237,7 @@ create_project_config_file <- function(project_dir,
 #'
 #' @param project path of the project
 #' @param title The title of the app. This would be shown on the top left of the screen.
-#' @param tabs Controls which tabs to show in the left sidebar and their order. The app opens on "About", or on the first tab without it. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
+#' @param tabs Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
 #' @param selected_gene1,selected_gene2 The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.
 #' @param selected_mc1,selected_mc2 The default metacells that would be selected in the Diff. Expression tab.
 #' @param datasets A named list with additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots.

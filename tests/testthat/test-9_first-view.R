@@ -120,6 +120,9 @@ test_that("the app opens on the About tab, and stays in the current tab when the
     # without About shinydashboard opens the first tab
     config$tabs <<- c("QC", "Genes")
     testServer(app_server, expect_identical(menu_selection(output$menu), c(qc = FALSE, gene_mc = FALSE)))
+    # and also in a project that starts with another tab than the default
+    config$tabs <<- c("Genes", "QC", "About")
+    testServer(app_server, expect_identical(menu_selection(output$menu), c(gene_mc = FALSE, qc = FALSE, about = FALSE)))
 })
 
 test_that("the plot of the genes in About is drawn after the 2D projection", {

@@ -56,9 +56,10 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
-        # open on the About tab, and stay in the current tab when the menu is rendered again (another dataset or tabs):
-        # without a selected item (e.g. no About tab) the first tab is opened
-        current_tab <- isolate(input$tab_sidebar) %||% "about"
+        # open on the About tab, unless the project was configured to start with another tab than the default (QC), and
+        # stay in the current tab when the menu is rendered again (another dataset or tabs): without a selected item
+        # the first tab is opened
+        current_tab <- isolate(input$tab_sidebar) %||% if (config$tabs[1] == "QC") "about"
         items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
             shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon), selected = identical(.x$module_name, current_tab))
         })
