@@ -699,7 +699,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     local_metacells <- zoom_metacells()
                     if (!is.null(filtered_metacells)) {
                         local_metacells <- intersect(local_metacells %||% filtered_metacells, filtered_metacells)
-                        req(any(local_metacells %in% metacell_types()$metacell))
+                        if (!any(local_metacells %in% metacell_types()$metacell)) {
+                            return(matrix(numeric(0), nrow = length(markers()), ncol = 0, dimnames = list(markers(), NULL)))
+                        }
                     }
                 }
 
@@ -915,17 +917,22 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 showNotification(glue("Applied changes - updating heatmap..."), type = "message")
             })
 
-            # In the title of the box: how many metacells are shown when some are not, and why
-            output$shown_metacells <- renderUI({
-                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+            # Why some of the metacells are not shown
+            shown_filters <- function() {
                 params <- applied_params()
-                zoomed <- length(metacell_filter()) > 0
-                filters <- c(
+                c(
                     if (!all(metacell_types()$cell_type %in% params$selected_cell_types)) "cell types",
                     if (isTRUE(params$enable_categorical_filter)) params$categorical_filter_field,
                     if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) "clipboard",
-                    if (zoomed) "zoom"
+                    if (length(metacell_filter()) > 0) "zoom"
                 )
+            }
+
+            # In the title of the box: how many metacells are shown when some are not, and why
+            output$shown_metacells <- renderUI({
+                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+                zoomed <- length(metacell_filter()) > 0
+                filters <- shown_filters()
                 req(length(filters) > 0) # before mat(), which a cached plot doesn't need
                 metacells <- colnames(mat())
                 if (zoomed) {
@@ -1127,13 +1134,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     req(input$midpoint < lfp_range()[2])
 
                     m <- mat()
-                    req(m)
-
                     m <- filter_heatmap_by_metacell(m, metacell_filter())
+                    # (all that the message depends on is in the key of the cache)
+                    validate(need(ncol(m) > 0, no_metacells_message(metacell_types(), cell_type_colors(), shown_filters())))
                     metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
 
                     req(nrow(m) > 0)
-                    req(ncol(m) > 0)
                     gene_colors <- get_gene_colors(
                         rownames(m),
                         lateral_genes = get_mc_data(dataset(), "lateral_genes"),
@@ -1320,6 +1326,22 @@ print.gt_custom <- function(x) {
         build = build,
         gtable = x$gtable
     ), class = "ggplot_build_gtable")
+}
+
+# Why a heatmap has no metacells to show. filters: what was chosen (see shown_filters())
+no_metacells_message <- function(metacell_types, cell_type_colors, filters) {
+    if (!any(metacell_types$cell_type %in% all_cell_types(cell_type_colors))) {
+        examples <- function(x) paste(utils::head(unique(as.character(x)), 3), collapse = ", ")
+        return(glue(
+            "No metacells to show: the cell types of the metacells ({examples(metacell_types$cell_type)}...) are not in the list of ",
+            "cell types and colors ({examples(cell_type_colors$cell_type)}...). ",
+            "The files metacell_types.tsv and cell_type_colors.tsv of the project don't match."
+        ))
+    }
+    if (length(filters) == 0) {
+        return("No metacells to show.")
+    }
+    glue("No metacells to show with the chosen {paste(filters, collapse = ' and ')}.")
 }
 
 # The place of the hover text of a plot of width x height, next to the mouse at x, y (all in pixels of the page): on the
