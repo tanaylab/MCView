@@ -59,7 +59,7 @@ test_that("calc_diff_expr p-values match chisq.test", {
     f <- abs(df$diff) >= 1.5
     expect_gt(sum(f), 500)
     m <- mat[df$gene[f], ]
-    tots <- colSums(m)
+    tots <- colSums(mat)
     expected <- apply(m, 1, function(x) suppressWarnings(stats::chisq.test(matrix(c(x, tots), nrow = 2))$p.value))
     expect_identical(df$pval[f], unname(expected))
     expect_true(all(is.na(df$pval[!f])))
@@ -67,7 +67,7 @@ test_that("calc_diff_expr p-values match chisq.test", {
     # a single gene far from the diagonal
     mat1 <- rbind(g1 = c(a = 500, b = 3), g2 = c(a = 5000, b = 300))
     df1 <- calc_diff_expr(mat1, t(t(mat1) / colSums(mat1)) + 1e-5, c("a", "b"))
-    expect_identical(df1$pval[df1$gene == "g1"], suppressWarnings(stats::chisq.test(matrix(c(500, 3, 500, 3), nrow = 2))$p.value))
+    expect_identical(df1$pval[df1$gene == "g1"], suppressWarnings(stats::chisq.test(matrix(c(500, 3, 5500, 303), nrow = 2))$p.value))
 })
 
 test_that("calc_obs_exp_mc_df tests the counts of the chosen metacell", {
@@ -83,7 +83,7 @@ test_that("calc_obs_exp_mc_df tests the counts of the chosen metacell", {
     f <- !is.na(df$pval)
     expect_gt(sum(f), 100)
     m <- cbind(obs[df$gene[f], "mc4"], proj[df$gene[f], "mc4"])
-    tots <- colSums(m)
+    tots <- c(sum(obs[, "mc4"]), sum(proj[, "mc4"]))
     expected <- apply(m, 1, function(x) suppressWarnings(stats::chisq.test(matrix(c(x, tots), nrow = 2))$p.value))
     expect_equal(df$pval[f], unname(expected))
     expect_equal(df$Observed, unname(obs[df$gene, "mc4"] / sum(obs[, "mc4"]) + 1e-5))
