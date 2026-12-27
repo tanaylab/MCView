@@ -120,6 +120,15 @@ test_that("the app opens on the About tab, and stays in the current tab when the
     # without About shinydashboard opens the first tab
     config$tabs <<- c("QC", "Genes")
     testServer(app_server, expect_identical(menu_selection(output$menu), c(qc = FALSE, gene_mc = FALSE)))
+    # a session that gets uncompressed plots has its own cache, which doesn't keep a heatmap that waits for its clustering
+    testServer(app_server, {
+        session$setInputs(no_plot_compression = TRUE)
+        cache <- shiny::getShinyOption("cache")
+        cache$set("waits", list(value = structure(class = c("clustering_running", "error", "condition"), list(message = ""))))
+        cache$set("done", list(value = 1))
+        expect_true(cache$exists("done"))
+        expect_false(cache$exists("waits"))
+    })
     # and also in a project that starts with another tab than the default
     config$tabs <<- c("Genes", "QC", "About")
     testServer(app_server, expect_identical(menu_selection(output$menu), c(gene_mc = FALSE, qc = FALSE, about = FALSE)))
