@@ -626,3 +626,21 @@ input[type="radio"] {
 .mcv-value-boxes .small-box.bg-red h3 {
     color: #c9302c;
 }
+
+/* ---- About: the headings of a page of text, below the title of the box */
+#shiny-tab-about .box-body h1 {
+    font-size: 24px;
+}
+
+#shiny-tab-about .box-body h2 {
+    font-size: 20px;
+}
+
+#shiny-tab-about .box-body h4 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#shiny-tab-about .box-body h4[id$="dataset_summary"] {
+    font-size: 20px;
+}
