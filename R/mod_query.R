@@ -110,6 +110,7 @@ mod_query_ui <- function(id) {
                     height = "50vh",
                     uiOutput(ns("gene_metadata_cell_type_selector")),
                     checkboxInput(ns("gene_metadata_any_cell_type"), "Any cell type", value = FALSE),
+                    downloadButton(ns("download_gene_metadata"), "Export", title = "Download the genes of the chosen cell types as a CSV file (the filters above the columns are not applied)"),
                     shinycssloaders::withSpinner(
                         DT::dataTableOutput(ns("gene_metadata_table"))
                     )
@@ -441,6 +442,15 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 showNotification(glue("selecting {gene}"))
                 shinyWidgets::updatePickerInput(session, "axis_var", selected = gene)
             })
+
+            output$download_gene_metadata <- downloadHandler(
+                filename = function() paste0("gene_metadata-", dataset(), "-", Sys.Date(), ".csv"),
+                content = function(file) {
+                    req(current_gene_table())
+                    # (without the filters of the columns: the browser doesn't send the rows that pass them, see dt_filter_without_rows_all)
+                    fwrite(current_gene_table(), file)
+                }
+            )
 
             output$gene_metadata_table <- DT::renderDataTable(
                 {
