@@ -98,7 +98,8 @@ mod_gene_mc_server <- function(id, dataset, metacell_types, cell_type_colors, ge
                     input$expr_range,
                     input$lfp,
                     proj_color_var(input),
-                    if (isTRUE(input$color_proj %in% c("Gene module", "Scatter Axis"))) gene_modules(), # the module's genes can change
+                    # the module's genes can change
+                    if (isTRUE(input$color_proj == "Gene module") || (isTRUE(input$color_proj == "Scatter Axis") && isTRUE(input[[paste0(input$scatter_axis_proj, "_axis_type")]] == "Gene module"))) gene_modules(),
                     clipboard_changed(),
                     input$graph_name,
                     input$legend_orientation,
