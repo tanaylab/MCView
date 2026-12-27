@@ -228,9 +228,15 @@ input[type="checkbox"]:focus-visible,
     transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
 }
 
-/* An open settings sidebar is over all the inputs of its box (those of input groups have a z-index of 2) */
+/* An open settings sidebar is over all the inputs of its box (those of input groups have a z-index of 2).
+   boxSidebar() sets its z-index in the element. */
 .direct-chat-contacts-open .direct-chat-contacts {
-    z-index: 5;
+    z-index: 5 !important;
+}
+
+/* The heights of the QC plots are a percent of the window: in a low or zoomed window only the axes were left */
+#shiny-tab-qc .plotly.html-widget {
+    min-height: 220px;
 }
 
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
