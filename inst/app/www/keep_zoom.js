@@ -2,10 +2,14 @@
 // the coloring zoomed out and turned the lasso back to a box. When the new plot has the same axes as the
 // shown one (x.zoomKey, see keep_zoom() in R), zoom it as the user did and keep the drag mode the user chose.
 (function() {
+    // (a compressed plot has no x yet: plot_data.js calls mcviewKeepZoom() when it is decompressed)
     $(document).on("shiny:value", function(e) {
         var el = e.target;
         if (!el || !el.classList || !el.classList.contains("plotly") || !e.value || !e.value.x) return;
-        var x = e.value.x;
+        window.mcviewKeepZoom(el, e.value.x);
+    });
+
+    window.mcviewKeepZoom = function(el, x) {
         var layout = x.layout || {};
         var last = el.mcviewZoom;
         // what was sent: plotly writes the user's zoom into the layout itself
@@ -40,7 +44,7 @@
                 setTimeout(apply, 25);
             }
         })();
-    });
+    };
 
     function axis(ax) {
         return JSON.stringify(ax ? [ax.autorange === true ? null : ax.range] : null);
