@@ -10,9 +10,11 @@
 mod_manifold_ui <- function(id) {
     ns <- NS(id)
     tagList(
-        generic_column(
-            width = 12,
-            projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh")
+        fluidRow(
+            generic_column(
+                width = 12,
+                projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE)
+            )
         )
     )
 }
@@ -44,16 +46,20 @@ mod_manifold_sidebar_ui <- function(id) {
             ),
             tags$hr(),
             # the gene choices are set by the server (see update_gene_select)
-            shinyWidgets::virtualSelectInput(ns("genes_to_add"),
-                label = "Add genes",
-                choices = NULL,
-                selected = c(),
-                multiple = TRUE,
-                showSelectedOptionsFirst = TRUE,
-                search = TRUE,
-                markSearchResults = TRUE,
-                searchByStartsWith = TRUE,
-                disableSelectAll = TRUE
+            div(
+                title = "Choose genes for the calculation of a new 2D projection. To see the expression of a gene, choose \"Color by: Gene\" below the plot.",
+                style = "cursor: help;",
+                shinyWidgets::virtualSelectInput(ns("genes_to_add"),
+                    label = "Add anchor genes",
+                    choices = NULL,
+                    selected = c(),
+                    multiple = TRUE,
+                    showSelectedOptionsFirst = TRUE,
+                    search = TRUE,
+                    markSearchResults = TRUE,
+                    searchByStartsWith = TRUE,
+                    disableSelectAll = TRUE
+                )
             ),
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add genes", size = "sm"),
             div(
@@ -189,13 +195,17 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
         function(input, output, session) {
             ns <- session$ns
 
-            top_correlated_selectors(input, output, session, dataset, metacell_types, ns, gene_modules = gene_modules)
+            help_observers(input, "gene_projection")
+            top_correlated_selector("color_proj_gene", "color_proj", "color_proj", input, output, session, dataset, ns, button_labels = "2D", ids = "proj2d", gene_modules = gene_modules, metacell_types = metacell_types)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session)
 
             clipboard_changed <- clipboard_changed_2d_reactive(input, globals)
 
             # 2D projection re-calculations
             observeEvent(input$recompute, {
+                if (length(globals$anchor_genes) == 0) {
+                    showNotification("Add anchor genes before recomputing the 2D projection.", type = "warning")
+                }
                 req(globals$anchor_genes)
                 showNotification("Recomputing 2D projection")
                 # reactive values can't be read inside the future
@@ -255,6 +265,10 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$add_genes, {
+                if (length(input$genes_to_add) == 0) {
+                    showNotification("Select the genes to add first.", type = "warning")
+                }
+                req(input$genes_to_add)
                 new_anchors <- sort(unique(c(globals$anchor_genes, input$genes_to_add)))
                 names(new_anchors) <- add_gene_modules(new_anchors, dataset(), gene_modules())
                 globals$anchor_genes <- new_anchors
@@ -344,6 +358,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 })
                 req(mc2d)
                 globals$mc2d <- mc2d
+                shinyjs::show("reset")
             })
 
 
@@ -368,6 +383,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 })
                 req(mc2d)
                 globals$mc2d <- mc2d
+                shinyjs::show("reset")
             })
 
             # Projection plots

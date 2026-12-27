@@ -69,6 +69,7 @@ app_ui <- function(request) {
             ),
             shinydashboardPlus::controlbarItem(
                 "Options",
+                helpText("For the images that the camera button of the plots downloads (it appears at the top of each plot). An empty width or height is the size on the screen."),
                 selectInput("plotly_format", label = "Download format", choices = c("png", "svg", "jpeg", "webp"), selected = "svg"),
                 numericInput("plotly_width", label = "Download width (px)", value = NULL, min = 700, max = 10000, step = 100),
                 numericInput("plotly_height", label = "Download height (px)", value = NULL, min = 450, max = 10000, step = 100),
@@ -126,11 +127,11 @@ app_ui <- function(request) {
         title = app_title,
         shinydashboardPlus::dashboardHeader(
             title = app_title,
+            controlbarIcon = icon("gears", title = "Settings: tabs, dataset, format of downloaded plots and theme"),
             tags$li(
-                title = "",
                 class = "dropdown",
                 style = "margin-top: 7.5px; margin-bottom: 7.5px;",
-                shinyWidgets::actionBttn(
+                tagAppendAttributes(shinyWidgets::actionBttn(
                     inputId = "clipboard_modal",
                     label = "Clipboard",
                     icon = NULL,
@@ -138,8 +139,8 @@ app_ui <- function(request) {
                     size = "sm",
                     block = FALSE,
                     no_outline = FALSE
-                ),
-                shinyWidgets::actionBttn(
+                ), title = "A list of metacells to filter or color plots by"),
+                tagAppendAttributes(shinyWidgets::actionBttn(
                     inputId = "download_data_modal",
                     label = "Download data",
                     icon = NULL,
@@ -147,8 +148,8 @@ app_ui <- function(request) {
                     size = "sm",
                     block = FALSE,
                     no_outline = FALSE
-                ),
-                shinyWidgets::actionBttn(
+                ), title = "Download the metacells data as an AnnData (h5ad) file"),
+                tagAppendAttributes(shinyWidgets::actionBttn(
                     inputId = "download_modal",
                     label = "Run locally",
                     icon = NULL,
@@ -156,7 +157,7 @@ app_ui <- function(request) {
                     size = "sm",
                     block = FALSE,
                     no_outline = FALSE
-                )
+                ), title = "Download the app and run it on your computer")
             )
         ),
         sidebar = sidebar,

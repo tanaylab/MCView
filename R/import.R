@@ -72,7 +72,8 @@
 #' @param overwrite if a dataset with the same name already exists, overwrite it. Otherwise, an error would be thrown.
 #' @param copy_source_file if TRUE, copy the source file to the project cache directory. If FALSE, create a symbolic link to the source file.
 #'
-#' @return invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}
+#' @return invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}, without the matrices that MCView
+#' doesn't use (e.g. the \code{total_umis} layer and \code{obsp$umap_distances}).
 #'
 #'
 #' @examples
@@ -183,6 +184,7 @@ import_dataset <- function(project,
 
         cli_alert_info("Reading {.file {anndata_file}}")
         adata <- read_h5ad(anndata_file)
+        drop_unused_matrices(adata)
         anndata_name <- anndata_file
     }
 
@@ -201,13 +203,13 @@ import_dataset <- function(project,
         adata <- adata[!adata$obs$hidden, ]
     }
 
-    duplicated_genes <- unique(colnames(adata$X)[duplicated(colnames(adata$X))])
+    duplicated_genes <- unique(adata$var_names[duplicated(adata$var_names)])
     if (length(duplicated_genes) > 0) {
         cli_abort("Some gene names appear more than once in {.file {anndata_name}}: {.val {duplicated_genes}}. Please make them unique (e.g. using {.code adata.var_names_make_unique()} in python).")
     }
 
     # sort the gene names lexycographically
-    adata <- adata[, sort(colnames(adata$X))]
+    adata <- adata[, sort(adata$var_names)]
 
     cli_alert_info("Processing metacell matrix")
     if (is.null(adata$obs$total_umis)) {
@@ -220,13 +222,18 @@ import_dataset <- function(project,
     mc_mat <- t(adata$X * mc_sum)
     mc_mat <- as.matrix(mc_mat)
     rownames(mc_mat) <- modify_gene_names(rownames(mc_mat), gene_names)
+    # Here and below: free the python arrays of the matrices that were read from adata. They are as large as the matrices,
+    # but R doesn't count their size, so it can take long until it collects them.
+    gc()
 
     # also writes its gene and metacell names (mc_dimnames), which the app reads instead of the matrix
     serialize_shiny_data(mc_mat, "mc_mat", dataset = dataset, cache_dir = cache_dir)
 
     metacells <- colnames(mc_mat)
 
-    mc_egc <- t(t(mc_mat) / mc_sum)
+    # mc_mat is the only copy of the expression matrix that the import keeps: the fractions (egc) are computed for the
+    # genes that each step needs
+    get_egc <- function(genes = TRUE) metacell_fractions(mc_mat, mc_sum, genes)
 
     metadata <- load_metadata(metadata, metadata_fields, metacells, adata)
     if (!is.null(metadata)) {
@@ -252,7 +259,7 @@ import_dataset <- function(project,
     if (!is.null(layout) && !is.null(default_graph)) {
         update_2d_projection(project, dataset, layout, default_graph)
     } else {
-        load_default_2d_projection(project, dataset, adata, mc_egc, umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
+        load_default_2d_projection(project, dataset, adata, get_egc(), umap_anchors, min_umap_log_expr, umap_config, genes_per_anchor)
         if (!is.null(layout) || !is.null(default_graph)) { # only one of them was given: take the other from the default
             mc2d <- load_shiny_data("mc2d", dataset, cache_dir)
             update_2d_projection(project, dataset, layout %||% mc2d_to_df(mc2d), default_graph %||% rename(mc2d$graph, from = mc1, to = mc2))
@@ -270,7 +277,7 @@ import_dataset <- function(project,
 
     if (!has_name(adata$var, lateral_field)) {
         lateral_genes <- c()
-        lateral <- rep(FALSE, nrow(mc_egc))
+        lateral <- rep(FALSE, nrow(mc_mat))
     } else {
         lateral <- adata$var[, lateral_field]
         lateral_genes <- rownames(adata$var)[adata$var[, lateral_field]]
@@ -284,7 +291,7 @@ import_dataset <- function(project,
         noisy_genes <- rownames(adata$var)[adata$var[, "noisy_gene"]]
         noisy_genes <- modify_gene_names(noisy_genes, gene_names)
     } else {
-        noisy <- rep(FALSE, nrow(mc_egc))
+        noisy <- rep(FALSE, nrow(mc_mat))
         noisy_genes <- c()
     }
 
@@ -292,9 +299,9 @@ import_dataset <- function(project,
 
 
     if (!has_name(adata$var, "marker_gene")) {
-        marker_genes <- calc_marker_genes(mc_egc[!lateral, ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
+        marker_genes <- calc_marker_genes(get_egc(!lateral), 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     } else {
-        marker_genes <- calc_marker_genes(mc_egc[adata$var[, "marker_gene"], ], 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
+        marker_genes <- calc_marker_genes(get_egc(adata$var[, "marker_gene"]), 20, minimal_max_log_fraction = minimal_max_log_fraction, minimal_relative_log_fraction = minimal_relative_log_fraction)
     }
     # without the genes that make up metacells with too few markers (they have no fold)
     markers_with_fold <- marker_genes %>% filter(!is.na(fp))
@@ -306,7 +313,7 @@ import_dataset <- function(project,
     # cache metacell correlations of default marker genes
     cli_alert_info("Calculating metacell correlations of default marker genes")
     default_markers <- choose_markers(marker_genes, 100)
-    m_norm <- mc_egc[default_markers, ] + 1e-5
+    m_norm <- get_egc(default_markers) + 1e-5
     mc_fp_markers <- m_norm / apply(m_norm, 1, median, na.rm = TRUE)
     zero_mcs <- colSums(abs(mc_fp_markers) > 0) < 2
     mc_fp_markers <- mc_fp_markers[, !zero_mcs, drop = FALSE]
@@ -314,9 +321,10 @@ import_dataset <- function(project,
     default_markers_dist <- cor_dist(mc_fp_markers)
     serialize_shiny_data(default_markers_dist, "default_markers_dist", dataset = dataset, cache_dir = cache_dir)
     serialize_shiny_data(default_markers, "default_markers", dataset = dataset, cache_dir = cache_dir)
+    rm(m_norm, mc_fp_markers, default_markers_dist)
 
     # serialize the inner fold matrix (if exists)
-    if (!is.null(adata$layers[["inner_fold"]])) {
+    if ("inner_fold" %in% names(adata$layers)) {
         cli_alert_info("Processing inner-folds matrix")
         inner_fold_mat <- t(adata$layers[["inner_fold"]])
         rownames(inner_fold_mat) <- rownames(mc_mat)
@@ -325,9 +333,11 @@ import_dataset <- function(project,
 
         serialize_shiny_data(inner_fold_mat, "inner_fold_mat", dataset = dataset, cache_dir = cache_dir)
 
+        gc()
+
         cli_alert_info("Calculating top inner-fold genes")
         inner_fold_genes <- rownames(inner_fold_mat)[Matrix::rowSums(inner_fold_mat) > 0]
-        inner_fold_gene_metacells <- matrixStats::rowSums2(as.matrix(inner_fold_mat[inner_fold_genes, , drop = FALSE]) > 0)
+        inner_fold_gene_metacells <- count_positive_by_row(inner_fold_mat[inner_fold_genes, , drop = FALSE])
         # fp here is the number of non-zero entries per gene
         marker_genes_inner_fold <- tibble(gene = inner_fold_genes, fp = inner_fold_gene_metacells) %>%
             arrange(desc(fp))
@@ -335,7 +345,7 @@ import_dataset <- function(project,
         add_tab("Inner-fold", project)
     }
 
-    if (!is.null(adata$layers[["inner_stdev_log"]])) {
+    if ("inner_stdev_log" %in% names(adata$layers)) {
         cli_alert_info("Processing inner-stdev matrix")
         inner_stdev_mat <- t(adata$layers[["inner_stdev_log"]])
         rownames(inner_stdev_mat) <- rownames(mc_mat)
@@ -344,9 +354,11 @@ import_dataset <- function(project,
 
         serialize_shiny_data(inner_stdev_mat, "inner_stdev_mat", dataset = dataset, cache_dir = cache_dir)
 
+        gc()
+
         cli_alert_info("Calculating top inner-stdev genes")
         inner_stdev_genes <- rownames(inner_stdev_mat)[Matrix::rowSums(inner_stdev_mat) > 0]
-        inner_stdev_gene_metacells <- matrixStats::rowSums2(as.matrix(inner_stdev_mat[inner_stdev_genes, , drop = FALSE]) > 0)
+        inner_stdev_gene_metacells <- count_positive_by_row(inner_stdev_mat[inner_stdev_genes, , drop = FALSE])
         # fp here is the number of non-zero entries per gene
         marker_genes_inner_stdev <- tibble(gene = inner_stdev_genes, fp = inner_stdev_gene_metacells) %>%
             arrange(desc(fp))
@@ -396,7 +408,7 @@ import_dataset <- function(project,
                 as_tibble()
         } else if (cluster_metacells) {
             cli_alert_info("Clustering in order to get initial annotation.")
-            feat_mat <- mc_egc[choose_markers(marker_genes, 1e3), ]
+            feat_mat <- get_egc(choose_markers(marker_genes, 1e3))
 
             km <- cluster_egc(feat_mat, verbose = verbose, k = cluster_k)
             metacell_types <- km$clusters %>%
@@ -418,7 +430,7 @@ import_dataset <- function(project,
 
         if (length(missing_cell_types) > 0) {
             cli_alert_warning("The following cell types are missing from the color annotations: {.field {missing_cell_types}}. Adding them to the color annotations with random colors.")
-            new_cell_type_colors <- color_cell_types(adata, mc_egc, metacell_types, choose_markers(marker_genes, 1e3)) %>%
+            new_cell_type_colors <- color_cell_types(adata, metacell_types, get_egc(choose_markers(marker_genes, 1e3))) %>%
                 filter(cell_type %in% missing_cell_types) %>%
                 mutate(cell_type = as.character(cell_type))
 
@@ -447,7 +459,7 @@ import_dataset <- function(project,
                 cli_abort("The following cell types do not have colors at the atlas: {.field {types_without_colors}}. To fix it either provide {.code cell_type_colors_file} or add the cell type(s) to the atlas colors.")
             }
         } else {
-            cell_type_colors <- color_cell_types(adata, mc_egc, metacell_types, choose_markers(marker_genes, 1e3))
+            cell_type_colors <- color_cell_types(adata, metacell_types, get_egc(choose_markers(marker_genes, 1e3)))
         }
     }
 
@@ -461,7 +473,7 @@ import_dataset <- function(project,
 
     # filter metacell_types to contain only metacells that are included in mc_mat
     metacell_types <- metacell_types %>%
-        filter(metacell %in% colnames(mc_mat)) %>%
+        filter(metacell %in% metacells) %>%
         as_tibble()
 
     serialize_shiny_data(metacell_types, "metacell_types", dataset = dataset, cache_dir = cache_dir, flat = TRUE)
@@ -473,13 +485,14 @@ import_dataset <- function(project,
     }
     serialize_shiny_data(gene_modules, "gene_modules", dataset = dataset, cache_dir = cache_dir, flat = TRUE)
 
-    if (!is.null(adata$varp$var_similarity)) {
-        if (!methods::is(adata$varp$var_similarity, "sparseMatrix")) {
+    var_similarity <- adata$varp$var_similarity
+    if (!is.null(var_similarity)) {
+        if (!methods::is(var_similarity, "sparseMatrix")) {
             cli_abort("{.field var_similarity} matrix is not a sparse matrix. This probably means that you are running an old version of the {.field metacells} python moudle. Please update the module, rerun {.field compute_for_mcview} and try again.")
         }
         cli_alert_info("Loading previously calculated 30 correlated and anti-correlated genes for each gene")
 
-        gg_mc_top_cor <- Matrix::summary(adata$varp$var_similarity) %>%
+        gg_mc_top_cor <- Matrix::summary(var_similarity) %>%
             rlang::set_names(c("gene1", "gene2", "cor")) %>%
             mutate(
                 gene1 = adata$var_names[gene1],
@@ -511,12 +524,22 @@ import_dataset <- function(project,
     } else {
         if (calc_gg_cor) {
             cli_alert_info("Calculating top 30 correlated and anti-correlated genes for each gene")
-            gg_mc_top_cor <- calc_gg_mc_top_cor(mc_egc, k = 30)
+            gg_mc_top_cor <- calc_gg_mc_top_cor(get_egc(), k = 30)
             serialize_shiny_data(gg_mc_top_cor, "gg_mc_top_cor", dataset = dataset, cache_dir = cache_dir)
         } else {
             cli_alert_info("Skipping calculation of top 30 correlated and anti-correlated genes for each gene. Some features in the app would not be available")
         }
     }
+
+    # by blocks of genes; the rest of the import doesn't need mc_mat
+    egc_stats <- purrr::map(gene_blocks(nrow(mc_mat), ncol(mc_mat)), ~ {
+        egc <- mc_mat[.x, , drop = FALSE] / rep(as.vector(mc_sum), each = length(.x))
+        list(mean = rowMeans(egc), max = matrixStats::rowMaxs(egc))
+    })
+    mean_egc <- unlist(purrr::map(egc_stats, "mean"))
+    max_egc <- unlist(purrr::map(egc_stats, "max"))
+    rm(mc_mat, egc_stats)
+    gc()
 
     # cell metadata
     if (!is.null(cell_metadata)) {
@@ -531,43 +554,43 @@ import_dataset <- function(project,
         rownames_to_column("metacell") %>%
         select(metacell, umis = total_umis, cells = grouped)
 
-    if (!is.null(adata$layers[["inner_fold"]])) {
-        max_inner_fold <- apply(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes), , drop = FALSE], 2, max, na.rm = TRUE) %>%
+    if ("inner_fold" %in% names(adata$layers)) {
+        # the matrix is without the noisy genes
+        max_inner_fold <- col_maxs(inner_fold_mat) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold")
-        max_inner_fold_no_lateral <- apply(inner_fold_mat[!(rownames(inner_fold_mat) %in% noisy_genes) & !(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE], 2, max, na.rm = TRUE) %>%
+        max_inner_fold_no_lateral <- col_maxs(inner_fold_mat[!(rownames(inner_fold_mat) %in% lateral_genes), , drop = FALSE]) %>%
             tibble::enframe(name = "metacell", value = "max_inner_fold_no_lateral")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_fold, by = "metacell") %>%
             left_join(max_inner_fold_no_lateral, by = "metacell")
     }
 
-    if (!is.null(adata$layers[["inner_stdev_log"]])) {
-        max_inner_stdev_log <- apply(inner_stdev_mat, 2, max, na.rm = TRUE) %>%
+    if ("inner_stdev_log" %in% names(adata$layers)) {
+        max_inner_stdev_log <- col_maxs(inner_stdev_mat) %>%
             tibble::enframe(name = "metacell", value = "max_inner_stdev_log")
         mc_qc_metadata <- mc_qc_metadata %>%
             left_join(max_inner_stdev_log, by = "metacell")
     }
 
-    if (!is.null(adata$layers[["zeros"]]) && has_name(adata$obs, "__zeros_downsample_umis")) {
+    inner_fold_mat <- inner_stdev_mat <- NULL # not needed any more
+
+    if ("zeros" %in% names(adata$layers) && has_name(adata$obs, "__zeros_downsample_umis")) {
+        fractions <- adata$X
+        if (methods::is(fractions, "sparseMatrix")) {
+            fractions <- methods::as(fractions, "CsparseMatrix") # columns of a dgRMatrix are slow to extract
+        }
+        gc()
         obs_zeros <- adata$layers[["zeros"]]
+        gc()
+        zero_folds <- calc_zero_folds(obs_zeros, fractions, adata$obs$`__zeros_downsample_umis`, adata$obs$grouped, genes = which(!noisy))
+        rm(obs_zeros, fractions)
+        gc()
+        gene_avgs <- log2(mean_egc + 1e-5)
 
-        # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
-        exp_zeros <- exp(-as.matrix(adata$X) * adata$obs$`__zeros_downsample_umis`) * adata$obs$grouped
-        obs_zeros <- obs_zeros[, !noisy, drop = FALSE]
-        exp_zeros <- exp_zeros[, !noisy, drop = FALSE]
-        zero_fold <- log(obs_zeros + 1) - log(exp_zeros + 1)
-        gene_max_folds <- matrixStats::colMaxs(zero_fold)
-        names(gene_max_folds) <- colnames(zero_fold)
-        gene_avgs <- log2(rowMeans(mc_egc) + 1e-5)
-        idxs <- apply(zero_fold, 2, which.max)
-
-        gene_zero_fold_df <- tibble::enframe(gene_max_folds, name = "gene", value = "zero_fold") %>%
+        gene_zero_fold_df <- zero_folds$genes %>%
+            mutate(gene = modify_gene_names(gene, gene_names)) %>%
+            mutate(avg = gene_avgs[gene], .after = zero_fold) %>%
             mutate(
-                gene = modify_gene_names(gene, gene_names),
-                avg = gene_avgs[gene],
-                obs = obs_zeros[cbind(idxs, seq_along(idxs))],
-                exp = exp_zeros[cbind(idxs, seq_along(idxs))],
-                metacell = rownames(obs_zeros)[idxs],
                 type = case_when(
                     (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
                     gene %in% noisy_genes ~ "noisy",
@@ -579,11 +602,8 @@ import_dataset <- function(project,
 
         serialize_shiny_data(gene_zero_fold_df, "gene_zero_fold", dataset = dataset, cache_dir = cache_dir)
 
-        mc_max_folds <- matrixStats::rowMaxs(zero_fold)
-        names(mc_max_folds) <- rownames(zero_fold)
-
         mc_qc_metadata <- mc_qc_metadata %>%
-            mutate(zero_fold = mc_max_folds[metacell])
+            mutate(zero_fold = zero_folds$metacells[metacell])
     }
 
     if (has_name(adata$obs, "projected_correlation")) {
@@ -612,7 +632,7 @@ import_dataset <- function(project,
 
     gene_qc <- gene_var %>%
         select(gene) %>%
-        mutate(max_expr = matrixStats::rowMaxs(mc_egc)) %>%
+        mutate(max_expr = max_egc) %>%
         mutate(type = case_when(
             (gene %in% lateral_genes) & (gene %in% noisy_genes) ~ "lateral, noisy",
             gene %in% noisy_genes ~ "noisy",
@@ -734,6 +754,85 @@ dataset_rm <- function(project, dataset) {
     purrr::walk(fs::path(project_cache_dir(project), dataset), delete_dataset_dir)
 }
 
+# The fraction of the UMIs of each metacell in some of the genes (rows of mc_mat), filled in place: large matrices are
+# not copied more than once
+metacell_fractions <- function(mc_mat, mc_sum, genes = TRUE) {
+    egc <- mc_mat[genes, , drop = FALSE]
+    for (j in seq_len(ncol(egc))) {
+        egc[, j] <- egc[, j] / mc_sum[[j]]
+    }
+    egc
+}
+
+# Blocks of genes, to go over a large matrix without copying it whole
+gene_blocks <- function(n_genes, n_metacells) {
+    unname(split(seq_len(n_genes), ceiling(seq_len(n_genes) / marker_block_size(n_metacells))))
+}
+
+# The largest log ratio between the observed and the expected number of cells without UMIs, for some of the genes (with
+# the metacell where it is found) and for each metacell. The matrices have a row for each metacell. By blocks of genes,
+# so that the fractions, the expected zeros and the folds are never dense for all the genes at once.
+calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, genes) {
+    metacells_max <- rep(-Inf, nrow(obs_zeros))
+    blocks <- purrr::map(gene_blocks(length(genes), nrow(obs_zeros)), function(i) {
+        zeros <- as.matrix(obs_zeros[, genes[i], drop = FALSE])
+        # expected number of zeros assuming a poisson distribution: e^(-T * lambda)*N where T is the number of UMIs (downsampled), lambda is the average number of UMIs per cell and N is the number of cells
+        expected <- exp(-as.matrix(fractions[, genes[i], drop = FALSE]) * downsample_umis) * n_cells
+        zero_fold <- log(zeros + 1) - log(expected + 1)
+        metacells_max <<- pmax(metacells_max, matrixStats::rowMaxs(zero_fold, useNames = FALSE))
+        idx <- unname(apply(zero_fold, 2, which.max))
+        at <- cbind(idx, seq_along(idx))
+        tibble(gene = colnames(zeros), zero_fold = matrixStats::colMaxs(zero_fold, useNames = FALSE), obs = zeros[at], exp = expected[at], metacell = rownames(zeros)[idx])
+    })
+    list(genes = bind_rows(blocks), metacells = stats::setNames(metacells_max, rownames(obs_zeros)))
+}
+
+# The number of positive values in each row of a sparse or dense matrix, as double (Matrix counts in integers)
+count_positive_by_row <- function(mat) {
+    counts <- Matrix::rowSums(mat > 0)
+    storage.mode(counts) <- "double"
+    counts
+}
+
+# The maximum of each column of a sparse or dense matrix, ignoring missing values, without a dense copy
+col_maxs <- function(mat) {
+    if (!methods::is(mat, "sparseMatrix")) {
+        return(matrixStats::colMaxs(mat, na.rm = TRUE, useNames = TRUE))
+    }
+    mat <- methods::as(mat, "CsparseMatrix")
+    maxs <- vapply(seq_len(ncol(mat)), function(j) {
+        n <- mat@p[j + 1] - mat@p[j]
+        values <- mat@x[seq.int(mat@p[j] + 1, length.out = n)]
+        # -Inf when all the values are missing, as matrixStats::colMaxs()
+        max(-Inf, values, if (n < nrow(mat)) 0, na.rm = TRUE)
+    }, numeric(1))
+    stats::setNames(maxs, colnames(mat))
+}
+
+# Delete the matrices that the import doesn't use from an anndata object that was read from a file, in place. They can
+# be larger than those it uses: umap_distances has a value for each pair of metacells, and layers such as total_umis
+# are dense.
+drop_unused_matrices <- function(adata) {
+    used <- list(
+        layers = c("inner_fold", "inner_stdev_log", "zeros", "corrected_fraction", "projected_fraction", "projected_fold"),
+        obsp = "obs_outgoing_weights",
+        varp = "var_similarity"
+    )
+    tryCatch(
+        {
+            # the python object: the fields of the R object are converted copies
+            py_adata <- adata$.__enclos_env__$private$.anndata
+            for (slot in names(used)) {
+                for (field in setdiff(as.character(names(py_adata[[slot]])), used[[slot]])) {
+                    py_adata[[slot]]$pop(field)
+                }
+            }
+        },
+        error = function(e) cli_alert_verbose("Could not delete the unused matrices: {conditionMessage(e)}")
+    )
+    invisible(adata)
+}
+
 is_dataset_dir <- function(dir) {
     fs::dir_exists(dir) || fs::link_exists(dir)
 }
@@ -752,7 +851,7 @@ delete_dataset_dir <- function(dir) {
 verify_qs2_files <- function(dir) {
     purrr::walk(fs::dir_ls(dir, glob = "*.qs2"), function(file) {
         tryCatch(
-            invisible(qs2::qs_read(file, validate_checksum = TRUE)),
+            muffle_no_tbb(invisible(qs2::qs_read(file, validate_checksum = TRUE, nthreads = 8))),
             error = function(e) cli_abort("{.file {basename(file)}} was not written completely. Is the disk full?", parent = e)
         )
     })
@@ -808,9 +907,9 @@ dataset_ls <- function(project) {
 #'
 #' @noRd
 calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
-    lfp <- log2(egc + egc_epsilon)
+    lfp <- t(log2(egc + egc_epsilon))
 
-    cm <- tgs_cor(t(lfp), y = t(lfp), pairwise.complete.obs = TRUE, spearman = FALSE)
+    cm <- tgs_cor(lfp, y = lfp, pairwise.complete.obs = TRUE, spearman = FALSE)
 
     top_cor <- tgs_knn(cm, knn = k, diag = FALSE) %>%
         rename(gene1 = col1, gene2 = col2, cor = val) %>%
@@ -828,11 +927,11 @@ calc_gg_mc_top_cor <- function(egc, k = 30, egc_epsilon = 1e-5) {
     return(gg_mc_top_cor)
 }
 
-color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
+# feat_mat: the marker genes the cell types are colored by. Not evaluated when the 3D umap is pre-calculated.
+color_cell_types <- function(adata, metacell_types, feat_mat) {
     cli_alert_info("Generating cell type colors using {.pkg chameleon} package.")
     # the metacells in the order of metacell_types, as their groups below
     metacells <- as.character(metacell_types$metacell)
-    feat_mat <- mc_egc[marker_genes, metacells]
 
     if (all(c("u", "v", "w") %in% colnames(adata$obs))) {
         cli_alert_info("Coloring using pre-calculated 3D umap")
@@ -840,7 +939,7 @@ color_cell_types <- function(adata, mc_egc, metacell_types, marker_genes) {
         color_of_clusters <- chameleon::data_colors(umap_data, groups = metacell_types$cell_type, run_umap = FALSE)
     } else {
         cli_alert_info("Coloring using umap on feature matrix")
-        color_of_clusters <- chameleon::data_colors(t(feat_mat), groups = metacell_types$cell_type)
+        color_of_clusters <- chameleon::data_colors(t(feat_mat[, metacells]), groups = metacell_types$cell_type)
     }
 
     # the default order: natural, so that cell types named by numbers are ordered 1, 2, 10 and not 1, 10, 2

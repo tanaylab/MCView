@@ -12,6 +12,11 @@ read_legacy_qs <- function(qs_file, name = fs::path_file(qs_file)) {
     qs::qread(qs_file, nthreads = 4)
 }
 
+# Without the warning of a qs2 that was built without TBB (e.g. from source, by default), which uses one thread
+muffle_no_tbb <- function(expr) {
+    withCallingHandlers(expr, warning = function(w) if (grepl("TBB not available", conditionMessage(w))) invokeRestart("muffleWarning"))
+}
+
 serialize_shiny_data <- function(object, name, dataset, cache_dir, df2mat = FALSE, flat = FALSE, ...) {
     dataset_dir <- fs::path(cache_dir, dataset)
 
@@ -26,7 +31,8 @@ serialize_shiny_data <- function(object, name, dataset, cache_dir, df2mat = FALS
     if (flat) {
         fwrite(object, fs::path(dataset_dir, glue("{name}.tsv")), sep = "\t")
     } else {
-        qs2::qs_save(object, fs::path(dataset_dir, glue("{name}.qs2")), ...)
+        # the number of threads doesn't change the file: a mc_mat of 15K metacells takes 11 s with one and 1.8 s with 8
+        muffle_no_tbb(qs2::qs_save(object, fs::path(dataset_dir, glue("{name}.qs2")), nthreads = 8, ...))
     }
 
     # every writer of mc_mat (import, import of metacell1 projects) also writes its names
@@ -48,21 +54,51 @@ is_mc_dimnames <- function(x) {
     is.list(x) && all(c("genes", "metacells") %in% names(x))
 }
 
-# Write mc_dimnames to `dir` for the next processes of the app, when the project's directory is writable: to a
-# hidden temporary file first, renamed to mc_dimnames.qs2, so that another process never reads a partial file
-# (hidden files are not loaded, nor part of the shiny cache key). Returns whether it was written; never fails.
+# Write mc_dimnames to `dir` for the next processes of the app, when the project's directory is writable
 write_mc_dimnames <- function(dimnames, dir) {
+    write_app_file(dimnames, dir, "mc_dimnames.qs2")
+}
+
+# Write a file of a dataset from a running app: to a hidden temporary file first, renamed to `name`, so that another
+# process never reads a partial file (hidden files are not loaded, nor part of the shiny cache key). Returns whether
+# it was written; never fails.
+write_app_file <- function(object, dir, name) {
     tryCatch(
         {
-            file <- fs::path(dir, "mc_dimnames.qs2")
-            tmp <- tempfile(".mc_dimnames.qs2-", tmpdir = dir)
+            file <- fs::path(dir, name)
+            tmp <- tempfile(paste0(".", sub("^\\.", "", name), "-"), tmpdir = dir)
             on.exit(unlink(tmp), add = TRUE)
-            qs2::qs_save(dimnames, tmp)
+            qs2::qs_save(object, tmp)
+            # readable by whoever can read the dataset: "Run locally" and create_bundle() copy also the hidden files
+            mc_mat_file <- list.files(dir, pattern = "^mc_mat\\.", full.names = TRUE)
+            if (length(mc_mat_file) > 0) {
+                Sys.chmod(tmp, file.mode(mc_mat_file[1]), use_umask = FALSE)
+            }
             file.rename(tmp, file)
         },
         error = function(e) FALSE,
         warning = function(w) FALSE
     )
+}
+
+# Whether `dir` is `root` or under it, following links
+is_inside_dir <- function(dir, root) {
+    tryCatch(
+        {
+            real <- fs::path_real(dir)
+            root <- fs::path_real(root)
+            real == root || startsWith(real, paste0(root, "/"))
+        },
+        error = function(e) FALSE
+    )
+}
+
+# The directory of a dataset, for the files that the running app keeps there for its next processes, or NULL when it
+# can't be written or is linked from outside the project
+app_files_dir <- function(dataset) {
+    cache_dir <- project_cache_dir(project)
+    dir <- fs::path(cache_dir, dataset)
+    if (is_inside_dir(dir, cache_dir) && file.access(dir, 2) == 0) dir
 }
 
 # Once mc_mat of a dataset's environment `env` was read from `dir`: if the names stored for it are missing or
@@ -72,15 +108,7 @@ sync_mc_dimnames <- function(mc_mat, env, dir, cache_dir) {
     dimnames <- mc_dimnames_of(mc_mat)
     if (!identical(stored_mc_dimnames(env), dimnames)) {
         assign("mc_dimnames", dimnames, envir = env)
-        inside <- tryCatch(
-            {
-                real <- fs::path_real(dir)
-                root <- fs::path_real(cache_dir)
-                real == root || startsWith(real, paste0(root, "/"))
-            },
-            error = function(e) FALSE
-        )
-        if (inside) {
+        if (is_inside_dir(dir, cache_dir)) {
             write_mc_dimnames(dimnames, dir)
         }
     }
@@ -138,7 +166,8 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
 
     flat_file <- fs::path(cache_dir, glue("{name}.tsv"))
     if (fs::file_exists(flat_file)) {
-        object <- fread_ids(flat_file)
+        # the app doesn't use the names of the cells, which take most of the time and memory of reading their metadata
+        object <- fread_ids(flat_file, drop = if (name == "cell_metadata") "cell_id")
         if (name == "metadata" && has_mc_data(dataset, "metadata_colors", atlas = atlas)) {
             # categories that are numbers are read as numbers
             for (field in names(purrr::keep(get_mc_data(dataset, "metadata_colors", atlas = atlas), is_category_colors))) {
@@ -152,11 +181,8 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
         qs_file <- fs::path(cache_dir, glue("{name}.qs"))
         if (fs::file_exists(qs2_file)) {
             # decompress with several threads: reading a 30K metacells mc_mat takes 8 s with one
-            # thread and 1.6 s with 8. qs2 built without TBB reads with one thread and warns.
-            object <- withCallingHandlers(
-                qs2::qs_read(qs2_file, nthreads = 8),
-                warning = function(w) if (grepl("TBB not available", conditionMessage(w))) invokeRestart("muffleWarning")
-            )
+            # thread and 1.6 s with 8
+            object <- muffle_no_tbb(qs2::qs_read(qs2_file, nthreads = 8))
         } else if (fs::file_exists(qs_file)) {
             object <- read_legacy_qs(qs_file, name)
         } else {
@@ -193,10 +219,7 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
             mat <- get_mc_data(dataset, "inner_fold_mat", atlas = atlas)
             excluded <- c(get_mc_data(dataset, "lateral_genes", atlas = atlas), get_mc_data(dataset, "noisy_genes", atlas = atlas))
             mat <- mat[!(rownames(mat) %in% excluded), , drop = FALSE]
-            # densify a block of metacells at a time: the whole sparse matrix can take GBs dense
-            blocks <- split(seq_len(ncol(mat)), ceiling(seq_len(ncol(mat)) / 256))
-            maxs <- unlist(lapply(blocks, function(j) matrixStats::colMaxs(as.matrix(mat[, j, drop = FALSE]), na.rm = TRUE)), use.names = FALSE)
-            object$max_inner_fold_no_lateral <- maxs[match(object$metacell, colnames(mat))]
+            object$max_inner_fold_no_lateral <- unname(col_maxs(mat))[match(object$metacell, colnames(mat))]
         }
     }
     if (name == "gene_zero_fold" && !atlas && !has_name(object, "type")) {
@@ -254,6 +277,10 @@ lazy_load_files <- function(env, files, dataset, cache_dir, atlas = FALSE) {
             }
             if (var_name == "mc_mat") {
                 delayedAssign(var_name, sync_mc_dimnames(load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), env, dir, cache_dir), assign.env = env)
+            } else if (var_name == "default_markers_dist") {
+                # 8 * n * (n - 1) / 2 bytes (2.5 GB for 25K metacells), and used only to cluster the Markers heatmap,
+                # which is then cached: read it on each use and don't keep it
+                makeActiveBinding(var_name, function() load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), env)
             } else {
                 delayedAssign(var_name, load_shiny_data(var_name, dataset, cache_dir, atlas = atlas), assign.env = env)
             }

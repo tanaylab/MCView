@@ -8,10 +8,11 @@ projection_box <- function(ns,
                            additional_elements = NULL,
                            collapsed_accordion = TRUE,
                            legend_orientation = "Vertical",
-                           show_legend = TRUE) {
+                           show_legend = TRUE,
+                           help = FALSE) {
     generic_box(
         id = ns(id),
-        title = title,
+        title = if (help) title_with_help(title, ns, "gene_projection") else title,
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,
@@ -29,15 +30,7 @@ projection_box <- function(ns,
             uiOutput(ns("point_size_ui")),
             uiOutput(ns("stroke_ui")),
             uiOutput(ns("edge_distance_ui")),
-            shinyWidgets::prettyRadioButtons(
-                ns("legend_orientation"),
-                label = "Legend orientation:",
-                choices = c("Vertical", "Horizontal"),
-                selected = legend_orientation,
-                inline = TRUE,
-                status = "danger",
-                fill = TRUE
-            )
+            legend_orientation_selector(ns, legend_orientation)
         ),
         projection_legend_css(),
         # room for the legend's scrollbar (see projection_legend_css())
@@ -101,11 +94,36 @@ projection_box <- function(ns,
     )
 }
 
+# The legend of a 2D projection: a column right of the plot, or rows below it, which show many cell types
+# (e.g. 47) at once.
+legend_orientation_selector <- function(ns, selected = "Vertical") {
+    div(
+        title = "Vertical: right of the plot, with a scroll bar when it is higher than the plot. Horizontal: below the plot, in several columns, so that all the cell types are shown at once when there are many of them.",
+        style = "cursor: help;",
+        shinyWidgets::prettyRadioButtons(
+            ns("legend_orientation"),
+            label = "Legend orientation:",
+            choices = c("Vertical", "Horizontal"),
+            selected = selected,
+            inline = TRUE,
+            status = "danger",
+            fill = TRUE
+        )
+    )
+}
+
+# The title of a horizontal legend is above it: plotly doesn't count a title on the left in the width of the
+# rows, and the last names of the rows were cut.
+set_legend_orientation <- function(fig, orientation) {
+    legend <- if (orientation == "Horizontal") list(orientation = "h", title = list(side = "top")) else list(orientation = "v")
+    plotly::layout(fig, legend = legend)
+}
+
 # When the legend of a 2D projection is taller than the plot (e.g. 40 cell types), plotly draws a
 # scrollbar right of the legend, which is outside of the plot's width (plotly doesn't count it in
 # the margin it makes for the legend) and was hidden: the legend was cut with no sign that it
 # scrolls. Let it be drawn outside the plot, in a padding right of it. (Applies to the projections
-# of all the tabs, e.g. also the one of Diff. Expression.)
+# of all the tabs, e.g. also those of Diff. Expression and Atlas.)
 projection_legend_css <- function() {
     htmltools::singleton(tags$head(tags$style(HTML(
         ".js-plotly-plot[id$='plot_gene_proj_2d'] .main-svg, .js-plotly-plot[id$='plot_mc_proj_2d'] .main-svg { overflow: visible; }"
@@ -155,7 +173,7 @@ projection_selectors <- function(ns, dataset, output, input, gene_modules, globa
             session = session,
             inputId = "color_proj_gene_module",
             choices = modules,
-            selected = if (length(current) == 1 && current %in% modules) current else NULL
+            selected = if (length(current) == 1 && current %in% modules) current else modules[1]
         )
     })
 

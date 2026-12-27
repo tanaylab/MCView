@@ -110,6 +110,7 @@ mod_query_ui <- function(id) {
                     height = "50vh",
                     uiOutput(ns("gene_metadata_cell_type_selector")),
                     checkboxInput(ns("gene_metadata_any_cell_type"), "Any cell type", value = FALSE),
+                    downloadButton(ns("download_gene_metadata"), "Export", title = "Download the genes of the chosen cell types as a CSV file (the filters above the columns are not applied)"),
                     shinycssloaders::withSpinner(
                         DT::dataTableOutput(ns("gene_metadata_table"))
                     )
@@ -307,7 +308,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             # Select a gene when clicking on it
             plotly_click_observer("projection_diff_expr_plot", session, "axis_var", notification_prefix = "Selected ", update_function = shinyWidgets::updatePickerInput)
 
-            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df)
+            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = metacell_types, group = group)
 
             # Scatter
             render_axis_select_ui("axis", "Data", "axis_select", md_choices = dataset_metadata_fields_numeric(dataset(), atlas = TRUE), md_selected = dataset_metadata_fields_numeric(dataset(), atlas = TRUE)[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, gene_modules = gene_modules, session = session)
@@ -442,6 +443,15 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 shinyWidgets::updatePickerInput(session, "axis_var", selected = gene)
             })
 
+            output$download_gene_metadata <- downloadHandler(
+                filename = function() paste0("gene_metadata-", dataset(), "-", Sys.Date(), ".csv"),
+                content = function(file) {
+                    req(current_gene_table())
+                    # (without the filters of the columns: the browser doesn't send the rows that pass them, see dt_filter_without_rows_all)
+                    fwrite(current_gene_table(), file)
+                }
+            )
+
             output$gene_metadata_table <- DT::renderDataTable(
                 {
                     req(current_gene_table())
@@ -510,13 +520,10 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
             # metacells)
             choices <- metacell_choices_with_similarity(metacell_names(), get_mc_data(dataset(), "metadata"))
 
-            cell_types_hex <- col2hex(metacell_colors())
-            shinyWidgets::pickerInput(ns("metacell1"), "Metacell",
+            metacell_select_input(ns("metacell1"), "Metacell",
                 choices = choices,
-                selected = config$selected_mc1 %||% metacell_names()[1], multiple = FALSE, options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains"),
-                choicesOpt = list(
-                    style = paste0("color: ", cell_types_hex, ";")
-                )
+                colors = metacell_colors(),
+                selected = config$selected_mc1 %||% metacell_names()[1]
             )
         } else if (input$mode == "Type") {
             req(cell_type_colors())
@@ -537,17 +544,14 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
         } else if (input$mode == "Group") {
             req(metacell_colors())
             req(metacell_names())
-            cell_types_hex <- col2hex(metacell_colors())
             tagList(
                 div(
                     title = "Select a metacell to add to the custom group for analysis",
                     style = "cursor: help;",
-                    shinyWidgets::pickerInput(ns("metacell"), "Metacell",
+                    metacell_select_input(ns("metacell"), "Metacell",
                         choices = metacell_names(),
-                        selected = config$selected_mc1 %||% metacell_names()[1], multiple = FALSE, options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
-                        choicesOpt = list(
-                            style = paste0("color: ", cell_types_hex, ";")
-                        )
+                        colors = metacell_colors(),
+                        selected = config$selected_mc1 %||% metacell_names()[1]
                     )
                 ),
                 div(
@@ -648,10 +652,8 @@ group_selectors_mod_query <- function(input, output, session, dataset, ns, group
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(group()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%

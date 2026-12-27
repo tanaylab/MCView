@@ -1,11 +1,4 @@
-# Extracted from test-8_reactive.R:326
-
-# setup ------------------------------------------------------------------------
-library(testthat)
-test_env <- simulate_test_env(package = "MCView", path = "..")
-attach(test_env, warn.conflicts = FALSE)
-
-# prequel ----------------------------------------------------------------------
+# A toy dataset, as the app keeps it in memory: 60 genes, 30 metacells of the cell types B, NK and T
 local_toy_app <- function(env = parent.frame()) {
     set.seed(60427)
     mat <- matrix(rpois(60 * 30, 20), 60, 30, dimnames = list(paste0("g", 1:60), paste0("mc", 1:30)))
@@ -38,32 +31,11 @@ local_toy_app <- function(env = parent.frame()) {
         metacell_types = reactiveVal(get_metacell_types_data("toy")),
         cell_type_colors = reactiveVal(get_cell_type_data("toy")),
         gene_modules = reactiveVal(toy$gene_modules %>% mutate(module = factor(module))),
-        globals = reactiveValues(clipboard = character(0), plotly_scale = 1, plotly_format = "svg")
+        globals = reactiveValues(clipboard = character(0), plotly_scale = 1, plotly_format = "svg", downloaded = function(parts) NULL)
     )
 }
+
 test_annotate <- function(app, expr) {
     expr <- rlang::enquo(expr)
     rlang::inject(testServer(mod_annotate_server, !!expr, args = c(list(id = "annotate"), app)))
 }
-no_type_without_color <- function(metacell_types, cell_type_colors) {
-    expect_length(setdiff(metacell_types$cell_type, c(cell_type_colors$cell_type, "(Missing)")), 0)
-    expect_identical(anyDuplicated(cell_type_colors$cell_type), 0L)
-    expect_equal(cell_type_colors$order, seq_len(nrow(cell_type_colors)))
-}
-annotation_edits <- list(
-    rename = list(cell_type_table_rows_selected = 3, new_cell_type_name = "B cells", rename_cell_type_colors = 1),
-    merge = list(cell_type_table_rows_selected = 2:3, new_merged_cell_type_name = "lymph", new_merged_cell_type_color = "#123456", merge_cell_types = 1),
-    delete = list(cell_type_table_rows_selected = 2, delete_cell_type_colors = 1)
-)
-plotly_click <- function(session, source, id) {
-    root <- session$rootScope()
-    value <- as.character(jsonlite::toJSON(data.frame(customdata = id)))
-    .subset2(root$input, "impl")$set(paste0("plotly_click-", source), value, force = TRUE)
-    root$flushReact()
-}
-
-# test -------------------------------------------------------------------------
-app <- local_toy_app()
-mc_data$toy$cell_type_colors <- mc_data$toy$cell_type_colors %>% mutate(order = 3:1)
-app$cell_type_colors(get_cell_type_data("toy"))
-expect_identical(app$cell_type_colors()$cell_type, c("B", "NK", "T"))

@@ -226,7 +226,9 @@ diff_expr_switch_metacells <- function(dataset, input, output, session, groupA =
     })
 }
 
-diff_expr_auto_update_globals <- function(mc_mc_gene_scatter_df, globals) {
+# The genes of the comparison for the "Use DE genes" button of the heatmaps: those of the table, without the
+# genes that the user hid
+diff_expr_auto_update_globals <- function(mc_mc_gene_scatter_df, globals, input, dataset) {
     observe({
         # NULL when there is nothing to compare (e.g. an empty group)
         df <- tryCatch(mc_mc_gene_scatter_df(), shiny.silent.error = function(e) NULL)
@@ -237,8 +239,7 @@ diff_expr_auto_update_globals <- function(mc_mc_gene_scatter_df, globals) {
             }
             return()
         }
-        globals$significant_genes <- df %>%
-            filter(col %in% c("darkred", "darkblue")) %>%
+        globals$significant_genes <- diff_expr_table_df(df, input, dataset) %>%
             pull(gene) %>%
             unique()
     })

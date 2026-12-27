@@ -224,7 +224,8 @@ test_that("the stored top correlations of a gene are the same through the index 
         if (is.null(data_vec) && is.null(metacell_filter) && gene %in% gg_mc_top_cor$gene1) {
             df <- old_get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude)
         } else {
-            df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, exclude, atlas = atlas)
+            # (without the gene itself, which the old implementation listed)
+            df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, c(exclude, if (is.null(data_vec)) gene), atlas = atlas)
         }
         df %>%
             mutate(

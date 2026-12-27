@@ -1,3 +1,12 @@
+# "Filter by clipboard" has no effect while the clipboard is empty: say so when it is turned on
+warn_empty_clipboard_filter <- function(input, globals) {
+    observeEvent(input$filter_by_clipboard, {
+        if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) == 0) {
+            showNotification("The clipboard is empty, so \"Filter by clipboard\" has no effect until metacells are added to it", type = "warning")
+        }
+    })
+}
+
 clipboard_changed_2d_reactive <- function(input, globals) {
     # We use this reactive in order to invalidate the cache only when needed
     reactive({
@@ -29,6 +38,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
         input$clipboard_modal,
         showModal(modalDialog(
             title = "Clipboard",
+            p("A list of metacells that you collect, to look at them in other tabs: color plots by it (\"Color by: Metadata\", \"Clipboard\") or show only its metacells (\"Filter by clipboard\" in the settings of a plot)."),
             actionButton("clear_clipboard", "Clear clipboard"),
             actionButton("delete_clipboard_row", "Remove selected"),
             downloadButton("download_clipboard", "Download"),
@@ -49,15 +59,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
     metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
     output$metacell_selector <- renderUI({
-        cell_types_hex <- col2hex(metacell_colors())
-        shinyWidgets::pickerInput("metacells_to_add", "",
-            choices = metacell_names(),
-            multiple = TRUE,
-            options = shinyWidgets::pickerOptions(`actions-box` = TRUE, liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
-            choicesOpt = list(
-                style = paste0("color: ", cell_types_hex, ";")
-            )
-        )
+        metacell_select_input("metacells_to_add", "", choices = metacell_names(), colors = metacell_colors(), multiple = TRUE)
     })
 
     observeEvent(input$add_to_clipboard, {
@@ -78,17 +80,15 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
         globals$clipboard <- setdiff(globals$clipboard, shown[rows])
     })
 
+    clipboard_metacells <- reactive(metacell_types() %>% filter(metacell %in% globals$clipboard) %>% select(metacell, cell_type))
+
     output$clipboard_table <- DT::renderDataTable(
-        metacell_types() %>% filter(metacell %in% globals$clipboard) %>% select(metacell, cell_type),
+        clipboard_metacells(),
         escape = FALSE,
         server = FALSE,
         rownames = FALSE,
         filter = "top",
-        options = list(
-            dom = "t",
-            paging = FALSE,
-            language = list(emptyTable = "No metacells in clipboard")
-        )
+        options = metacell_table_options(NROW(clipboard_metacells()), "No metacells in clipboard")
     )
 
     output$download_clipboard <- downloadHandler(
@@ -150,22 +150,19 @@ clipboard_copy_button_ui <- function(ns, id, data_reactive, label = "Copy to Cli
 
 #' Create server logic for copy button notifications
 #'
+#' The browser copies the text to the system clipboard. The app's clipboard (globals$clipboard) holds
+#' metacells, and is not changed.
+#'
 #' @param input Shiny input
 #' @param id Button ID
 #' @param data_reactive Reactive expression that returns the data
-#' @param globals Global reactive values (optional, for internal clipboard)
 #' @param message_template Template for success message with {count} placeholder
 #' @return Observer for button clicks
-clipboard_copy_button_server <- function(input, id, data_reactive, globals = NULL,
+clipboard_copy_button_server <- function(input, id, data_reactive,
                                          message_template = "Copied {count} items to clipboard") {
     observeEvent(input[[id]], {
         data <- data_reactive()
         if (!is.null(data) && length(data) > 0) {
-            # Update internal clipboard if globals provided
-            if (!is.null(globals) && !is.null(globals$clipboard)) {
-                globals$clipboard <- as.character(data)
-            }
-
             # Show notification
             message <- glue::glue(message_template, count = length(data))
             showNotification(message, type = "default")

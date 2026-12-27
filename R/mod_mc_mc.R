@@ -61,7 +61,8 @@ mod_mc_mc_ui <- function(id) {
                         uiOutput(ns("projection_color_selectors")),
                         uiOutput(ns("point_size_ui")),
                         uiOutput(ns("stroke_ui")),
-                        uiOutput(ns("edge_distance_ui"))
+                        uiOutput(ns("edge_distance_ui")),
+                        legend_orientation_selector(ns)
                     ),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_proj_2d"))
@@ -158,6 +159,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
+            warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
             output$projection_color_selectors <- renderUI({
@@ -249,7 +251,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     globals$plotly_scale
                 )
 
-            diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals)
+            diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals, input, dataset)
 
             # metacell click observers
             # the pickers have metacells only in the MCs mode: in the Types mode a metacell would clear them
@@ -315,12 +317,12 @@ metacell_choices_with_similarity <- function(metacells, md) {
     choices
 }
 
-# A searchable single-select of the metacells, each shown in the color of its cell type.
+# A searchable select of the metacells, each shown in the color of its cell type.
 # A virtual select builds only the options in view (a picker builds DOM nodes for every metacell), and the
 # options are sent as columns, with a short class per color instead of an inline style per option.
 # `choices` as returned by metacell_choices_with_similarity() (the names, when given, are the labels).
 # Its value is set with updateSelectInput / updatePickerInput / updateVirtualSelect(selected = ...) alike.
-metacell_select_input <- function(input_id, label, choices, colors, selected) {
+metacell_select_input <- function(input_id, label, choices, colors, selected = NULL, multiple = FALSE) {
     hex <- col2hex(colors)
     palette <- unique(hex)
     # the colors are scoped by a class of the dropbox (the list), set by additionalDropboxClasses
@@ -344,7 +346,7 @@ metacell_select_input <- function(input_id, label, choices, colors, selected) {
             label,
             choices = vs_choices,
             selected = selected,
-            multiple = FALSE,
+            multiple = multiple,
             search = TRUE,
             # the list stays in the sidebar, as the picker's did: moved to <body>, it is under the sidebar
             additionalDropboxClasses = dropbox_class,
@@ -524,10 +526,8 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(groupA()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%
@@ -554,10 +554,8 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
                 rownames = FALSE,
                 colnames = "",
                 filter = "none",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells"),
+                options = metacell_table_options(
+                    length(groupB()), "Please select metacells",
                     columnDefs = list(list(visible = FALSE, targets = c(1)))
                 )
             ) %>%
@@ -612,6 +610,16 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
     observeEvent(input$paste_groupB_metacells, {
         req(clipboard_has_metacells(globals))
         groupB(unique(c(groupB(), globals$clipboard)))
+    })
+
+    observe({
+        req(input$mode == "Groups")
+        n <- length(intersect(groupA(), groupB()))
+        if (n > 0) {
+            showNotification(glue("Metacells that are in both group A and group B: {n}"), id = ns("groups_overlap"), type = "warning", duration = 10)
+        } else {
+            removeNotification(ns("groups_overlap"))
+        }
     })
 
     observeEvent(input$reset_groupA, {

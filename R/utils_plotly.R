@@ -27,6 +27,22 @@ sanitize_for_WebGL <- function(p) {
     return(p)
 }
 
+# Draw the points of a plot that also has other traces (e.g. box plots) with WebGL, when it has many: plotly
+# adds an SVG element to the page for every point otherwise (~2 s for 25K points). toWebGL() would also convert
+# the lines and polygons, which look different in WebGL. With fewer points the plot stays SVG, so that its
+# download as SVG has vector points.
+points_to_WebGL <- function(fig, min_points = 5000) {
+    is_points <- purrr::map_lgl(fig$x$data, ~ identical(.x$type, "scatter") && identical(.x$mode, "markers"))
+    if (sum(purrr::map_int(fig$x$data[is_points], ~ length(.x$x))) >= min_points) {
+        fig$x$data[is_points] <- purrr::map(fig$x$data[is_points], function(tr) {
+            tr$type <- "scattergl"
+            tr$hoveron <- NULL # not an attribute of WebGL traces
+            tr
+        })
+    }
+    fig
+}
+
 # plotly_build() repeats a trace's hoverinfo for every point (with NA for NA points). Send it
 # once per trace. Needed for hoverinfo = "skip" to work, and smaller.
 collapse_hoverinfo <- function(p) {
@@ -47,8 +63,11 @@ collapse_hoverinfo <- function(p) {
 # c(id, fields) as strings, which `template` shows with %{customdata[0]}, %{customdata[1]}, ...
 # (%{x:.3~r}, %{y} and %{fullData.name} for the trace name can be used too). Click and selection
 # observers get the id with plotly_event_ids().
-set_hovertemplate <- function(fig, df, id, fields, template) {
-    fig <- plotly::plotly_build(fig)
+# `build`: FALSE when the figure is already built
+set_hovertemplate <- function(fig, df, id, fields, template, build = TRUE) {
+    if (build) {
+        fig <- plotly::plotly_build(fig)
+    }
     values <- do.call(cbind, lapply(df[c(id, fields)], as.character))
     with_customdata <- !purrr::map_lgl(fig$x$data, ~ is.null(.x$customdata))
     ids <- purrr::map(fig$x$data[with_customdata], ~ unlist(.x$customdata))
@@ -111,10 +130,20 @@ sanitize_plotly_buttons <- function(p,
     )
 }
 
+# Plots with the same ... (what sets the axes) keep the user's zoom and drag mode when they are drawn again:
+# see inst/app/www/keep_zoom.js
+keep_zoom <- function(fig, ...) {
+    fig$x$zoomKey <- rlang::hash(list(...))
+    fig
+}
+
 sanitize_plotly_download <- function(p, globals) {
     to_image_options <- list(format = globals$plotly_format, width = globals$plotly_width, height = globals$plotly_height, scale = globals$plotly_scale)
     # (done here because all our plotly outputs pass through this function)
     attr(p$x, "TOJSON_FUNC") <- plotly_to_json
+    # renderPlotly() builds the figure (plotly_build()), and the widget built it once more, to the same result,
+    # when shiny wrote it: ~0.15 s for the points of 25K metacells
+    p$preRenderHook <- NULL
     # By default plotly sends every hover, relayout and redraw of a plot to the server as an input,
     # and shiny goes over all the outputs of the session for each input it receives. Send only
     # the events that MCView observes (click, selection and restyle).
@@ -129,8 +158,22 @@ sanitize_plotly_download <- function(p, globals) {
 # plotly's own serializer (plotly:::to_JSON) writes numbers with 15-17 significant digits. 6 are
 # plenty for drawing (hover texts are formatted in R), make the plots' JSON ~10% smaller and are
 # faster to write.
-plotly_to_json <- function(x, ...) {
-    jsonlite::toJSON(x, digits = I(6), auto_unbox = TRUE, force = TRUE, null = "null", na = "null", time_format = "%Y-%m-%d %H:%M:%OS6", ...)
+# Neither shiny nor shiny-server compress what they send to the browser, and the plots of 25K metacells
+# are 1.5-2.7 MB each. Send large ones compressed (3-4 times smaller, ~20 ms); inst/app/www/plot_data.js
+# decompresses them.
+plotly_to_json <- function(x, ..., min_gzip_bytes = 100000) {
+    json <- jsonlite::toJSON(x, digits = I(6), auto_unbox = TRUE, force = TRUE, null = "null", na = "null", time_format = "%Y-%m-%d %H:%M:%OS6", ...)
+    if (nchar(json, "bytes") < min_gzip_bytes || is.null(shiny::getDefaultReactiveDomain()) || !getShinyOption("mcview_compress_plots", TRUE)) {
+        return(json)
+    }
+    # gzfile() rather than memCompress(), whose compression level can't be set: the default one takes 5 times longer
+    file <- tempfile()
+    on.exit(unlink(file))
+    con <- gzfile(file, "wb", compression = 1)
+    writeBin(charToRaw(enc2utf8(json)), con)
+    close(con)
+    base64 <- gsub("\n", "", jsonlite::base64_enc(readBin(file, "raw", file.size(file))), fixed = TRUE)
+    jsonlite::toJSON(list(gzip = base64), auto_unbox = TRUE)
 }
 
 plotly_text_plot <- function(text) {

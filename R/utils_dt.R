@@ -58,6 +58,19 @@ dt_filter_without_rows_all <- function(data, params) {
     res
 }
 
+# DT options of a table that lists metacells: with more than 500 (e.g. a selection of a large projection) it is
+# paged, because the browser needs seconds to add thousands of rows to the page
+metacell_table_options <- function(n_metacells, empty_message, ...) {
+    paged <- n_metacells > 500
+    list(
+        dom = if (paged) "tip" else "t",
+        paging = paged,
+        pageLength = 500,
+        language = list(emptyTable = empty_message, info = "Showing _START_ to _END_ of _TOTAL_ metacells"),
+        ...
+    )
+}
+
 #' Extracts the row id number from the id string
 #' @param idstr the id string formated as id_INDEX
 #'

@@ -1,9 +1,264 @@
+/* The page has one scrollbar, and the header stays at the top. The sidebar scrolls by itself: the sidebar of
+   some tabs (e.g. Markers) is several screens long, and it used to scroll with the page, so that the plot was
+   out of view while using the inputs below the first screen. In narrower windows AdminLTE hides the sidebar. */
+@media (min-width: 768px) {
+    html {
+        scroll-padding-top: 60px;
+    }
+
+    .wrapper {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+        overflow-x: clip;
+    }
+
+    .main-header {
+        position: sticky;
+        top: 0;
+    }
+
+    .main-sidebar {
+        position: fixed;
+        bottom: 0;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #5b6b73 transparent;
+    }
+
+    .control-sidebar {
+        position: fixed;
+        bottom: 0;
+        overflow-y: auto;
+    }
+
+    /* (AdminLTE's script sets it to the height of the sidebar) */
+    .content-wrapper {
+        min-height: calc(100vh - 101px) !important;
+    }
+}
+
+/* A tab is as high as its columns, also when they are not in a row() */
+.tab-content > .tab-pane.active {
+    display: flow-root;
+}
+
+/* The menus of the sidebar's pickers: as wide as the sidebar, which cuts what is out of it, with long names
+   on several lines. */
+.main-sidebar .bootstrap-select .dropdown-menu {
+    max-width: 100%;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a {
+    white-space: normal;
+    padding-right: 5px;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a span.text {
+    min-width: 0;
+    margin-right: 22px !important;
+    overflow-wrap: anywhere;
+}
+
+.main-sidebar .bootstrap-select .dropdown-menu li a span.check-mark {
+    right: 5px !important;
+}
+
+/* The boxes of a tab: 15 px from the sidebar and from the edge of the window, 15 to 30 px
+   between columns. Bootstrap's
+   column of each box (width = 12) added 15 px on each side to the padding of the column of the tab. */
+.jqui-resizable.col-sm-12 {
+    padding: 0;
+}
+
+/* A box that is resized to less than its content doesn't cover what is below it */
+.tab-pane .ui-resizable {
+    min-height: fit-content;
+}
+
+.tab-pane > .row > [class*="col-sm-"],
+.tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+    padding-right: 15px !important;
+}
+
+/* Below 992 px the columns of a tab are one above the other: the plots of two columns were too narrow for their
+   titles, axes and legends. */
+@media (max-width: 991px) {
+    .tab-pane > .row > [class*="col-sm-"],
+    .tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+        width: 100%;
+    }
+}
+
+/* The buttons at the top right of a plot (zoom, download...) cover the title and the top of narrow plots: there
+   they are shown while the mouse is over the plot. */
+.js-plotly-plot {
+    container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+    .js-plotly-plot .plotly .modebar {
+        opacity: 0;
+        transition: opacity 0.2s;
+        background: rgba(255, 255, 255, 0.85);
+    }
+
+    .js-plotly-plot .plotly:hover .modebar {
+        opacity: 1;
+    }
+}
+
+/* Colors with a contrast of at least 4.5 (WCAG AA) between the text and its background: darker shades of
+   the colors of AdminLTE and shinyWidgets. */
+.box.box-solid.box-primary > .box-header,
+.box.box-solid.box-info > .box-header,
+.box-info .btn-box-tool,
+.skin-blue .main-header .logo,
+.btn-primary,
+.irs--shiny .irs-from,
+.irs--shiny .irs-to,
+.irs--shiny .irs-single {
+    background-color: #357ca5;
+}
+
+.box.box-solid.box-info {
+    border-color: #3c8dbc;
+}
+
+/* "Update Heatmap" when the choices are not applied yet */
+.btn-primary.btn-warning,
+.btn-primary.btn-warning:hover,
+.btn-primary.btn-warning:focus {
+    color: #222;
+    background-color: #f39c12;
+}
+
+.btn-default.btn-primary {
+    color: #fff;
+}
+
+.btn-default.btn-primary:hover,
+.btn-default.btn-primary:focus {
+    color: #fff;
+    background-color: #2a6485;
+}
+
+/* the buttons that copy to the clipboard */
+.btn[style*="#17a2b8"] {
+    background-color: #117a8b !important;
+}
+
+.box-title > a,
+.box-body p > a {
+    color: #2f7199;
+}
+
+.skin-blue .sidebar-menu .treeview-menu > li:not(.active) > a:not(:hover) {
+    color: #9ab1bb;
+}
+
+/* (the links of the sidebar are light, also those that are buttons) */
+.sidebar .shiny-download-link.btn-default {
+    color: #444 !important;
+}
+
+.main-header .bttn-unite.bttn-default:not(:hover) {
+    color: #1667c5;
+}
+
+.vscomp-wrapper:not(.has-value) .vscomp-value {
+    color: #6b6b6b;
+    opacity: 1;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-success {
+    background: #1e7e34;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-primary {
+    background: #0069d9;
+}
+
+.small-box.bg-green {
+    background-color: #00804a !important;
+}
+
+.small-box.bg-yellow,
+.small-box.bg-yellow p {
+    color: #111 !important;
+}
+
+/* The cell types in the pickers have their color, and light ones could not be read: the color is that of a dot
+   before the name. */
+.bootstrap-select .dropdown-menu li a[style*="color"] span {
+    color: #333;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"] {
+    display: flex;
+    gap: 5px;
+    padding-left: 10px;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"]::before {
+    content: "\25CF";
+}
+
+.bootstrap-select .dropdown-menu li.selected a[style*="color"],
+.bootstrap-select .dropdown-menu li.active a[style*="color"] {
+    background-color: #e4eef5;
+}
+
+/* The element that has the keyboard's focus (not after a click). AdminLTE and shinyWidgets removed the outline of
+   links, buttons, radio buttons and switches. */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.vscomp-wrapper:focus-visible,
+input[type="checkbox"]:focus-visible,
+.pretty > input:focus-visible ~ .state label::before,
+.bootstrap-switch:has(input:focus-visible) {
+    outline: 2px solid #0b57d0 !important;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px #fff, 0 0 0 5px #fff;
+}
+
+.sidebar a:focus-visible,
+.main-header a:focus-visible,
+.box-header button:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* The inputs of a closed sidebar can't get the focus */
+.box:not(.direct-chat-contacts-open) .direct-chat-contacts,
+.control-sidebar:not(.control-sidebar-open) {
+    visibility: hidden;
+    transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
+}
+
+/* An open settings sidebar is over all the inputs of its box (those of input groups have a z-index of 2).
+   boxSidebar() sets its z-index in the element. */
+.direct-chat-contacts-open .direct-chat-contacts {
+    z-index: 5 !important;
+}
+
+/* The heights of the QC plots are a percent of the window: in a low or zoomed window only the axes were left */
+#shiny-tab-qc .plotly.html-widget {
+    min-height: 220px;
+}
+
 /* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
    --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
    shrinks with its box so that the numbers fit in it. */
 .mcv-value-boxes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--mcv-value-box-min-width, 200px), 1fr));
+    margin: 0 -15px;
 }
 
 .mcv-value-boxes > .mcv-value-box {
@@ -72,21 +327,52 @@
 .mcv-annotate-toolbar {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: 4px;
     margin-bottom: 10px;
 }
 
-/* Annotate tab: in a narrow window the plots (2/3 of the row) and the annotation boxes (1/3) were too
-   narrow to use, and the cell types table spilled out of its box. Below 1200 px the two columns are one
+.mcv-annotate-toolbar .form-group {
+    margin-bottom: 0 !important;
+}
+
+/* Annotate and Gene modules tabs: in a narrow window the plots (2/3 of the row) and the boxes next to them (1/3)
+   were too narrow to use, and the cell types table spilled out of its box. Below 1200 px the two columns are one
    above the other, and a table wider than its box scrolls inside it. */
 @media (max-width: 1199px) {
     #shiny-tab-annotate > .row > .col-sm-8,
-    #shiny-tab-annotate > .row > .col-sm-4 {
+    #shiny-tab-annotate > .row > .col-sm-4,
+    #shiny-tab-gene_modules > .row > .col-sm-9,
+    #shiny-tab-gene_modules > .row > .col-sm-3 {
         width: 100%;
-        padding-right: 15px !important;
+        padding: 0 15px !important;
     }
 }
 
 #shiny-tab-annotate .dataTables_wrapper {
     overflow-x: auto;
+}
+
+/* The message of a plot that has nothing to show (validate()): small gray text at the corner of the box
+   was easy to miss */
+.htmlwidgets-error.shiny-output-error-validation {
+    width: 100%;
+    padding: 60px 20px 0;
+    text-align: center;
+    font-size: 16px;
+    color: #555;
+}
+
+/* The dialog of disconnected.js, above shiny's gray overlay (z-index 99998) */
+#mcview-disconnected {
+    position: fixed;
+    z-index: 99999;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(420px, 90vw);
+    padding: 10px 20px 20px;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
 }

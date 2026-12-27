@@ -90,11 +90,12 @@ load_default_2d_projection <- function(project, dataset, adata, mc_egc, umap_anc
     }
 
     if (is.null(mc2d_list)) {
-        if (is.null(adata$obsp$obs_outgoing_weights)) {
+        outgoing_weights <- adata$obsp$obs_outgoing_weights
+        if (is.null(outgoing_weights)) {
             cli_abort_compute_for_mcview("$obsp$obs_outgoing_weights")
         }
         cli_alert_info("Using 2D projection from anndata object")
-        graph <- Matrix::summary(adata$obsp$obs_outgoing_weights) %>%
+        graph <- Matrix::summary(outgoing_weights) %>%
             as.data.frame()
 
         graph <- graph %>% mutate(i = rownames(adata$obs)[i], j = rownames(adata$obs)[j])

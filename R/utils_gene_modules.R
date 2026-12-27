@@ -118,8 +118,10 @@ select_top_fold_genes <- function(mat, n_genes = 1000,
     # by blocks of genes, keeping only the folds of the interesting genes
     blocks <- split(seq_len(nrow(mat)), ceiling(seq_len(nrow(mat)) / marker_block_size(ncol(mat))))
     folds <- lapply(unname(blocks), function(i) {
-        egc <- mat[i, , drop = FALSE]
-        legc <- log2(egc / rep(totals, each = nrow(egc)) + egc_epsilon)
+        egc <- mat[i, , drop = FALSE] / rep(totals, each = length(i))
+        # skip the logs and medians of genes far below minimal_max_log_fraction (the margin covers the rounding of log2)
+        egc <- egc[matrixStats::rowMaxs(egc, na.rm = TRUE) + egc_epsilon >= 2^(minimal_max_log_fraction - 1e-3), , drop = FALSE]
+        legc <- log2(egc + egc_epsilon)
         fold <- abs(legc - matrixStats::rowMedians(legc, na.rm = TRUE))
         interesting <- matrixStats::rowMaxs(legc, na.rm = TRUE) >= minimal_max_log_fraction &
             matrixStats::rowMaxs(fold, na.rm = TRUE) >= minimal_relative_log_fraction

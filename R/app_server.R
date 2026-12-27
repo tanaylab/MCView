@@ -13,12 +13,33 @@ app_server <- function(input, output, session) {
         dataset <- function() datasets[1]
     }
 
+    # The tabs that show genes need the expression matrix, which takes seconds to read for a large project. run_app()
+    # doesn't read it when the default genes are stored: read it a few seconds after the first page is shown, unless
+    # a tab already did.
+    if (is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
+        waited <- FALSE
+        observe({
+            if (waited) {
+                get_mc_data(datasets[1], "mc_mat")
+            } else {
+                waited <<- TRUE
+                invalidateLater(5000)
+            }
+        })
+    }
+
     # the choices of the user that a dataset switch keeps
     globals <- reactiveValues(active_tabs = config$tabs, plotly_scale = 1, plotly_format = "svg")
 
     observe({
         globals$screen_width <- input$screen_width
         globals$screen_height <- input$screen_height
+    })
+
+    # Old browsers can't decompress plots (see plotly_to_json()). Such a session has its own cache of
+    # uncompressed plots.
+    observeEvent(input$no_plot_compression, {
+        shinyOptions(mcview_compress_plots = FALSE, cache = cachem::cache_mem(max_size = 200e6))
     })
 
     observe({
@@ -35,8 +56,11 @@ app_server <- function(input, output, session) {
     })
 
     output$menu <- shinydashboard::renderMenu({
+        # stay in the current tab when the menu is rendered again (another dataset or tabs): without a selected
+        # item the first tab is opened
+        current_tab <- isolate(input$tab_sidebar)
         items_list <- purrr::map(tab_defs[menu_tabs(globals$active_tabs, dataset())], ~ {
-            shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon))
+            shinydashboard::menuSubItem(.x$title, tabName = .x$module_name, icon = icon(.x$icon), selected = identical(.x$module_name, current_tab))
         })
 
         shinydashboard::sidebarMenu(
@@ -50,6 +74,10 @@ app_server <- function(input, output, session) {
     })
 
     observeEvent(input$update_tabs, {
+        if (length(input$selected_tabs) == 0) {
+            showNotification("Select at least one tab.", type = "warning")
+        }
+        req(input$selected_tabs)
         globals$active_tabs <- c(config$tabs, setdiff(input$selected_tabs, config$tabs))
         globals$active_tabs <- globals$active_tabs[globals$active_tabs %in% input$selected_tabs]
         globals$active_tabs <- order_tabs(globals$active_tabs)
@@ -68,7 +96,24 @@ app_server <- function(input, output, session) {
     cell_type_colors <- reactiveVal()
     gene_modules <- reactiveVal()
 
+    # the annotation and gene modules of the session's other datasets, so that a dataset switch and back keeps
+    # the user's changes
+    dataset_edits <- list()
+    shown_dataset <- NULL
+
     observe({
+        if (!is.null(shown_dataset)) {
+            dataset_edits[[shown_dataset]] <<- isolate(list(metacell_types = metacell_types(), cell_type_colors = cell_type_colors(), gene_modules = gene_modules()))
+        }
+        shown_dataset <<- dataset()
+        edits <- dataset_edits[[dataset()]]
+        if (!is.null(edits)) {
+            metacell_types(edits$metacell_types)
+            cell_type_colors(edits$cell_type_colors)
+            gene_modules(edits$gene_modules)
+            return()
+        }
+
         initial_cell_type_colors <- get_cell_type_data(dataset())
         initial_metacell_types <- get_metacell_types_data(dataset())
         initial_gene_modules <- get_mc_data(dataset(), "gene_modules")
@@ -98,6 +143,14 @@ app_server <- function(input, output, session) {
                 mutate(module = factor(module)))
         }
     })
+
+    # Load plotly.js (1.1 MB) while the first plot is computed: by default the browser loads it when the first plot
+    # arrives. The first flush, before it, has the menu.
+    session$onFlushed(function() {
+        insertUI("body", "beforeEnd", htmltools::attachDependencies(tags$span(style = "display: none;"), plotly::plot_ly()$dependencies), immediate = TRUE, session = session)
+    }, once = TRUE)
+
+    unsaved_changes_reactives(dataset, session, metacell_types, cell_type_colors, gene_modules, globals)
 
     # start a tab's server once: when the tab is first opened, so tabs the user never visits don't compute
     # anything or send data to the browser, or when another tab needs its results (globals$load_tab, e.g. the
@@ -139,6 +192,48 @@ app_server <- function(input, output, session) {
         # onStop(function() {
         #     Rprof(NULL)
         # })
+    }
+}
+
+# The annotation and the gene modules live in the session: tell the browser when some were changed and not
+# downloaded since, so that it asks before the page is refreshed or closed (see inst/app/www/unsaved_changes.js).
+# globals$downloaded() marks one of them ("annotation", "cell_types" or "gene_modules") as downloaded.
+unsaved_changes_reactives <- function(dataset, session, metacell_types, cell_type_colors, gene_modules, globals) {
+    # the state of each part of each dataset when it was loaded or last downloaded
+    saved <- list()
+    unsaved <- list()
+    current <- function() {
+        gm <- gene_modules()
+        list(
+            annotation = as.character(metacell_types()$cell_type),
+            cell_types = list(as.character(cell_type_colors()$cell_type), as.character(cell_type_colors()$color)),
+            gene_modules = split(as.character(gm$gene), factor(as.character(gm$module), levels = as.character(levels(gm$module)))) %>% purrr::map(sort)
+        )
+    }
+    update <- function(state) {
+        changed <- purrr::map2_lgl(state, saved[[dataset()]], ~ !identical(.x, .y))
+        unsaved[[dataset()]] <<- names(state)[changed]
+        session$sendCustomMessage("mcview-unsaved", any(lengths(unsaved) > 0))
+    }
+
+    # the low priority: after the observers that set the annotation of a new dataset
+    observe(priority = -1, {
+        req(metacell_types(), cell_type_colors())
+        # (as a factor: it is turned into one after it is loaded)
+        req(is.null(gene_modules()) || is.factor(gene_modules()$module))
+        state <- current()
+        if (is.null(saved[[dataset()]])) {
+            saved[[dataset()]] <<- state
+        }
+        update(state)
+    })
+
+    globals$downloaded <- function(parts) {
+        state <- isolate(current())
+        isolate({
+            saved[[dataset()]][parts] <<- state[parts]
+            update(state)
+        })
     }
 }
 

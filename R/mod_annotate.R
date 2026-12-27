@@ -66,10 +66,11 @@ mod_annotate_ui <- function(id) {
                     ),
                     div(
                         class = "mcv-annotate-toolbar",
-                        actionButton(ns("reset_metacell_types"), "Reset"),
-                        actionButton(ns("paste_metacells"), "Paste"),
-                        actionButton(ns("copy_metacells"), "Copy"),
-                        downloadButton(ns("metacell_types_download"), "")
+                        shinyjs::disabled(actionButton(ns("undo_annotation"), "Undo", icon = icon("rotate-left"), title = "Undo the last change of the annotation or of the cell types")),
+                        actionButton(ns("reset_metacell_types"), "Reset", title = "Return to the annotation of the project"),
+                        actionButton(ns("paste_metacells"), "Paste", title = "Select the metacells of the clipboard"),
+                        actionButton(ns("copy_metacells"), "Copy", title = "Copy the selected metacells to the clipboard"),
+                        downloadButton(ns("metacell_types_download"), "", title = "Download the annotation of all the metacells")
                     ),
                     uiOutput(ns("annotation_box")),
                     uiOutput(ns("update_all_selectors")),
@@ -91,8 +92,8 @@ mod_annotate_ui <- function(id) {
                     width = 12,
                     span(
                         actionButton(ns("add_cell_type_modal"), "Add"),
-                        actionButton(ns("reset_cell_type_colors"), "Reset"),
-                        downloadButton(ns("cell_type_colors_download"), "")
+                        actionButton(ns("reset_cell_type_colors"), "Reset", title = "Return to the cell types and colors of the project"),
+                        downloadButton(ns("cell_type_colors_download"), "", title = "Download the cell types and their colors")
                     ),
                     br(),
                     br(),
@@ -169,15 +170,17 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 unknown_metacells <- new_metacell_types$metacell[!(new_metacell_types$metacell %in% metacells)]
                 if (length(unknown_metacells) > 0) {
-                    mcs <- paste(unknown_metacells, collapse = ", ")
-                    showNotification(glue("Metacell types contains metacells that are missing from the data: {mcs}"), type = "error")
+                    mcs <- paste(utils::head(unknown_metacells, 10), collapse = ", ")
+                    more <- if (length(unknown_metacells) > 10) ", ..." else ""
+                    showNotification(glue("The file was not loaded: {length(unknown_metacells)} of its metacells are not in the dataset: {mcs}{more}"), type = "error", duration = 10)
                     input_ok <- FALSE
                 }
 
                 missing_metacells <- metacells[!(metacells %in% new_metacell_types$metacell)]
                 if (length(missing_metacells) > 0) {
-                    mcs <- paste(missing_metacells, collapse = ", ")
-                    showNotification(glue("Some metacells are missing from metacell types: {mcs}"), type = "warning")
+                    mcs <- paste(utils::head(missing_metacells, 10), collapse = ", ")
+                    more <- if (length(missing_metacells) > 10) ", ..." else ""
+                    showNotification(glue("{length(missing_metacells)} metacells are not in the file, their cell type is now (Missing). Press Undo to go back. The metacells: {mcs}{more}"), type = "warning", duration = 10)
                 }
 
                 if (input_ok) {
@@ -215,6 +218,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                             left_join(cell_type_colors() %>% select(cell_type, color) %>% distinct(cell_type, .keep_all = TRUE), by = "cell_type"),
                         file
                     )
+                    # (the file has the colors of the cell types that metacells have)
+                    globals$downloaded(c("annotation", "cell_types"))
                 }
             )
 
@@ -229,6 +234,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                             select(cell_type, color),
                         file
                     )
+                    globals$downloaded("cell_types")
                 }
             )
 
@@ -237,7 +243,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             to_show <- reactiveVal()
 
             # keep the last cell type that was chosen in order for it to be defaultly selected
-            last_chosen_cell_type <- reactiveVal("(Missing)")
+            last_chosen_cell_type <- reactiveVal(NULL)
 
             # a dataset switch starts over, as when the tab is first opened on that dataset: all of its cell types are
             # shown (scatter_box_outputs sets them when NULL) and no metacells are selected
@@ -252,13 +258,14 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 cell_type_colors(add_used_cell_types(cell_type_colors(), metacell_types(), get_cell_type_data(dataset())))
                 selected_metacell_types(tibble(metacell = character(), cell_type = character()))
                 to_show(NULL)
-                last_chosen_cell_type("(Missing)")
+                last_chosen_cell_type(NULL)
                 # After resetting, make all current cell types selected by default
                 selected_cell_types(all_cell_types(cell_type_colors()))
                 values$file_status <- NULL
             })
 
             observeEvent(input$paste_metacells, {
+                req(clipboard_has_metacells(globals))
                 selected_metacells <- unique(globals$clipboard)
 
                 new_selected_annot <- metacell_types() %>% filter(metacell %in% selected_metacells)
@@ -271,6 +278,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$copy_metacells, {
                 selected_metacells <- selected_metacell_types()$metacell
+                if (length(selected_metacells) == 0) {
+                    showNotification("No metacells are selected: the clipboard was not changed", type = "warning")
+                    req(FALSE)
+                }
                 globals$clipboard <- selected_metacells
                 showNotification(glue("Copied {length(selected_metacells)} metacells to clipboard"))
             })
@@ -307,12 +318,53 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 }
             })
 
+            # A button to undo the changes of the annotation and of the cell types, up to max_undo of them. The states
+            # share their unchanged columns. The low priority: after the observer that sets the annotation of a new
+            # dataset, whose changes start over.
+            max_undo <- 30
+            undo_states <- reactiveVal(list())
+            shown_state <- NULL
+            undoing <- FALSE
+            observe(priority = -1, {
+                state <- list(dataset = dataset(), metacell_types = metacell_types(), cell_type_colors = cell_type_colors())
+                req(state$metacell_types, state$cell_type_colors)
+                if (!identical(state$dataset, shown_state$dataset)) {
+                    undo_states(list())
+                } else if (!undoing && !identical(state, shown_state)) {
+                    undo_states(utils::tail(c(isolate(undo_states()), list(shown_state)), max_undo))
+                }
+                undoing <<- FALSE
+                shown_state <<- state
+            })
+            observe(shinyjs::toggleState("undo_annotation", condition = length(undo_states()) > 0))
+
+            observeEvent(input$undo_annotation, {
+                req(length(undo_states()) > 0)
+                state <- undo_states()[[length(undo_states())]]
+                undo_states(utils::head(undo_states(), -1))
+                undoing <<- TRUE
+                # show the cell types that come back
+                selected_cell_types(union(selected_cell_types(), setdiff(state$cell_type_colors$cell_type, cell_type_colors()$cell_type)))
+                metacell_types(state$metacell_types)
+                cell_type_colors(state$cell_type_colors)
+            })
+
             # The metacells of the rows to change. The rows are those of the table, which shows to_show()
             # (in the order of metacell_types()), not selected_metacell_types() (in the order of selection).
             table_metacells <- function() {
                 req(input$update_option)
                 rows <- if (input$update_option == "Change all") input$mc_type_table_rows_all else input$mc_type_table_rows_selected
-                req(rows)
+                if (length(rows) == 0) {
+                    showNotification(
+                        if (input$update_option == "Change all") {
+                            "No metacells to change: the table below is empty"
+                        } else {
+                            "\"Change selected\" changes the rows that are selected in the table below: click them first, or choose \"Change all\""
+                        },
+                        type = "warning"
+                    )
+                    req(FALSE)
+                }
                 req(to_show())
                 to_show()$metacell[rows]
             }
@@ -322,7 +374,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             output$update_all_selectors <- renderUI({
                 req(nrow(selected_metacell_types()) > 0)
-                shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type())
+                shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE))
             })
 
 
@@ -331,7 +383,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 changed <- FALSE
 
                 req(input$update_option)
-                req(input$selected_cell_type_update_all)
+                if (!isTruthy(input$selected_cell_type_update_all)) {
+                    showNotification("Please choose a cell type", type = "warning")
+                    req(FALSE)
+                }
                 req(selected_metacell_types())
 
                 metacells <- table_metacells()
@@ -349,6 +404,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
                 if (changed) {
                     metacell_types(new_metacell_types)
+                    showNotification(glue("Changed {length(metacells)} metacells to {input$selected_cell_type_update_all}"), type = "message")
                 }
 
                 req(input$reset_on_apply)
@@ -382,16 +438,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$add_cell_type_from_selection, {
-                req(input$new_cell_type_name_from_selection)
+                req(new_cell_type_name_ok(input$new_cell_type_name_from_selection, cell_type_colors()$cell_type))
                 req(input$new_cell_type_color_from_selection)
                 req(selected_metacell_types())
                 req(nrow(selected_metacell_types()) > 0)
-
-                if (input$new_cell_type_name_from_selection %in% cell_type_colors()$cell_type) {
-                    showNotification(glue("Cell type {input$new_cell_type_name_from_selection} already exists"), type = "error")
-                    removeModal()
-                    req(FALSE)
-                }
 
                 # before adding the cell type: without rows to change, nothing is created
                 metacells <- table_metacells()
@@ -467,11 +517,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 server = FALSE,
                 rownames = FALSE,
                 filter = "top",
-                options = list(
-                    dom = "t",
-                    paging = FALSE,
-                    language = list(emptyTable = "Please select metacells")
-                )
+                # the cell types below stay in view when many metacells are selected
+                options = c(metacell_table_options(NROW(to_show()), "Please select metacells"), list(scrollY = "220px", scrollCollapse = TRUE))
             )
 
             output$cell_type_table <- DT::renderDataTable(
@@ -485,7 +532,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                     text_colors <- ifelse(luminance > 0.179, "black", "white")
 
                     DT::datatable(cell_type_colors() %>% select(cell_type, color),
-                        editable = "cell",
                         rownames = FALSE,
                         options = list(
                             paging = FALSE
@@ -508,9 +554,9 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 showModal({
                     modalDialog(
                         title = "Merge cell types",
-                        textInput(ns("new_merged_cell_type_name"), "Cell type name"),
+                        textInput(ns("new_merged_cell_type_name"), "Cell type name", value = cell_types[1]),
                         colourpicker::colourInput(ns("new_merged_cell_type_color"), NULL, default_color),
-                        glue("Are you sure you want to merge the following cell types: {paste(cell_types, collapse = ',')}?"),
+                        glue("Are you sure you want to merge the following cell types: {paste(cell_types, collapse = ', ')}?"),
                         footer = tagList(
                             modalButton("Cancel"),
                             actionButton(ns("merge_cell_types"), "OK")
@@ -523,13 +569,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 rows <- input$cell_type_table_rows_selected
                 req(rows)
                 cell_types <- cell_type_colors()$cell_type[input$cell_type_table_rows_selected]
-                req(input$new_merged_cell_type_name)
+                req(new_cell_type_name_ok(input$new_merged_cell_type_name, cell_type_colors()$cell_type[-rows]))
                 req(input$new_merged_cell_type_color)
-                if (input$new_merged_cell_type_name %in% cell_type_colors()$cell_type[-rows]) {
-                    showNotification(glue("Cell type {input$new_merged_cell_type_name} already exists"), type = "error")
-                    removeModal()
-                    req(FALSE)
-                }
 
                 new_cell_type_colors <- cell_type_colors() %>%
                     filter(!(cell_type %in% cell_types)) %>%
@@ -604,12 +645,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 req(length(input$cell_type_table_rows_selected) == 1)
 
                 cell_type <- cell_type_colors()$cell_type[input$cell_type_table_rows_selected]
-                req(input$new_cell_type_name)
-                if (input$new_cell_type_name %in% cell_type_colors()$cell_type[-input$cell_type_table_rows_selected]) {
-                    showNotification(glue("Cell type {input$new_cell_type_name} already exists"), type = "error")
-                    removeModal()
-                    req(FALSE)
-                }
+                req(new_cell_type_name_ok(input$new_cell_type_name, cell_type_colors()$cell_type[-input$cell_type_table_rows_selected]))
 
                 new_cell_type_colors <- cell_type_colors() %>%
                     mutate(cell_type = ifelse(cell_type == !!cell_type, input$new_cell_type_name, cell_type))
@@ -641,13 +677,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             observeEvent(input$add_cell_type, {
-                req(input$new_cell_type_name)
+                req(new_cell_type_name_ok(input$new_cell_type_name, cell_type_colors()$cell_type))
                 req(input$new_cell_type_color)
-                if (input$new_cell_type_name %in% cell_type_colors()$cell_type) {
-                    showNotification(glue("Cell type {input$new_cell_type_name} already exists"), type = "error")
-                    removeModal()
-                    req(FALSE)
-                }
 
                 rows <- input$cell_type_table_rows_selected
                 if (!is.null(rows) && length(rows) > 0) {
@@ -676,26 +707,15 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             })
 
             output$annot_color_picker <- renderUI({
-                fluidRow(
-                    column(2, actionButton(ns("submit_new_color"), "Change color")),
-                    column(2, colourpicker::colourInput(ns("selected_new_color"), NULL, "black")),
-                    column(2, actionButton(ns("delete_cell_type_colors_modal"), "Delete")),
-                    column(2, actionButton(ns("rename_cell_type_colors_modal"), "Rename")),
-                    column(2, actionButton(ns("merge_cell_types_modal"), "Merge")),
-                    column(1,
-                        style = "padding:0; margin:0;",
-                        shinyjs::hidden(actionButton(ns("move_cell_type_up"), "",
-                            icon = icon("arrow-up"),
-                            style = "padding:6px 8px; margin:0;"
-                        ))
-                    ),
-                    column(1,
-                        style = "padding:0; margin:0;",
-                        shinyjs::hidden(actionButton(ns("move_cell_type_down"), "",
-                            icon = icon("arrow-down"),
-                            style = "padding:6px 8px; margin:0;"
-                        ))
-                    )
+                div(
+                    class = "mcv-annotate-toolbar",
+                    actionButton(ns("submit_new_color"), "Change color"),
+                    colourpicker::colourInput(ns("selected_new_color"), NULL, "black", width = "90px"),
+                    actionButton(ns("delete_cell_type_colors_modal"), "Delete"),
+                    actionButton(ns("rename_cell_type_colors_modal"), "Rename"),
+                    actionButton(ns("merge_cell_types_modal"), "Merge"),
+                    shinyjs::hidden(actionButton(ns("move_cell_type_up"), "", icon = icon("arrow-up"), title = "Move up")),
+                    shinyjs::hidden(actionButton(ns("move_cell_type_down"), "", icon = icon("arrow-down"), title = "Move down"))
                 )
             })
 
@@ -931,6 +951,19 @@ add_used_cell_types <- function(cell_type_colors, metacell_types, source) {
         return(cell_type_colors)
     }
     bind_rows(cell_type_colors, missing_types) %>% mutate(order = seq_len(n()))
+}
+
+# Whether name can be given to a cell type, telling the user when it can't
+new_cell_type_name_ok <- function(name, existing) {
+    if (is.null(name) || !nzchar(trimws(name))) {
+        showNotification("Please enter a cell type name", type = "error")
+        return(FALSE)
+    }
+    if (name %in% c(existing, "(Missing)")) {
+        showNotification(glue("Cell type {name} already exists"), type = "error")
+        return(FALSE)
+    }
+    TRUE
 }
 
 # A metacell is selected once, with its current cell type

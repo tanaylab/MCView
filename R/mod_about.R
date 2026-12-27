@@ -25,11 +25,14 @@ mod_about_ui <- function(id) {
                     fluidRow(
                         column(
                             width = 6,
+                            textOutput(ns("dataset_summary"), container = h4),
                             includeRMarkdown(about_file)
                         ),
                         column(
                             width = 6,
+                            p("The 2D projection of the metacells: each point is a metacell, in the color of its cell type. Similar metacells are close to each other. The Manifold tab has the interactive plot, with the names of the cell types."),
                             plotOutput(ns("about_2d_plot")),
+                            p("The expression of two genes, as an example, in the same metacells. Choose other genes in the Genes tab."),
                             plotOutput(ns("about_scatter_plot"))
                         )
                     )
@@ -63,6 +66,8 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         id,
         function(input, output, session) {
             ns <- session$ns
+            output$dataset_summary <- renderText(about_dataset_summary(dataset(), metacell_types()))
+
             output$about_2d_plot <- renderPlot(
                 {
                     mc2d <- get_mc_data(dataset(), "mc2d")
@@ -85,6 +90,7 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             output$about_scatter_plot <- renderPlot(
                 {
+                    validate(need(all(c(default_gene1, default_gene2) %in% gene_names(dataset())), "The genes of this example are not in this dataset."))
                     plot_gg_over_mc(dataset(), default_gene1, default_gene2, metacell_types = metacell_types(), cell_type_colors = cell_type_colors(), plot_text = FALSE) +
                         theme(legend.position = "none") +
                         theme(aspect.ratio = 1) +
@@ -93,5 +99,17 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 res = 96
             ) %>% bindCache(req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
         }
+    )
+}
+
+# e.g. "PBMC163k: 146,342 cells in 1,518 metacells, of 18 cell types"
+about_dataset_summary <- function(dataset, metacell_types) {
+    n_cells <- get_mc_data(dataset, "qc_stats")$n_cells
+    n_types <- dplyr::n_distinct(setdiff(metacell_types$cell_type, c(NA, "(Missing)")))
+    paste0(
+        dataset, ": ",
+        if (!is.null(n_cells)) paste0(scales::comma(n_cells), " cells in "),
+        scales::comma(nrow(metacell_types)), " metacells",
+        if (n_types > 0) paste0(", of ", n_types, " cell type", if (n_types > 1) "s")
     )
 }

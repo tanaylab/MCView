@@ -17,6 +17,15 @@
         }
     });
 
+    // a message or an error instead of the plot: there is no plot to draw again
+    $(document).on("shiny:error", function(e) {
+        var el = e.target;
+        if (el && el.classList && el.classList.contains("plotly")) {
+            el.mcviewValue = null;
+            el.mcviewReleased = false;
+        }
+    });
+
     function release(el) {
         if (el.mcviewReleased || !el.mcviewValue || !window.Plotly) return;
         if (!el.querySelector("canvas.gl-canvas")) return;

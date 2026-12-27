@@ -156,6 +156,16 @@ top_correlated_selector_multiple_genes <- function(input, output, session, datas
     )
 }
 
+# The tooltip of the buttons below a list of correlated genes
+top_correlated_buttons_help <- function(button_labels) {
+    targets <- c(X = "the X axis", Y = "the Y axis", Color = "the color of the scatter plot", `2D` = "the color of the 2D projection")
+    targets <- targets[intersect(button_labels, names(targets))]
+    if (length(targets) == 0) {
+        return("Show the gene selected in the list")
+    }
+    paste0("Show the gene selected in the list as: ", paste0(targets, " (", names(targets), ")", collapse = ", "))
+}
+
 top_correlated_selector <- function(gene_id, id, type_id, input, output, session, dataset, ns, button_labels = c("X", "Y", "Color", "2D"), ids = c("x", "y", "color", "proj2d"), gene_modules = NULL, metacell_types = NULL, selected_cell_types = NULL) {
     if (is.character(selected_cell_types)) {
         ct_id <- selected_cell_types
@@ -177,7 +187,6 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
             }
             req(input$show_correlations)
         }
-        req(has_gg_mc_top_cor(project, dataset()))
         req(input[[type_id]] == "Gene" || input[[type_id]] == "Gene module" || input[[type_id]] == "Metadata")
         req(input[[gene_id]])
 
@@ -221,9 +230,12 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
             size = 10,
             selectize = FALSE
         )
-        btn <- shinyWidgets::actionGroupButtons(
-            input_ids[1:length(button_labels)],
-            labels = button_labels, size = "sm", fullwidth = FALSE
+        btn <- div(
+            title = top_correlated_buttons_help(button_labels),
+            shinyWidgets::actionGroupButtons(
+                input_ids[1:length(button_labels)],
+                labels = button_labels, size = "sm", fullwidth = FALSE
+            )
         )
 
         if (input[[type_id]] == "Gene") {
@@ -243,30 +255,31 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
         }
     })
 
-    observeEvent(input[[glue("select_top_cor_{id}_axis")]], {
-        req(input[["axis_type"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "axis_var", selected = input[[glue("selected_top_{id}")]])
-    })
-    observeEvent(input[[glue("select_top_cor_{id}_x")]], {
-        req(input[["x_axis_type"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "x_axis_var", selected = input[[glue("selected_top_{id}")]])
-    })
-    observeEvent(input[[glue("select_top_cor_{id}_y")]], {
-        req(input[["y_axis_type"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "y_axis_var", selected = input[[glue("selected_top_{id}")]])
-    })
-    observeEvent(input[[glue("select_top_cor_{id}_color")]], {
-        req(input[["color_by_type"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "color_by_var", selected = input[[glue("selected_top_{id}")]])
-    })
-    observeEvent(input[[glue("select_top_cor_{id}_proj2d")]], {
-        req(input[["color_proj"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "color_proj_gene", selected = input[[glue("selected_top_{id}")]])
-    })
-    observeEvent(input[[glue("select_top_cor_{id}_boxplot")]], {
-        req(input[["boxplot_axis_type"]] == "Gene")
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "boxplot_axis_var", selected = input[[glue("selected_top_{id}")]])
-    })
+    # each button shows the gene on the axis (or color) it is named after
+    purrr::iwalk(
+        c(axis = "axis", x = "x_axis", y = "y_axis", color = "color_by", proj2d = "color_proj", boxplot = "boxplot_axis"),
+        ~ observeEvent(input[[glue("select_top_cor_{id}_{.y}")]], {
+            select_axis_gene(session, input, .x, input[[glue("selected_top_{id}")]])
+        })
+    )
+}
+
+# Show a gene on an axis, also when the axis shows metadata or a gene module ("color_proj": the color of the 2D projection)
+select_axis_gene <- function(session, input, axis, gene) {
+    req(gene)
+    if (axis == "color_proj") {
+        shinyWidgets::updateVirtualSelect(session = session, inputId = "color_proj_gene", selected = gene)
+        shinyWidgets::updatePrettyRadioButtons(session, "color_proj", selected = "Gene")
+        return(invisible(NULL))
+    }
+    type_id <- glue("{axis}_type")
+    if (identical(input[[type_id]], "Gene")) {
+        shinyWidgets::updateVirtualSelect(session = session, inputId = glue("{axis}_var"), selected = gene)
+    } else {
+        # render_axis_select_ui() selects the gene when it fills the axis with the genes
+        session$userData$axis_genes[[session$ns(axis)]] <- gene
+        shinyWidgets::updatePrettyRadioButtons(session, type_id, selected = "Gene")
+    }
 }
 
 top_correlated_selectors <- function(input, output, session, dataset, metacell_types, ns, button_labels = c("X", "Y", "Color", "2D"), gene_modules = NULL, selected_cell_types = NULL) {

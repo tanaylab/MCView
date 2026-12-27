@@ -22,7 +22,7 @@ download_modal_reactives <- function(input, output, session, globals) {
         input$download_modal,
         showModal(modalDialog(
             title = "Run MCView locally",
-            "To run the app locally (on a unix or mac machine*), download the bundle by pressing the download button below:",
+            "To run this app on your own computer (Linux or Mac*, with R), download it with the button below:",
             br(),
             br(),
             downloadButton("download_bundle", "Download", style = "align-items: center;"),
@@ -65,7 +65,7 @@ download_data_modal_reactives <- function(input, output, session, globals) {
             if (!is.na(file_size)) {
                 dialog <- modalDialog(
                     title = "Download data",
-                    "To download the metacells anndata file, press the download button below:",
+                    "The metacells that this app was created from (the UMIs of each gene in each metacell, and annotations), as an AnnData (.h5ad) file, which can be read with the anndata package of Python:",
                     br(),
                     br(),
                     downloadButton("download_mc_data", glue("Download ({file_size})"), style = "align-items: center;"),
@@ -78,7 +78,9 @@ download_data_modal_reactives <- function(input, output, session, globals) {
         } else {
             dialog <- modalDialog(
                 title = "Download data",
-                "The metacells anndata file is not available. Run the import commands with copy_source_file=TRUE to make it available.",
+                "The data file (metacells h5ad) is not included in this app.",
+                br(),
+                "(For the app's author: run the import commands with copy_source_file=TRUE to include it.)",
                 br(),
                 br(),
                 creation_text,

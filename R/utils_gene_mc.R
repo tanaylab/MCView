@@ -163,7 +163,8 @@ get_top_cor_gene <- function(dataset, gene, type = "pos", atlas = FALSE, data_ve
     if (length(rows) > 0) {
         df <- get_cached_cor(get_mc_data(dataset, "gg_mc_top_cor", atlas = atlas), gene, type, exclude = exclude, rows = rows)
     } else {
-        df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, exclude, atlas = atlas)
+        # (as the stored correlations: without the gene itself)
+        df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, c(exclude, if (is.null(data_vec)) gene), atlas = atlas)
     }
 
     res <- df %>%

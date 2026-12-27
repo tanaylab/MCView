@@ -10,6 +10,12 @@
 mod_qc_ui <- function(id) {
     ns <- NS(id)
     tagList(
+        # (the first tab that most users see)
+        p(
+            style = "color: #555; padding: 0 15px;",
+            "The quality of the metacells: groups of cells with very similar gene expression, which are the points in the plots of the other tabs.",
+            if ("About" %in% config$tabs) "The About tab explains the app and where to start."
+        ),
         value_box_row(
             value_box_output(ns("num_metacells")),
             value_box_output(ns("median_umis_per_metacell")),
@@ -87,6 +93,8 @@ mod_qc_server <- function(id, dataset, metacell_types, cell_type_colors, gene_mo
         function(input, output, session) {
             ns <- session$ns
 
+            help_observers(input, c("plot_qc_umis", "plot_qc_cell_num", "plot_qc_inner_fold", "plot_gene_inner_fold_scatter", "plot_qc_std", "plot_mc_zero_fold", "plot_zero_fold"))
+
             # Value boxes
             output$num_metacells <- qc_value_box("n_metacells", "Number of metacells", dataset, color = "black")
             output$num_cells <- qc_value_box("n_cells", "Number of cells", dataset, color = "purple")
@@ -113,8 +121,8 @@ mod_qc_server <- function(id, dataset, metacell_types, cell_type_colors, gene_mo
                     color = color
                 )
             })
-            output$median_umis_per_metacell <- qc_value_box("median_umis_per_metacell", "Median UMIs / MC", dataset, color = "blue")
-            output$median_cells_per_metacell <- qc_value_box("median_cells_per_metacell", "Median cells / MC", dataset, color = "maroon")
+            output$median_umis_per_metacell <- qc_value_box("median_umis_per_metacell", "Median UMIs / metacell", dataset, color = "blue")
+            output$median_cells_per_metacell <- qc_value_box("median_cells_per_metacell", "Median cells / metacell", dataset, color = "maroon")
 
             output$plot_qc_umis <- qc_stat_plot("umis", "Number of UMIs per metacell", dataset, input, "plot_qc_umis_type", globals, log_scale = TRUE)
             output$plot_qc_cell_num <- qc_stat_plot("cells", "Number of cells per metacell", dataset, input, "plot_qc_cell_num_type", globals)
@@ -154,7 +162,7 @@ qc_value_box <- function(field, title, dataset, color = "black") {
 qc_stat_box <- function(ns, id, title, output_id, width = 12, height = "27vh", ...) {
     generic_box(
         id = ns(paste0(output_id, "_box")),
-        title = title,
+        title = title_with_help(title, ns, output_id),
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,
@@ -183,7 +191,7 @@ qc_stat_box <- function(ns, id, title, output_id, width = 12, height = "27vh", .
 zero_fold_stat_box <- function(ns, id, title, output_id, width = 12, height = "35vh") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
-        title = title,
+        title = title_with_help(title, ns, output_id),
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,
@@ -230,7 +238,7 @@ zero_fold_table <- function(dataset, input) {
 zero_fold_gene_plot <- function(dataset, input, globals) {
     plotly::renderPlotly({
         zero_fold_df <- get_mc_data(dataset(), "gene_zero_fold")
-        req(zero_fold_df)
+        validate(need(zero_fold_df, qc_missing_message))
 
         df <- zero_fold_df %>%
             rename(Expression = avg, FC = zero_fold, Gene = gene, Type = type, Metacell = metacell) %>%
@@ -260,7 +268,7 @@ zero_fold_gene_plot <- function(dataset, input, globals) {
 gene_inner_fold_stat_box <- function(ns, id, title, output_id, width = 12, height = "35vh") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
-        title = title,
+        title = title_with_help(title, ns, output_id),
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,
@@ -308,11 +316,8 @@ gene_inner_fold_table <- function(dataset, input) {
 gene_inner_fold_scatter_plot <- function(dataset, input, globals) {
     plotly::renderPlotly({
         gene_inner_fold_df <- get_gene_qc(dataset())
-        if (is.null(gene_inner_fold_df) || is.null(gene_inner_fold_df$significant_inner_folds_count)) {
-            return(plotly_text_plot("Please recompute the metacells\nusing the latest version\nin order to see this plot."))
-        }
-        req(gene_inner_fold_df)
-        req(gene_inner_fold_df$significant_inner_folds_count)
+        # (it was added in a later version of the metacells package)
+        validate(need(gene_inner_fold_df$significant_inner_folds_count, paste(qc_missing_message, "It is added when the metacells are computed with a recent version of the metacells package.")))
 
         p <- gene_inner_fold_df %>%
             mutate(max_expr = log2(max_expr + 1e-5)) %>%
@@ -335,6 +340,8 @@ gene_inner_fold_scatter_plot <- function(dataset, input, globals) {
     }) %>% bindCache(dataset(), globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale)
 }
 
+qc_missing_message <- "The data of this dataset don't include this measurement."
+
 qc_stat_plot <- function(field, xlab, dataset, input, plot_type_id, globals, ylab = NULL, log_scale = FALSE, field_input = plot_type_id) {
     plotly::renderPlotly({
         qc_df <- as_tibble(get_mc_data(dataset(), "mc_qc_metadata"))
@@ -352,7 +359,7 @@ qc_stat_plot <- function(field, xlab, dataset, input, plot_type_id, globals, yla
             }
         }
 
-        req(qc_df[[field]])
+        validate(need(qc_df[[field]], qc_missing_message))
 
         req(input[[plot_type_id]])
 

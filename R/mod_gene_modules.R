@@ -70,10 +70,10 @@ mod_gene_modules_ui <- function(id) {
                     ),
                     uiOutput(ns("gene_module_selector")),
                     span(
-                        actionButton(ns("update_module"), "Update", style = "align-items: center;"),
-                        actionButton(ns("clear_genes"), "Clear", style = "align-items: center;"),
-                        actionButton(ns("reset_genes"), "Reset", style = "align-items: center;"),
-                        actionButton(ns("reset_gene_modules"), "Reset all", style = "align-items: left;"),
+                        actionButton(ns("update_module"), "Update", style = "align-items: center;", title = "Save the genes below as the genes of the module"),
+                        actionButton(ns("clear_genes"), "Clear", style = "align-items: center;", title = "Remove all the genes from the list below"),
+                        actionButton(ns("reset_genes"), "Reset", style = "align-items: center;", title = "Return to the last saved genes of the module"),
+                        actionButton(ns("reset_gene_modules_modal"), "Reset all", style = "align-items: left;", title = "Return to the gene modules of the project"),
                     ),
                     br(),
                     br(),
@@ -120,6 +120,7 @@ mod_gene_modules_sidebar_ui <- function(id) {
             ),
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add selected genes", size = "sm"),
             tags$hr(),
+            uiOutput(ns_heatmap("apply_heatmap_changes_ui")),
             uiOutput(ns_heatmap("reset_zoom_ui")),
             shinyWidgets::switchInput(
                 inputId = ns_heatmap("show_genes"),
@@ -253,12 +254,67 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
         selected_module(input$selected_gene_module)
     })
 
+    # The genes of a module that were changed, but not saved with "Update" before another module was chosen
+    unsaved_module <- NULL
+    shown_module <- NULL
+    keep_unsaved_module <- function(module) {
+        previous <- shown_module
+        shown_module <<- list(dataset = dataset(), module = module, genes = gene_modules()$gene[gene_modules()$module %in% module])
+        if (is.null(previous)) {
+            return()
+        }
+        # (in another dataset gene_modules() doesn't have the previous module)
+        switched <- !identical(previous$dataset, shown_module$dataset)
+        if (!switched && (identical(previous$module, module) || !(previous$module %in% levels(gene_modules()$module)))) {
+            return()
+        }
+        edited_genes <- isolate(genes())
+        if (!setequal(edited_genes, previous$genes)) {
+            unsaved_module <<- list(dataset = previous$dataset, module = previous$module, genes = edited_genes)
+            showNotification(
+                if (switched) {
+                    glue("The changes of {previous$module} in {previous$dataset} were not saved. To save them, go back to {previous$dataset} and click")
+                } else {
+                    glue("The changes of {previous$module} were not saved: press \"Update\" before choosing another module.")
+                },
+                action = actionLink(ns("save_unsaved_module"), "Save them now"),
+                id = ns("unsaved_module"), type = "warning", duration = NULL
+            )
+        }
+    }
+
+    # Set the genes of a module
+    save_module <- function(module, module_genes) {
+        modules <- levels(gene_modules()$module)
+        gene_modules(
+            bind_rows(
+                gene_modules() %>% filter(module != !!module),
+                tibble(gene = module_genes, module = module)
+            ) %>%
+                mutate(module = factor(module, levels = modules))
+        )
+    }
+
+    observeEvent(input$save_unsaved_module, {
+        if (!identical(unsaved_module$dataset, dataset())) {
+            showNotification(glue("Choose the dataset {unsaved_module$dataset} first"), type = "warning")
+            req(FALSE)
+        }
+        removeNotification(ns("unsaved_module"))
+        req(unsaved_module$module %in% levels(gene_modules()$module))
+        # (a gene is in one module: without the genes that were added to others in the meantime)
+        other_genes <- gene_modules()$gene[!(gene_modules()$module %in% unsaved_module$module)]
+        save_module(unsaved_module$module, setdiff(unsaved_module$genes, other_genes))
+        showNotification(glue("Saved the changes of {unsaved_module$module}"), type = "message")
+    })
+
     # update the 'genes' reactive value when gene module changes
     observe({
         if (is.null(input$selected_gene_module) || length(input$selected_gene_module) == 0) {
             genes(character(0))
         } else {
             req(gene_modules())
+            keep_unsaved_module(input$selected_gene_module)
             new_genes <- gene_modules() %>%
                 filter(module %in% input$selected_gene_module) %>%
                 pull(gene)
@@ -296,14 +352,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     # 'Update' button
     observeEvent(input$update_module, {
         req(input$selected_gene_module)
-        modules <- levels(gene_modules()$module)
-        new_gene_modules <- bind_rows(
-            gene_modules() %>%
-                filter(module != input$selected_gene_module),
-            tibble(gene = genes(), module = input$selected_gene_module)
-        ) %>%
-            mutate(module = factor(module, levels = modules))
-        gene_modules(new_gene_modules)
+        save_module(input$selected_gene_module, genes())
     })
 
     # 'Remove' button
@@ -345,11 +394,15 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     })
 
     observeEvent(input$add_gene_module, {
-        req(input$selected_gene_module)
+        if (!nzchar(trimws(input$new_gene_module_name))) {
+            showNotification("Please enter a gene module name", type = "error")
+            req(FALSE)
+        }
         if (input$new_gene_module_name %in% levels(gene_modules()$module)) {
             showNotification(glue("Module {input$new_gene_module_name} already exists"), type = "error")
         } else {
-            new_gene_modules <- gene_modules() %>%
+            # (NULL: a dataset without gene modules)
+            new_gene_modules <- (gene_modules() %||% tibble(gene = character(0), module = factor(character(0)))) %>%
                 mutate(module = forcats::fct_expand(module, input$new_gene_module_name))
             gene_modules(new_gene_modules)
         }
@@ -411,11 +464,28 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
                     select(gene, module),
                 file
             )
+            globals$downloaded("gene_modules")
+            module <- isolate(input$selected_gene_module)
+            if (!is.null(module) && !setequal(isolate(genes()), gene_modules()$gene[gene_modules()$module %in% module])) {
+                showNotification(glue("The last changes of {module} are not in the file: press \"Update\" to save them, and export again"), type = "warning", duration = 10)
+            }
         }
     )
 
-    # 'Reset' button
+    # 'Reset all' button
+    observeEvent(input$reset_gene_modules_modal, {
+        showModal(modalDialog(
+            title = "Reset all the gene modules",
+            "Are you sure you want to return to the gene modules of the project? Changes of the modules that were not exported will be lost.",
+            footer = tagList(
+                modalButton("Cancel"),
+                actionButton(ns("reset_gene_modules"), "OK")
+            )
+        ))
+    })
+
     observeEvent(input$reset_gene_modules, {
+        removeModal()
         req(dataset())
         stored_gene_modules <- get_mc_data(dataset(), "gene_modules")
         if (!is.null(stored_gene_modules)) {

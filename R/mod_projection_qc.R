@@ -19,26 +19,28 @@ mod_projection_qc_ui <- function(id) {
             value_box_output(ns("fitted_genes")),
             min_width = "160px"
         ),
-        generic_column(
-            width = 7,
-            generic_box(
-                id = ns("metacell_projection"),
-                title = "Type Projections",
-                status = "primary",
-                solidHeader = TRUE,
-                collapsible = TRUE,
-                closable = FALSE,
-                width = 12,
-                shinycssloaders::withSpinner(
-                    plotOutput(ns("plot_mc_stacked_type"))
-                )
+        fluidRow(
+            generic_column(
+                width = 7,
+                generic_box(
+                    id = ns("metacell_projection"),
+                    title = "Type Projections",
+                    status = "primary",
+                    solidHeader = TRUE,
+                    collapsible = TRUE,
+                    closable = FALSE,
+                    width = 12,
+                    shinycssloaders::withSpinner(
+                        plotOutput(ns("plot_mc_stacked_type"))
+                    )
+                ),
+                qc_stat_box(ns, id, "Projected correlation per metacell", "plot_projected_correlation")
             ),
-            qc_stat_box(ns, id, "Projected correlation per metacell", "plot_projected_correlation")
-        ),
-        generic_column(
-            width = 5,
-            uiOutput(ns("correction_factor_box")),
-            fitted_genes_per_cell_type_stat_box(ns, id, "Fitted genes per cell type", "plot_fitted_genes_per_cell_type"),
+            generic_column(
+                width = 5,
+                uiOutput(ns("correction_factor_box")),
+                fitted_genes_per_cell_type_stat_box(ns, id, "Fitted genes per cell type", "plot_fitted_genes_per_cell_type"),
+            )
         )
     )
 }
@@ -72,9 +74,9 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             ns <- session$ns
 
             output$num_metacells_atlas <- shinydashboard::renderValueBox({
-                mc_mat <- get_mc_data(dataset(), "mc_mat", atlas = TRUE)
-                req(!is.null(mc_mat))
-                num_metacells <- ncol(mc_mat)
+                # the names, here and below: the atlas can take GBs, and this tab needs only their number
+                num_metacells <- length(dataset_metacell_names(dataset(), atlas = TRUE))
+                req(num_metacells > 0)
                 shinydashboard::valueBox(
                     scales::comma(num_metacells),
                     "Number of atlas metacells",
@@ -83,11 +85,8 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             })
             output$num_metacells_query <- qc_value_box("n_metacells", "Number of query metacells", dataset, color = "purple")
             output$num_metacells_similar <- shinydashboard::renderValueBox({
-                mc_mat <- get_mc_data(dataset(), "mc_mat")
-                req(!is.null(mc_mat))
-
-                num_metacells <- ncol(mc_mat)
-                req(num_metacells)
+                num_metacells <- length(dataset_metacell_names(dataset()))
+                req(num_metacells > 0)
 
                 md <- get_mc_data(dataset(), "metadata")
                 req(md)
@@ -110,15 +109,15 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             })
 
             output$common_genes <- shinydashboard::renderValueBox({
-                query_mat <- get_mc_data(dataset(), "mc_mat")
-                atlas_mat <- get_mc_data(dataset(), "mc_mat", atlas = TRUE)
-                req(!is.null(query_mat))
-                req(!is.null(atlas_mat))
+                query_genes <- get_mc_dimnames(dataset())$genes
+                atlas_genes <- get_mc_dimnames(dataset(), atlas = TRUE)$genes
+                req(!is.null(query_genes))
+                req(!is.null(atlas_genes))
 
-                common_genes <- intersect(rownames(query_mat), rownames(atlas_mat))
+                common_genes <- intersect(query_genes, atlas_genes)
 
-                p_atlas <- scales::percent(length(common_genes) / nrow(atlas_mat))
-                p_query <- scales::percent(length(common_genes) / nrow(query_mat))
+                p_atlas <- scales::percent(length(common_genes) / length(atlas_genes))
+                p_query <- scales::percent(length(common_genes) / length(query_genes))
 
                 shinydashboard::valueBox(
                     scales::comma(length(common_genes)),
@@ -272,7 +271,8 @@ gene_correction_factor_table <- function(dataset, input) {
     )
 }
 
-fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "35vh") {
+# (the names of the cell types take ~200 px of the height)
+fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "450px") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
         title = title,
