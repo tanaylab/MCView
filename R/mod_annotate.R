@@ -218,6 +218,8 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                             left_join(cell_type_colors() %>% select(cell_type, color) %>% distinct(cell_type, .keep_all = TRUE), by = "cell_type"),
                         file
                     )
+                    # (the file has the colors of the cell types that metacells have)
+                    globals$downloaded(c("annotation", "cell_types"))
                 }
             )
 
@@ -232,6 +234,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                             select(cell_type, color),
                         file
                     )
+                    globals$downloaded("cell_types")
                 }
             )
 

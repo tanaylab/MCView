@@ -411,6 +411,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
                     select(gene, module),
                 file
             )
+            globals$downloaded("gene_modules")
         }
     )
 

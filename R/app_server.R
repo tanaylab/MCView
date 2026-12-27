@@ -78,7 +78,24 @@ app_server <- function(input, output, session) {
     cell_type_colors <- reactiveVal()
     gene_modules <- reactiveVal()
 
+    # the annotation and gene modules of the session's other datasets, so that a dataset switch and back keeps
+    # the user's changes
+    dataset_edits <- list()
+    shown_dataset <- NULL
+
     observe({
+        if (!is.null(shown_dataset)) {
+            dataset_edits[[shown_dataset]] <<- isolate(list(metacell_types = metacell_types(), cell_type_colors = cell_type_colors(), gene_modules = gene_modules()))
+        }
+        shown_dataset <<- dataset()
+        edits <- dataset_edits[[dataset()]]
+        if (!is.null(edits)) {
+            metacell_types(edits$metacell_types)
+            cell_type_colors(edits$cell_type_colors)
+            gene_modules(edits$gene_modules)
+            return()
+        }
+
         initial_cell_type_colors <- get_cell_type_data(dataset())
         initial_metacell_types <- get_metacell_types_data(dataset())
         initial_gene_modules <- get_mc_data(dataset(), "gene_modules")
@@ -114,6 +131,8 @@ app_server <- function(input, output, session) {
     session$onFlushed(function() {
         insertUI("body", "beforeEnd", htmltools::attachDependencies(tags$span(style = "display: none;"), plotly::plot_ly()$dependencies), immediate = TRUE, session = session)
     }, once = TRUE)
+
+    unsaved_changes_reactives(dataset, session, metacell_types, cell_type_colors, gene_modules, globals)
 
     # start a tab's server once: when the tab is first opened, so tabs the user never visits don't compute
     # anything or send data to the browser, or when another tab needs its results (globals$load_tab, e.g. the
@@ -155,6 +174,48 @@ app_server <- function(input, output, session) {
         # onStop(function() {
         #     Rprof(NULL)
         # })
+    }
+}
+
+# The annotation and the gene modules live in the session: tell the browser when some were changed and not
+# downloaded since, so that it asks before the page is refreshed or closed (see inst/app/www/unsaved_changes.js).
+# globals$downloaded() marks one of them ("annotation", "cell_types" or "gene_modules") as downloaded.
+unsaved_changes_reactives <- function(dataset, session, metacell_types, cell_type_colors, gene_modules, globals) {
+    # the state of each part of each dataset when it was loaded or last downloaded
+    saved <- list()
+    unsaved <- list()
+    current <- function() {
+        gm <- gene_modules()
+        list(
+            annotation = as.character(metacell_types()$cell_type),
+            cell_types = list(as.character(cell_type_colors()$cell_type), as.character(cell_type_colors()$color)),
+            gene_modules = split(as.character(gm$gene), factor(as.character(gm$module), levels = as.character(levels(gm$module)))) %>% purrr::map(sort)
+        )
+    }
+    update <- function(state) {
+        changed <- purrr::map2_lgl(state, saved[[dataset()]], ~ !identical(.x, .y))
+        unsaved[[dataset()]] <<- names(state)[changed]
+        session$sendCustomMessage("mcview-unsaved", any(lengths(unsaved) > 0))
+    }
+
+    # the low priority: after the observers that set the annotation of a new dataset
+    observe(priority = -1, {
+        req(metacell_types(), cell_type_colors())
+        # (as a factor: it is turned into one after it is loaded)
+        req(is.null(gene_modules()) || is.factor(gene_modules()$module))
+        state <- current()
+        if (is.null(saved[[dataset()]])) {
+            saved[[dataset()]] <<- state
+        }
+        update(state)
+    })
+
+    globals$downloaded <- function(parts) {
+        state <- isolate(current())
+        isolate({
+            saved[[dataset()]][parts] <<- state[parts]
+            update(state)
+        })
     }
 }
 
