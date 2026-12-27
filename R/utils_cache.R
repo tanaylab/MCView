@@ -12,6 +12,11 @@ read_legacy_qs <- function(qs_file, name = fs::path_file(qs_file)) {
     qs::qread(qs_file, nthreads = 4)
 }
 
+# Without the warning of a qs2 that was built without TBB (e.g. from source, by default), which uses one thread
+muffle_no_tbb <- function(expr) {
+    withCallingHandlers(expr, warning = function(w) if (grepl("TBB not available", conditionMessage(w))) invokeRestart("muffleWarning"))
+}
+
 serialize_shiny_data <- function(object, name, dataset, cache_dir, df2mat = FALSE, flat = FALSE, ...) {
     dataset_dir <- fs::path(cache_dir, dataset)
 
@@ -26,7 +31,8 @@ serialize_shiny_data <- function(object, name, dataset, cache_dir, df2mat = FALS
     if (flat) {
         fwrite(object, fs::path(dataset_dir, glue("{name}.tsv")), sep = "\t")
     } else {
-        qs2::qs_save(object, fs::path(dataset_dir, glue("{name}.qs2")), ...)
+        # the number of threads doesn't change the file: a mc_mat of 15K metacells takes 11 s with one and 1.8 s with 8
+        muffle_no_tbb(qs2::qs_save(object, fs::path(dataset_dir, glue("{name}.qs2")), nthreads = 8, ...))
     }
 
     # every writer of mc_mat (import, import of metacell1 projects) also writes its names
@@ -170,11 +176,8 @@ load_shiny_data <- function(name, dataset, cache_dir, atlas = FALSE) {
         qs_file <- fs::path(cache_dir, glue("{name}.qs"))
         if (fs::file_exists(qs2_file)) {
             # decompress with several threads: reading a 30K metacells mc_mat takes 8 s with one
-            # thread and 1.6 s with 8. qs2 built without TBB reads with one thread and warns.
-            object <- withCallingHandlers(
-                qs2::qs_read(qs2_file, nthreads = 8),
-                warning = function(w) if (grepl("TBB not available", conditionMessage(w))) invokeRestart("muffleWarning")
-            )
+            # thread and 1.6 s with 8
+            object <- muffle_no_tbb(qs2::qs_read(qs2_file, nthreads = 8))
         } else if (fs::file_exists(qs_file)) {
             object <- read_legacy_qs(qs_file, name)
         } else {

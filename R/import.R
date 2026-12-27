@@ -851,7 +851,7 @@ delete_dataset_dir <- function(dir) {
 verify_qs2_files <- function(dir) {
     purrr::walk(fs::dir_ls(dir, glob = "*.qs2"), function(file) {
         tryCatch(
-            invisible(qs2::qs_read(file, validate_checksum = TRUE)),
+            muffle_no_tbb(invisible(qs2::qs_read(file, validate_checksum = TRUE, nthreads = 8))),
             error = function(e) cli_abort("{.file {basename(file)}} was not written completely. Is the disk full?", parent = e)
         )
     })
