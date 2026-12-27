@@ -28,3 +28,5 @@ atlas_proj/*
 example/
 *.Rprof
 dev/annotation-persistence-plan.md
+tests/testthat/_problems
+tests/testthat/testthat-problems.rds
