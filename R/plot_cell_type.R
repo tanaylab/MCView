@@ -314,9 +314,8 @@ cell_type_gene_boxplot <- function(gene,
         ymax <- min(c(1:length(ylims))[ylims >= max(egc_gene)])
         ymin <- max(c(1:length(ylims))[ylims <= min(egc_gene)])
         breaks <- ylims[ymin:ymax]
-        if (!is.null(facet_var)) { # low panels: only powers of 10, when there are a few
-            powers <- breaks[abs(log10(breaks) %% 1 - 0.5) > 0.499]
-            if (length(powers) > 2) breaks <- powers
+        if (!is.null(facet_var)) { # (the panels are low)
+            breaks <- thin_log_breaks(breaks)
         }
         y_scale <- scale_y_continuous(limits = c(ylims[ymin], ylims[ymax]), trans = "log2", breaks = breaks, labels = scales::scientific(breaks))
     }

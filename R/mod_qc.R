@@ -326,7 +326,7 @@ gene_inner_fold_scatter_plot <- function(dataset, input, globals) {
             scale_color_manual(values = c("other" = "gray", "lateral" = "blue", "noisy" = "red", "lateral, noisy" = "purple")) +
             geom_point(size = 0.5) +
             xlab("log2(gene expression)") +
-            ylab("# of metacells with significant inner-fold")
+            ylab("# of metacells") # (the title of the box has the rest, which was cut in low plots)
 
         # set_hovertemplate() replaces the hover texts
         plotly::ggplotly(p, tooltip = "none") %>%
@@ -497,7 +497,7 @@ qc_x_axis <- function(x, xlab, log_scale) {
     if (log_scale) {
         x_breaks <- scales::breaks_log(base = 10)(10^range(x))
         x_breaks <- x_breaks[log10(x_breaks) >= x_range[1] & log10(x_breaks) <= x_range[2]]
-        ticks <- list(tickvals = log10(x_breaks), ticktext = scales::scientific(x_breaks))
+        ticks <- list(tickvals = log10(x_breaks), ticktext = qc_format_number(x_breaks))
     } else {
         x_breaks <- scales::breaks_extended()(range(x))
         ticks <- list(tickvals = x_breaks, ticktext = format(x_breaks, trim = TRUE))

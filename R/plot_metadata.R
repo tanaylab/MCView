@@ -504,7 +504,7 @@ plot_mc_scatter <- function(dataset,
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black")
 
         p <- p +
-            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
+            scale_color_gradientn(name = scatter_colorbar_title(color_var, color_type), colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
             scale_fill_identity()
     }
 
@@ -575,6 +575,11 @@ plot_mc_scatter <- function(dataset,
 
     plotly::ggplotly(p, tooltip = "none", source = source) %>%
         set_hovertemplate(df, "metacell", hover_fields, paste0(hovertemplate, "<extra></extra>"))
+}
+
+# The title of a scatter's color bar: the same as in the 2D projections for expression
+scatter_colorbar_title <- function(var, type) {
+    if (isTRUE(type %in% c("Gene", "Gene module"))) paste0(var, "\nExpression\n(log2)") else var
 }
 
 # Breaks for coloring by expression: n, from the lowest to the highest finite value, widened when those are equal
@@ -785,7 +790,7 @@ plot_sample_scatter <- function(dataset,
                 geom_point(size = point_size, shape = 21, stroke = stroke, color = "black") +
                 guides(fill = "none")
             p <- p +
-                scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish, labels = if (color_type == "Cell type") scales::percent else waiver()) +
+                scale_color_gradientn(name = scatter_colorbar_title(color_var, color_type), colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish, labels = if (color_type == "Cell type") scales::percent else waiver()) +
                 scale_fill_identity()
         } else {
             p <- ggplot(
@@ -1041,7 +1046,7 @@ plot_obs_proj_scatter <- function(dataset,
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black")
 
         p <- p +
-            scale_color_gradientn(name = color_var, colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
+            scale_color_gradientn(name = scatter_colorbar_title(color_var, color_type), colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
             scale_fill_identity()
     }
 
