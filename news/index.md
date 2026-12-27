@@ -1,5 +1,15 @@
 # Changelog
 
+## MCView 0.2.67
+
+- [`import_dataset()`](../reference/import_dataset.md) computes the
+  metacell distances of the default markers in time quadratic rather
+  than cubic in the metacells (hours at about 38,000 metacells), with
+  the same result.
+- The distances of `cor_dist()` carry the `method` attribute of
+  `tgs_dist()` (“euclidian” in some tgstat versions), so they are
+  identical to `tgs_dist(tgs_cor())`.
+
 ## MCView 0.2.66
 
 - Heatmaps: “Update genes” with Local values is several times faster on

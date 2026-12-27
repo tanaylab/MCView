@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">MCView</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.66</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.67</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,9 +35,15 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/tanaylab/MCView/blob/v0.2.66/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/tanaylab/MCView/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.67" id="mcview-0267">MCView 0.2.67<a class="anchor" aria-label="anchor" href="#mcview-0267"></a></h2>
+<ul><li>
+<code><a href="../reference/import_dataset.html">import_dataset()</a></code> computes the metacell distances of the default markers in time quadratic rather than cubic in the metacells (hours at about 38,000 metacells), with the same result.</li>
+<li>The distances of <code>cor_dist()</code> carry the <code>method</code> attribute of <code>tgs_dist()</code> (“euclidian” in some tgstat versions), so they are identical to <code>tgs_dist(tgs_cor())</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.66" id="mcview-0266">MCView 0.2.66<a class="anchor" aria-label="anchor" href="#mcview-0266"></a></h2>
 <ul><li>Heatmaps: “Update genes” with Local values is several times faster on large datasets.</li>
