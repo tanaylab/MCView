@@ -324,7 +324,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
                 group_by(metacell = atlas) %>%
                 summarise(Weight = max(weight), .groups = "drop") %>%
                 mutate(query = "query")
-            metadata <- tibble(metacell = colnames(get_mc_data(dataset(), "mc_mat", atlas = TRUE))) %>%
+            metadata <- tibble(metacell = dataset_metacell_names(dataset(), atlas = TRUE)) %>%
                 left_join(mc_proj_w, by = "metacell") %>%
                 tidyr::replace_na(replace = list(Weight = 0, query = "other"))
 

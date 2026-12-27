@@ -74,9 +74,8 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             ns <- session$ns
 
             output$num_metacells_atlas <- shinydashboard::renderValueBox({
-                mc_mat <- get_mc_data(dataset(), "mc_mat", atlas = TRUE)
-                req(!is.null(mc_mat))
-                num_metacells <- ncol(mc_mat)
+                num_metacells <- length(dataset_metacell_names(dataset(), atlas = TRUE))
+                req(num_metacells)
                 shinydashboard::valueBox(
                     scales::comma(num_metacells),
                     "Number of atlas metacells",
@@ -85,10 +84,7 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             })
             output$num_metacells_query <- qc_value_box("n_metacells", "Number of query metacells", dataset, color = "purple")
             output$num_metacells_similar <- shinydashboard::renderValueBox({
-                mc_mat <- get_mc_data(dataset(), "mc_mat")
-                req(!is.null(mc_mat))
-
-                num_metacells <- ncol(mc_mat)
+                num_metacells <- length(dataset_metacell_names(dataset()))
                 req(num_metacells)
 
                 md <- get_mc_data(dataset(), "metadata")
@@ -112,15 +108,15 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             })
 
             output$common_genes <- shinydashboard::renderValueBox({
-                query_mat <- get_mc_data(dataset(), "mc_mat")
-                atlas_mat <- get_mc_data(dataset(), "mc_mat", atlas = TRUE)
-                req(!is.null(query_mat))
-                req(!is.null(atlas_mat))
+                query_genes <- gene_names(dataset())
+                atlas_genes <- gene_names(dataset(), atlas = TRUE)
+                req(query_genes)
+                req(atlas_genes)
 
-                common_genes <- intersect(rownames(query_mat), rownames(atlas_mat))
+                common_genes <- intersect(query_genes, atlas_genes)
 
-                p_atlas <- scales::percent(length(common_genes) / nrow(atlas_mat))
-                p_query <- scales::percent(length(common_genes) / nrow(query_mat))
+                p_atlas <- scales::percent(length(common_genes) / length(atlas_genes))
+                p_query <- scales::percent(length(common_genes) / length(query_genes))
 
                 shinydashboard::valueBox(
                     scales::comma(length(common_genes)),

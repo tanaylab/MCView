@@ -137,7 +137,7 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             # (it starts hidden, and shiny renders a hidden output only once it is shown)
             output$metacell_selector <- renderUI({
-                metacell_names <- colnames(get_mc_data(dataset(), "mc_mat"))
+                metacell_names <- dataset_metacell_names(dataset())
                 shinyWidgets::virtualSelectInput(ns("selected_metacell"), "Metacell",
                     choices = metacell_names,
                     selected = config$selected_mc1 %||% metacell_names[1],
