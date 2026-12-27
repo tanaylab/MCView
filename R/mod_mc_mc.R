@@ -251,7 +251,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     globals$plotly_scale
                 )
 
-            diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals)
+            diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals, input, dataset)
 
             # metacell click observers
             # the pickers have metacells only in the MCs mode: in the Types mode a metacell would clear them
@@ -610,6 +610,16 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
     observeEvent(input$paste_groupB_metacells, {
         req(clipboard_has_metacells(globals))
         groupB(unique(c(groupB(), globals$clipboard)))
+    })
+
+    observe({
+        req(input$mode == "Groups")
+        n <- length(intersect(groupA(), groupB()))
+        if (n > 0) {
+            showNotification(glue("Metacells that are in both group A and group B: {n}"), id = ns("groups_overlap"), type = "warning", duration = 10)
+        } else {
+            removeNotification(ns("groups_overlap"))
+        }
     })
 
     observeEvent(input$reset_groupA, {

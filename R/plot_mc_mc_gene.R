@@ -150,20 +150,21 @@ diff_expr_plot_df <- function(df, input, dataset, mode, metacell_types = NULL, g
 }
 
 # The rows of the diff. expression table (input$diff_expr_table_rows_selected are indices into them)
-diff_expr_table_df <- function(df, input, dataset) {
-    if (isTRUE(input$hide_lateral)) {
-        df <- df %>%
-            filter(!(gene %in% get_mc_data(dataset(), "lateral_genes")))
-    }
-
-    if (isTRUE(input$hide_noisy)) {
-        df <- df %>%
-            filter(!(gene %in% get_mc_data(dataset(), "noisy_genes")))
-    }
-
-    df %>%
+diff_expr_table_df <- function(df, input, dataset, metacell_types = NULL, group = NULL) {
+    diff_expr_plot_df(df, input, dataset, input$mode, metacell_types, group) %>%
         filter(col != "gray") %>%
         arrange(diff)
+}
+
+# What the diff. expression table compares (mode: NULL in the Samples tab): diff is log2 of the first over the second
+diff_expr_compared <- function(input) {
+    switch(input$mode %||% "Samples",
+        "MCs" = c(paste0("MC #", input$metacell1), paste0("MC #", input$metacell2)),
+        "Types" = c(input$metacell1, input$metacell2),
+        "Groups" = c("Group A", "Group B"),
+        "Samples" = c(input$samp1, input$samp2),
+        c("Observed", "Projected")
+    )
 }
 
 # The highlight of the gene selected in the table: an empty trace that is the first of every figure, whose
@@ -194,7 +195,7 @@ notify_plotly_render <- function(fig) {
     fig
 }
 
-diff_expr_highlight_observers <- function(input, session, dataset, mc_mc_gene_scatter_df, output_id, point_of_gene) {
+diff_expr_highlight_observers <- function(input, session, dataset, mc_mc_gene_scatter_df, output_id, point_of_gene, metacell_types = NULL, group = NULL) {
     proxy <- plotly::plotlyProxy(output_id, session)
     rendered_input <- paste0(output_id, "_rendered")
 
@@ -223,7 +224,7 @@ diff_expr_highlight_observers <- function(input, session, dataset, mc_mc_gene_sc
         gene <- NULL
         if (isTRUE(input$show_diff_expr_table) && length(rows) > 0) {
             gene <- tryCatch(
-                diff_expr_table_df(mc_mc_gene_scatter_df(), input, dataset)$gene[rows[1]],
+                diff_expr_table_df(mc_mc_gene_scatter_df(), input, dataset, metacell_types, group)$gene[rows[1]],
                 error = function(e) NULL
             )
             if (length(gene) == 0 || is.na(gene)) {
@@ -257,7 +258,7 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
         list(x = log2(df[[axes$xlab]][i]), y = log2(df[[axes$ylab]][i]))
     }
     if (!is.null(mc_mc_gene_scatter_df)) {
-        diff_expr_highlight_observers(input, session, dataset, mc_mc_gene_scatter_df, output_id, point_of_gene)
+        diff_expr_highlight_observers(input, session, dataset, mc_mc_gene_scatter_df, output_id, point_of_gene, metacell_types, group)
     }
 
     plotly::renderPlotly({
@@ -332,7 +333,7 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
     )
 }
 
-render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df) {
+render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL) {
     DT::renderDT(
         {
             # no table: NULL also clears its selection
@@ -352,7 +353,17 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
             if (is.null(df)) {
                 return(NULL)
             }
-            df <- diff_expr_table_df(df, input, dataset)
+            df <- diff_expr_table_df(df, input, dataset, metacell_types, group)
+
+            compared <- diff_expr_compared(input)
+            export_button <- function(type) {
+                list(
+                    extend = type,
+                    filename = gsub("[^A-Za-z0-9_.+-]+", "_", paste0("diff_expr-", paste(compared, collapse = "-vs-"))),
+                    messageTop = "", # without the caption
+                    exportOptions = list(columns = 0:3)
+                )
+            }
 
             DT::datatable(
                 df %>%
@@ -362,23 +373,11 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
                 selection = "single",
                 escape = FALSE,
                 rownames = FALSE,
+                caption = glue("{compared[1]} vs. {compared[2]}: Diff (log2) is positive when the expression is higher in {compared[1]}. Only significant genes: at least 1.5 difference and p-value of 0.01 or less."),
                 extensions = c("Buttons", "Responsive"),
                 options = list(
                     dom = "Bfrtip",
-                    buttons = list(
-                        list(
-                            extend = "copy",
-                            exportOptions = list(columns = 0:2)
-                        ),
-                        list(
-                            extend = c("csv"),
-                            exportOptions = list(columns = 0:2)
-                        ),
-                        list(
-                            extend = "excel",
-                            exportOptions = list(columns = 0:2)
-                        )
-                    )
+                    buttons = purrr::map(c("copy", "csv", "excel"), export_button)
                 )
             ) %>%
                 DT::formatSignif(columns = c("Diff (log2)"), digits = 3) %>%

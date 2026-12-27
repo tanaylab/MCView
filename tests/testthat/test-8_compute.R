@@ -69,13 +69,13 @@ test_that("the significant genes are emptied when there is no comparison", {
                 validate(need(comparison(), "choose groups"))
                 comparison()
             })
-            diff_expr_auto_update_globals(df, globals)
+            diff_expr_auto_update_globals(df, globals, input, reactiveVal("toy"))
         })
     }
     testServer(server, {
         session$flushReact()
         expect_null(globals$significant_genes) # nothing was compared yet
-        comparison(tibble(gene = c("g1", "g2"), col = c("darkred", "gray")))
+        comparison(tibble(gene = c("g1", "g2"), diff = c(2, 0), col = c("darkred", "gray")))
         session$flushReact()
         expect_equal(globals$significant_genes, "g1")
         comparison(NULL)
