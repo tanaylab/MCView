@@ -63,8 +63,11 @@ collapse_hoverinfo <- function(p) {
 # c(id, fields) as strings, which `template` shows with %{customdata[0]}, %{customdata[1]}, ...
 # (%{x:.3~r}, %{y} and %{fullData.name} for the trace name can be used too). Click and selection
 # observers get the id with plotly_event_ids().
-set_hovertemplate <- function(fig, df, id, fields, template) {
-    fig <- plotly::plotly_build(fig)
+# `build`: FALSE when the figure is already built
+set_hovertemplate <- function(fig, df, id, fields, template, build = TRUE) {
+    if (build) {
+        fig <- plotly::plotly_build(fig)
+    }
     values <- do.call(cbind, lapply(df[c(id, fields)], as.character))
     with_customdata <- !purrr::map_lgl(fig$x$data, ~ is.null(.x$customdata))
     ids <- purrr::map(fig$x$data[with_customdata], ~ unlist(.x$customdata))

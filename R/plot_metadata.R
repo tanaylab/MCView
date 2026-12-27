@@ -132,7 +132,8 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
     # The points are drawn above the edges, which skip hover. The layer below the edges keeps
     # one point per group only so that legend clicks restyle the same trace indices as
     # before (connect_gene_plots forwards them to other plots).
-    fig <- plotly::plot_ly() %>% add_scatter_layer(data = mc2d_df %>% distinct(value, .keep_all = TRUE))
+    first_points <- mc2d_df %>% distinct(value, .keep_all = TRUE)
+    fig <- plotly::plot_ly() %>% add_scatter_layer(data = first_points)
 
     if (nrow(graph) > 0) {
         edges_x <- c(rbind(graph$x_mc1, graph$x_mc2, NA))
@@ -153,8 +154,12 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
             )
     }
 
+    # plotly goes over all the points for each group (~1.5 s for 83 cell types and 28K metacells): build the figure
+    # with one point per group here too, and add the others below. Not with missing coordinates, whose points plotly
+    # drops.
+    fill_traces <- !anyNA(mc2d_df$x) && !anyNA(mc2d_df$y)
     fig <- fig %>%
-        add_scatter_layer(showlegend = TRUE)
+        add_scatter_layer(showlegend = TRUE, data = if (fill_traces) first_points else mc2d_df)
 
     # The legend symbols have a fixed size (at the points' size, they are dots whose colors can't
     # be told apart). Each item is a group of its own (legendgroup), and plotly adds a gap between
@@ -164,12 +169,34 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
         mc2d_plotly_layout(
             legend = list(title = list(text = legend_title), itemsizing = "constant", tracegroupgap = 0)
         ) %>%
-        set_hovertemplate(mc2d_df, "id", hover_fields, paste0(hovertemplate, "<extra></extra>")) %>%
+        plotly::plotly_build()
+    if (fill_traces) {
+        fig <- mc2d_fill_group_traces(fig, mc2d_df)
+    }
+    fig <- fig %>%
+        set_hovertemplate(mc2d_df, "id", hover_fields, paste0(hovertemplate, "<extra></extra>"), build = FALSE) %>%
         mc2d_collapse_edges_hoverinfo()
 
     return(fig)
 }
 
+# The traces of the built figure that are shown in the legend have one point of a group (`value`) of df: give them all the
+# points of their group, in the order of df. (plotly draws no trace for metacells without a value.)
+mc2d_fill_group_traces <- function(fig, df) {
+    groups <- unname(split(seq_len(nrow(df)), match(df$value, unique(df$value))))
+    traces <- which(purrr::map_lgl(fig$x$data, ~ isTRUE(.x$showlegend)))
+    first <- match(purrr::map_chr(fig$x$data[traces], ~ as.character(unlist(.x$customdata))), df$id)
+    rows <- groups[match(first, purrr::map_int(groups, 1))]
+    fig$x$data[traces] <- purrr::map2(fig$x$data[traces], rows, function(trace, rows) {
+        for (field in c("x", "y", "customdata")) {
+            values <- df[[if (field == "customdata") "id" else field]][rows]
+            attributes(values) <- attributes(trace[[field]])
+            trace[[field]] <- values
+        }
+        trace
+    })
+    fig
+}
 
 mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
                                            graph,
