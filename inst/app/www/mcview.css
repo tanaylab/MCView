@@ -110,6 +110,7 @@
    the colors of AdminLTE and shinyWidgets. */
 .box.box-solid.box-primary > .box-header,
 .box.box-solid.box-info > .box-header,
+.box-info .btn-box-tool,
 .skin-blue .main-header .logo,
 .btn-primary,
 .irs--shiny .irs-from,
@@ -311,14 +312,16 @@ input[type="checkbox"]:focus-visible,
     margin-bottom: 10px;
 }
 
-/* Annotate tab: in a narrow window the plots (2/3 of the row) and the annotation boxes (1/3) were too
-   narrow to use, and the cell types table spilled out of its box. Below 1200 px the two columns are one
+/* Annotate and Gene modules tabs: in a narrow window the plots (2/3 of the row) and the boxes next to them (1/3)
+   were too narrow to use, and the cell types table spilled out of its box. Below 1200 px the two columns are one
    above the other, and a table wider than its box scrolls inside it. */
 @media (max-width: 1199px) {
     #shiny-tab-annotate > .row > .col-sm-8,
-    #shiny-tab-annotate > .row > .col-sm-4 {
+    #shiny-tab-annotate > .row > .col-sm-4,
+    #shiny-tab-gene_modules > .row > .col-sm-9,
+    #shiny-tab-gene_modules > .row > .col-sm-3 {
         width: 100%;
-        padding-right: 15px !important;
+        padding: 0 15px !important;
     }
 }
 
