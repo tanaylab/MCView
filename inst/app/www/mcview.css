@@ -480,3 +480,26 @@ input[type="radio"] {
 .bootstrap-select .filter-option-inner-inner {
     text-overflow: ellipsis;
 }
+
+/* ---- Header: the buttons were the brightest thing on the page */
+.skin-blue .main-header .bttn-unite.bttn-default,
+.skin-blue-light .main-header .bttn-unite.bttn-default {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.2);
+    border-color: transparent;
+}
+
+.skin-blue .main-header .bttn-unite.bttn-default:hover,
+.skin-blue-light .main-header .bttn-unite.bttn-default:hover {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.skin-blue .main-header .bttn-unite.bttn-default::before,
+.skin-blue-light .main-header .bttn-unite.bttn-default::before {
+    display: none;
+}
+
+.main-header .bttn-unite.bttn-sm {
+    font-size: 14px;
+    border-radius: 4px;
+}
