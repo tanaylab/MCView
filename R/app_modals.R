@@ -39,7 +39,8 @@ download_modal_reactives <- function(input, output, session, globals) {
             glue("MCView-{basename(project)}.zip")
         },
         content = function(file) {
-            download_project(file, project)
+            # in a forked process: zipping a large project takes tens of seconds, and would block the other sessions
+            future_promise(download_project(file, project), seed = NULL)
         }
     )
 }
