@@ -243,8 +243,10 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 shinyjs::hide("reset")
             })
 
+            # nothing to restore in a dataset that was just opened
+            observeEvent(dataset(), shinyjs::hide("reset"))
+
             observe({
-                shinyjs::hide("reset")
                 updateSelectInput(session, "selected_anchor_genes", choices = globals$anchor_genes, label = glue("Anchor Genes ({length(globals$anchor_genes)})"))
             })
 
@@ -335,7 +337,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observeEvent(input$load_projection, {
                 req(input$load_projection)
                 req(input$load_projection$datapath)
-                mc2d <- layout_and_graph_to_mc2d(input$load_projection$datapath, globals$mc2d$graph %>% rename(from = mc1, to = mc2), metacells = get_metacell_ids(project, dataset()), warn_function = function(msg) {
+                mc2d <- layout_and_graph_to_mc2d(input$load_projection$datapath, globals$mc2d$graph %>% rename(from = mc1, to = mc2), metacells = dataset_metacell_names(dataset()), warn_function = function(msg) {
                     showNotification(msg, type = "error")
                 }, error_function = function(msg) {
                     showNotification(msg, type = "error")
@@ -359,7 +361,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observeEvent(input$load_graph, {
                 req(input$load_graph)
                 req(input$load_graph$datapath)
-                mc2d <- layout_and_graph_to_mc2d(mc2d_to_df(globals$mc2d), input$load_graph$datapath, metacells = get_metacell_ids(project, dataset()), warn_function = function(msg) {
+                mc2d <- layout_and_graph_to_mc2d(mc2d_to_df(globals$mc2d), input$load_graph$datapath, metacells = dataset_metacell_names(dataset()), warn_function = function(msg) {
                     showNotification(msg, type = "error")
                 }, error_function = function(msg) {
                     showNotification(msg, type = "error")

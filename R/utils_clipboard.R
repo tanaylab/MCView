@@ -16,7 +16,8 @@ clipboard_changed_scatter_reactive <- function(input, globals) {
         if (
             (!is.null(input$color_by_type) && !is.null(input$color_by_var) && input$color_by_type == "Metadata" && input$color_by_var == "Clipboard") ||
                 (!is.null(input$filter_by_clipboard_scatter) && input$filter_by_clipboard_scatter)) {
-            return(globals$clipboard)
+            # with the filter: the clipboard is the same with and without it
+            return(list(isTRUE(input$filter_by_clipboard_scatter), globals$clipboard))
         } else {
             return(FALSE)
         }
@@ -45,7 +46,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
     )
 
     metacell_names <- metacell_names_reactive(dataset)
-    metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types)
+    metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
     output$metacell_selector <- renderUI({
         cell_types_hex <- col2hex(metacell_colors())

@@ -182,17 +182,17 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
         req(input[[gene_id]])
 
         metacell_filter <- NULL
+        if (!is.null(selected_cell_types) &&
+            length(selected_cell_types()) > 0 &&
+            !is.null(metacell_types) &&
+            length(setdiff(cell_type_or_missing(metacell_types()$cell_type), selected_cell_types())) > 0) {
+            metacell_filter <- metacell_types()$metacell[cell_type_or_missing(metacell_types()$cell_type) %in% selected_cell_types()]
+        }
         gene <- input[[gene_id]]
         data_vec <- NULL
         exclude <- NULL
         if (input[[type_id]] == "Gene") {
             req(gene %in% gene_names(dataset()))
-            if (!is.null(selected_cell_types) &&
-                length(selected_cell_types()) > 0 &&
-                !is.null(metacell_types) &&
-                length(setdiff(cell_type_or_missing(metacell_types()$cell_type), selected_cell_types())) > 0) {
-                metacell_filter <- metacell_types()$metacell[cell_type_or_missing(metacell_types()$cell_type) %in% selected_cell_types()]
-            }
         } else if (input[[type_id]] == "Gene module") {
             req(!is.null(gene_modules))
             req(gene %in% gene_modules()$module)
