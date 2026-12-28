@@ -27,7 +27,15 @@ help_observers <- function(input, help_ids) {
     })
 }
 
+# The boxes that have a "?" button only in the new look
+new_look_help <- c("diff_expr", "query_diff_expr", "query_gene", "type_projections", "plot_projected_correlation", "plot_correction_factor_scatter", "plot_fitted_genes_per_cell_type")
+
 plot_help <- function(help_id) {
+    new_look <- is_new_look()
+    if (!new_look && help_id %in% new_look_help) {
+        return(NULL)
+    }
+    below <- if (new_look) "above" else "below" # where the controls of a plot are
     metacell <- p(strong("Metacell:"), "a group of cells with very similar gene expression, analyzed together as one profile. This gives a more precise measurement than single cells do.")
     expression <- p(strong("Expression:"), "the fraction of the UMIs of the metacell that are from the gene, e.g. 1e-04 is 1 of every 10,000 UMIs. It is shown on a log scale, and 1e-05 is added to it, so 1e-05 means no UMIs.")
     settings <- p("The gears at the top of the box open the settings of the plot, the camera downloads it as an image, and the house resets the zoom.")
@@ -40,7 +48,7 @@ plot_help <- function(help_id) {
                 metacell,
                 expression,
                 tags$ul(
-                    tags$li(strong("To see your gene,"), " choose it as the X axis above the plot: open the list and type the beginning of the gene's name. \"Gene projections\" shows the expression of the same gene on the 2D projection."),
+                    tags$li(strong("To see your gene,"), " choose it as the X axis ", below, " the plot: open the list and type the beginning of the gene's name. \"Gene projections\" shows the expression of the same gene on the 2D projection."),
                     tags$li("The axes and the color can also be a gene module (the total expression of a group of genes) or metadata of the metacells."),
                     tags$li(strong("Show correlations"), " (on the left) lists the genes that are the most correlated with the chosen genes, positively and negatively."),
                     tags$li(strong("Cell types"), " (on the left) limits the plots to some of the cell types. Click \"Change cell types\" after selecting them.")
@@ -54,7 +62,7 @@ plot_help <- function(help_id) {
                 p("Each point is a metacell. Metacells with similar gene expression are close to each other, and lines connect similar metacells. Distances between groups that are far apart have no direct meaning."),
                 metacell,
                 tags$ul(
-                    tags$li(strong("Color by"), " (above the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
+                    tags$li(strong("Color by"), " (", below, " the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
                     tags$li("Click a cell type in the legend to hide it, and double-click to show only it."),
                     tags$li("The controls on the left of the Manifold tab calculate a new projection from genes that you choose. They are not needed for looking at the data.")
                 ),
@@ -67,7 +75,7 @@ plot_help <- function(help_id) {
                 p("Which genes differ between two cell types, two metacells or two groups of metacells. Each point is a gene, placed by its expression in both of them."),
                 tags$ul(
                     tags$li("Red genes are higher in A (the X axis), and blue genes are higher in B (the Y axis): at least 1.5 of log2 difference (about 3 times) and a p-value of 0.01 or less. Gray genes are similar."),
-                    tags$li(strong("Compare"), " (on the left) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them."),
+                    tags$li(strong("Compare"), " (above the plot) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them."),
                     tags$li(strong("Show table"), " (below the plot) lists the genes that differ, with buttons that save them as CSV or Excel."),
                     tags$li("Click a gene in the plot or in the table, and use the buttons below the plot to see it in other tabs.")
                 ),
@@ -78,7 +86,7 @@ plot_help <- function(help_id) {
         query_diff_expr = list(
             title = "Diff. Expression from the atlas",
             text = tagList(
-                p("Which genes differ between your data and the atlas, in the cell type, metacell or group that is chosen on the left. Each point is a gene."),
+                p("Which genes differ between your data and the atlas, in the cell type, metacell or group that is chosen above the plot. Each point is a gene."),
                 tags$ul(
                     tags$li(strong("Observed"), " (the X axis) is the expression in your metacells. \"Corrected\": after the correction of genes that differ between the technologies of your data and of the atlas, when it was computed."),
                     tags$li(strong("Projected"), " (the Y axis) is the expression in the metacells of the atlas that they are the most similar to."),
@@ -91,7 +99,7 @@ plot_help <- function(help_id) {
         ),
         query_gene = list(
             title = "Gene Observed / Projected",
-            text = p("One gene in all your metacells. Each point is a metacell, placed by the expression of the gene in your data (observed) and in the metacells of the atlas that it is the most similar to (projected). Points far from the diagonal are metacells in which this gene doesn't match the atlas. Choose the gene in \"Select Gene and colors\", below the plot.")
+            text = p("One gene in all your metacells. Each point is a metacell, placed by the expression of the gene in your data (observed) and in the metacells of the atlas that it is the most similar to (projected). Points far from the diagonal are metacells in which this gene doesn't match the atlas. Choose the gene above the plot.")
         ),
         type_projections = list(
             title = "Type Projections",
@@ -119,9 +127,13 @@ plot_help <- function(help_id) {
                 metacell,
                 expression,
                 tags$ul(
-                    tags$li(strong("Y axis"), " is the gene to show: open the list and type the beginning of its name. It can also be a gene module or metadata."),
+                    tags$li(strong("Y axis"), if (!new_look) " (on the left)", " is the gene to show: open the list and type the beginning of its name. It can also be a gene module or metadata."),
                     tags$li(strong("X axis"), " can be the cell types or categorical metadata, when the dataset has any."),
-                    tags$li(strong("Facet by"), " splits the plot into panels. The type of the plot is in the settings.")
+                    if (new_look) {
+                        tags$li(strong("Facet by"), " splits the plot into panels. The type of the plot is in the settings.")
+                    } else {
+                        tags$li(strong("Advanced Options"), " (below the plot) change the type of the plot and split it into panels.")
+                    }
                 ),
                 settings
             )

@@ -5,6 +5,9 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
+    # the look of the page (see is_new_look()): the page has it in an input, whose value is here when the session starts
+    session$userData$look <- isolate(input$look) %||% "previous"
+
     # listed once: dataset() is called many times, and the project can be on a slow file system
     datasets <- dataset_ls(project)
     if (length(datasets) > 1) {
@@ -15,15 +18,18 @@ app_server <- function(input, output, session) {
 
     # The tabs that show genes need the expression matrix, which takes seconds to read for a large project, and the first
     # page often doesn't (e.g. About): read it a few seconds after that page is shown, unless a tab already did.
-    waited <- FALSE
-    observe({
-        if (waited) {
-            get_mc_data(datasets[1], "mc_mat")
-        } else {
-            waited <<- TRUE
-            invalidateLater(5000)
-        }
-    })
+    # (the About tab of the previous look reads it, and so do the default genes)
+    if (is_new_look() || is.null(config$selected_gene1) || is.null(config$selected_gene2)) {
+        waited <- FALSE
+        observe({
+            if (waited) {
+                get_mc_data(datasets[1], "mc_mat")
+            } else {
+                waited <<- TRUE
+                invalidateLater(5000)
+            }
+        })
+    }
 
     # the choices of the user that a dataset switch keeps
     tab_of_link <- isolate(link_tab(session$clientData$url_search, dataset()))

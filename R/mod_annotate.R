@@ -13,22 +13,26 @@ mod_annotate_ui <- function(id) {
         fluidRow(
             column(
                 width = 8,
+                style = previous_style("padding-right:0px;"),
                 projection_box(ns, "gene_projection", color_choices = c("Cell type", "Gene", "Gene module", "Metadata", "Selected")),
                 fluidRow(
                     column(
                         width = 6,
                         offset = 0,
+                        style = previous_style("padding-right:0px;"),
                         scatter_box(ns, "gene_gene_box", show_legend = FALSE)
                     ),
                     column(
                         width = 6,
                         offset = 0,
+                        style = previous_style("padding-left:0px;"),
                         diff_expr_box(ns, "mc_mc_box")
                     )
                 )
             ),
             column(
                 width = 4,
+                style = previous_style("padding-right:0px; padding-left:0px;"),
                 generic_box(
                     id = ns("metacell_types_box"),
                     title = "Metacell annotation",
@@ -78,6 +82,7 @@ mod_annotate_ui <- function(id) {
             ),
             column(
                 width = 4,
+                style = previous_style("padding-right:0px; padding-left:0px;"),
                 generic_box(
                     id = ns("cell_type_colors"),
                     title = "Cell Types",
@@ -118,7 +123,7 @@ mod_annotate_sidebar_ui <- function(id) {
     tagList(
         uiOutput(ns("cell_type_list")),
         tags$hr(),
-        checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE),
+        show_correlations_input(ns),
         uiOutput(ns("top_correlated_select_x_axis")),
         uiOutput(ns("top_correlated_select_y_axis")),
         uiOutput(ns("top_correlated_select_color_by")),

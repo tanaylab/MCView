@@ -1,0 +1,63 @@
+---
+output: github_document
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",  
+  out.width = "100%"
+)
+```
+
+# MCView
+
+MCView is an app for exploring single-cell RNA-seq data that were grouped into metacells.
+
+A __metacell__ is a group of cells with very similar gene expression, analyzed together as one profile. It measures gene expression more precisely than single cells do, and still separates cell types and the states within them. Each point in the plots of this app is a metacell. The groups are computed by the [metacells](https://pypi.org/project/metacells/) package.
+
+See more about MCView in its [documentation](https://tanaylab.github.io/MCView), or [report a bug](https://github.com/tanaylab/MCView/issues).
+
+## Good to know
+
+- The __"?"__ in the title of a plot explains it.
+- __Find genes that are similar to a gene__: in __Genes__, turn on "Show correlations" on the left.
+- __Name a group of points__: in __Annotate__, drag over them, and choose or add a cell type.
+- __Save a plot__: click the camera at the top of the plot. The format and size are in "Options", under the gears at the top right of the screen.
+- __Save a table or the data__: the table of __Diff. Expression__ has CSV and Excel buttons. "Download data" at the top of the screen has the data of all the metacells, when the app includes them.
+- __Share what you see__: "Copy link" at the top of the screen copies a link that opens the same tab with the same genes, colors and comparison. Your annotations, the genes of the heatmaps and groups of metacells are not part of it.
+- __Get back__: the house at the top of a plot resets its zoom. Reloading the page resets everything, and then the app asks whether to restore annotations that you didn't download.
+
+## Tabs
+
+#### Main tabs:
+
+- __QC__: The quality of the metacells.
+- __Manifold__: The 2D projection of the metacells, by cell type, gene expression or metadata.
+- __Genes__: Compare the expression of genes, and metadata, over the metacells.
+- __Markers__: A heatmap of the genes that distinguish the metacells.
+- __Gene modules__: Groups of genes with similar expression, which can be used in the other tabs.
+- __Diff. Expression__: Compare the gene expression of metacells, cell types or groups of metacells.
+- __Cell types__: Gene expression and metadata of each cell type.
+- __Annotate__: Assign cell types and colors to metacells. The changes are only yours: download them to keep them. Until then a copy is kept in your browser, and the app asks whether to restore it when you open it again.
+
+#### Additional tabs:
+
+Tabs that are not in the list on the left can be added in "Tabs", under the gears at the top right of the screen: select them and click "Update Tabs".
+
+- __Gene correlation__: The correlations between genes.
+- __Samples__: Compare the samples of the dataset.
+- __Inner-fold__, __Stdev-fold__, __Outliers__: The variability of gene expression within metacells, and the cells that were not grouped in a metacell.
+
+#### Atlas projection tabs: 
+
+- __Query__: The results of projecting the metacells on an atlas (a reference dataset).
+- __Atlas__: The 2D projection of the atlas.
+- __Projected-fold__, __Projection QC__: The differences between the metacells and their projection on the atlas.
+
+## Terms
+
+- __UMI__: a counted RNA molecule. __Expression__ is the fraction of the UMIs of a metacell that are from the gene, e.g. 1e-04 is 1 of every 10,000 UMIs.
+- __Lateral genes__: genes that were not used to decide which cells are similar, e.g. cell cycle genes. __Noisy genes__: genes that vary a lot also between similar cells.
+- __Metadata__: other properties of the metacells, e.g. the age or the sample of their cells.
+- __Clipboard__: a list of metacells that you collect in one tab to look at in another.

@@ -29,6 +29,9 @@
         return location.origin + location.pathname + "?" + params.toString();
     }
 
+    // (also used by look.js)
+    window.mcviewLink = link;
+
     function copy(text) {
         if (navigator.clipboard) return navigator.clipboard.writeText(text);
         // (pages without https don't have it)

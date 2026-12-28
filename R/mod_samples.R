@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_samples_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_samples_ui(id))
+    }
     ns <- NS(id)
     tagList(
         fluidRow(
@@ -239,7 +242,7 @@ mod_samples_server <- function(id, dataset, metacell_types, cell_type_colors, ge
                     div(
                         title = "Toggle display of the differential expression results table showing detailed statistics for each gene",
                         style = "cursor: help;",
-                        checkboxInput(ns("show_diff_expr_table"), "Show table", value = FALSE)
+                        show_table_input(ns("show_diff_expr_table"))
                     ),
                     DT::DTOutput(ns("diff_expr_table"))
                 )

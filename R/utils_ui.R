@@ -18,7 +18,48 @@ generic_box <- function(...) {
     )
 }
 
-# Where the controls are, in all the tabs:
+# Whether the page or the session that is being built has the new look, which users choose with the "New look" button
+# (see inst/app/www/look.js). The previous look, that of MCView 0.2.72, is the default. The page tells the session its look
+# (see app_server()), and with_look() sets the option while it builds a page, when there is no session.
+# An output that differs between the looks and is cached (bindCache) needs it in its key.
+is_new_look <- function() {
+    look <- shiny::getDefaultReactiveDomain()$userData$look
+    if (is.null(look)) isTRUE(getOption("mcview_new_look")) else look == "new"
+}
+
+# Styles, labels and controls that differ between the looks in one detail (larger differences are in previous_look.R)
+previous_style <- function(style) {
+    if (!is_new_look()) style
+}
+
+show_table_input <- function(input_id) {
+    if (is_new_look()) {
+        checkboxInput(input_id, "Show table", value = FALSE)
+    } else {
+        shinyWidgets::prettySwitch(inputId = input_id, value = FALSE, label = "Show table")
+    }
+}
+
+show_correlations_input <- function(ns) {
+    if (is_new_look()) {
+        checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE)
+    } else {
+        shinyWidgets::switchInput(ns("show_correlations"), "Show correlations", value = FALSE, onLabel = "Yes", offLabel = "No", onStatus = "success", offStatus = "danger", size = "mini")
+    }
+}
+
+# One of several choices: a row of joined buttons, or radio buttons in the previous look
+choice_buttons <- function(input_id, label, choices, selected = NULL) {
+    if (!is_new_look()) {
+        return(shinyWidgets::prettyRadioButtons(input_id, label = paste0(label, ":"), choices = choices, selected = selected, inline = TRUE, status = "danger", fill = TRUE))
+    }
+    htmltools::tagAppendAttributes(
+        shinyWidgets::prettyRadioButtons(input_id, label = label, choices = choices, selected = selected, inline = TRUE, status = "primary", fill = TRUE),
+        class = "mcv-segments"
+    )
+}
+
+# In the new look, where the controls are, in all the tabs:
 # - what a plot shows (its axes, color or comparison) is at the top of its box: plot_controls()
 # - what applies to the whole tab (which cell types, the lists of genes) is in the sidebar of the app, and the parts of a
 #   long sidebar that are not always needed are folded: sidebar_section()
@@ -32,10 +73,7 @@ plot_controls <- function(...) {
 plot_control <- function(input_id, label, choices, ..., selected = NULL) {
     div(
         class = "mcv-control",
-        htmltools::tagAppendAttributes(
-            shinyWidgets::prettyRadioButtons(input_id, label = label, choices = choices, selected = selected, inline = TRUE, status = "primary", fill = TRUE),
-            class = "mcv-segments"
-        ),
+        choice_buttons(input_id, label, choices, selected),
         div(class = "mcv-control-value", ...)
     )
 }

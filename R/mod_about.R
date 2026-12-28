@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_about_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_about_ui(id))
+    }
     ns <- NS(id)
     # (in columns, as the boxes of the other tabs: directly in the row, the boxes ran to the right edge of the page)
     fluidRow(
@@ -32,7 +35,7 @@ mod_about_ui <- function(id) {
                 collapsible = TRUE,
                 closable = FALSE,
                 width = 12,
-                includeRMarkdown(about_file)
+                includeRMarkdown(project_about_file(project))
             )
         ),
         generic_column(
@@ -115,7 +118,6 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             ns <- session$ns
             output$dataset_summary <- renderText(about_dataset_summary(dataset(), metacell_types()))
 
-            about_start_reactives(input, output, session, dataset, metacell_types, cell_type_colors, globals)
 
             output$about_2d_plot <- renderPlot(
                 {
@@ -136,6 +138,12 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 },
                 res = 96
             ) %>% bindCache(req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
+
+            if (is_new_look()) {
+                about_start_reactives(input, output, session, dataset, metacell_types, cell_type_colors, globals)
+            } else {
+                previous_about_scatter_plot(output, session, dataset, metacell_types, cell_type_colors)
+            }
         }
     )
 }

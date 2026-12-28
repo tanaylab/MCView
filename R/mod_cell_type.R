@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_cell_type_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_cell_type_ui(id))
+    }
     ns <- NS(id)
     tagList(
         fluidRow(
@@ -79,13 +82,16 @@ mod_cell_type_ui <- function(id) {
 #'
 #' @importFrom shiny NS tagList
 mod_cell_type_sidebar_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_cell_type_sidebar_ui(id))
+    }
     ns <- NS(id)
     tagList(
         list(
             uiOutput(ns("x_axis_categories_selector")),
             uiOutput(ns("cell_type_selector_ui")),
             tags$hr(),
-            checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE),
+            show_correlations_input(ns),
             uiOutput(ns("top_correlated_select_boxplot_axis"))
         )
     )
@@ -147,6 +153,9 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 selected <- if (identical(picker, shown_picker)) isolate(input[[id]]) else kept_choice %||% cell_type_choices()
                 shown_picker <<- picker
                 kept_choice <<- NULL
+                if (!is_new_look()) {
+                    return(previous_cell_type_checkboxes(ns, on_x_axis, cell_type_choices(), selected))
+                }
 
                 colors <- cell_type_colors()
                 div(
@@ -160,6 +169,9 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
             })
 
             output$confusion_color_by_selector <- renderUI({
+                if (!is_new_look()) {
+                    return(previous_confusion_color_by(ns))
+                }
                 htmltools::tagAppendAttributes(
                     shinyWidgets::prettyRadioButtons(ns("confusion_color_by"), label = "Normalize by", choices = c("X axis", "Y Axis"), inline = TRUE, status = "primary", fill = TRUE),
                     class = "mcv-segments",
@@ -177,7 +189,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         title = "Choose which categorical metadata variable to use for grouping on the X-axis (e.g., treatment, condition, batch, tissue type).",
                         style = "cursor: help;",
                         selectInput(ns("x_axis_metadata_var"),
-                            "Metadata",
+                            if (is_new_look()) "Metadata" else "Select metadata variable:",
                             choices = categorical_cols,
                             selected = link_value(session, "x_axis_metadata_var", categorical_cols, categorical_cols[1])
                         )
@@ -199,7 +211,9 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 categories <- unique(metadata[[input$x_axis_metadata_var]])
                 categories <- categories[!is.na(categories)]
 
-                if (length(categories) > 0) {
+                if (length(categories) > 0 && !is_new_look()) {
+                    previous_category_checkboxes(ns, categories)
+                } else if (length(categories) > 0) {
                     div(
                         title = "Select which specific categories from the metadata variable to include in the plot. Useful for comparing specific subsets.",
                         shinyWidgets::pickerInput(ns("x_axis_categories"), "Categories",
@@ -227,13 +241,13 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         title = "Choose a different categorical metadata variable to create separate panels. Each unique value will get its own panel in the plot.",
                         style = "cursor: help;",
                         selectInput(ns("facet_metadata_var"),
-                            "Metadata",
+                            if (is_new_look()) "Metadata" else "Select metadata variable for faceting:",
                             choices = categorical_cols,
                             selected = categorical_cols[1]
                         )
                     )
                 } else {
-                    tags$div("No additional categorical metadata variables available for faceting")
+                    tags$div(style = previous_style("color: orange;"), "No additional categorical metadata variables available for faceting")
                 }
             })
 
@@ -357,6 +371,8 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                     )
                 }
             })
+
+            if (!is_new_look()) previous_select_all_observers(input, session, dataset, metacell_types, cell_type_colors)
 
             # Say what to select when nothing is selected in a picker. (Its input is NULL also before the
             # browser shows it the first time, when the plot only waits for it)

@@ -186,7 +186,7 @@ globalVariables(unique(c(
     # mod_about_server : <anonymous>:
     "cell_type", "color", "default_gene1", "default_gene2", "x", "x_mc1", "x_mc2", "y", "y_mc1", "y_mc2",
     # mod_about_ui:
-    "about_file", "config",
+    "config",
     # mod_annotate_server : <anonymous>:
     "color", "metacell", "project",
     # mod_annotate_server : <anonymous> : <anonymous>:
@@ -231,6 +231,8 @@ globalVariables(unique(c(
     "Age", "Cell type", "cell_type", "egc_epsilon", "expr_breaks", "mc_age", "metacell", "Metacell",
     # plot_gene_trajectory:
     "egc_epsilon", "expr_breaks", "gene", "Gene", "time_bin", "time_desc",
+    # plot_gg_over_mc:
+    "Cell type", "cell_type", "egc_epsilon", "expr_breaks", "mc_age", "metacell", "Metacell",
     # plot_markers_mat:
     "cell_type", "color",
     # plot_mc_mc_gene:

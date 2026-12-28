@@ -13,12 +13,12 @@ mod_gene_mc_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 7,
-                scatter_box(ns, "gene_gene_box", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", help = TRUE),
+                scatter_box(ns, "gene_gene_box", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", collapsed_accordion = FALSE, help = TRUE),
                 uiOutput(ns("atlas_gene_gene_box_ui"))
             ),
             generic_column(
                 width = 5,
-                projection_box(ns, "gene_projection", title = "Gene projections", show_legend = FALSE, color_choices = c("Scatter Axis", "Cell type", "Gene", "Gene module", "Metadata"), help = TRUE)
+                projection_box(ns, "gene_projection", title = "Gene projections", collapsed_accordion = FALSE, show_legend = FALSE, color_choices = c("Scatter Axis", "Cell type", "Gene", "Gene module", "Metadata"), help = TRUE)
             )
         )
     )
@@ -43,7 +43,7 @@ mod_gene_mc_sidebar_ui <- function(id) {
             div(
                 title = "Show controls for finding genes correlated with the selected genes. This will add correlation analysis options to discover related genes.",
                 style = "cursor: help;",
-                checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE)
+                show_correlations_input(ns)
             ),
             uiOutput(ns("top_correlated_select_x_axis")),
             uiOutput(ns("top_correlated_select_y_axis")),
@@ -199,14 +199,17 @@ atlas_gene_gene <- function(input, output, session, dataset, metacell_types, cel
                 uiOutput(ns("atlas_gene_gene_point_size_ui")),
                 uiOutput(ns("atlas_gene_gene_stroke_ui"))
             ),
-            plot_controls(
-                axis_selector("atlas_x_axis", "X axis", "Gene", ns),
-                axis_selector("atlas_y_axis", "Y axis", "Gene", ns),
-                axis_selector("atlas_color_by", "Color", "Metadata", ns)
-            ),
+            if (is_new_look()) {
+                plot_controls(
+                    axis_selector("atlas_x_axis", "X axis", "Gene", ns),
+                    axis_selector("atlas_y_axis", "Y axis", "Gene", ns),
+                    axis_selector("atlas_color_by", "Color", "Metadata", ns)
+                )
+            },
             shinycssloaders::withSpinner(
                 plotly::plotlyOutput(ns("atlas_plot_gene_gene_mc"))
-            )
+            ),
+            if (!is_new_look()) previous_atlas_gene_gene_axes(ns)
         )
     })
 

@@ -14,6 +14,7 @@ mod_gene_modules_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 9,
+                style = previous_style("padding-right:0px;"),
                 heatmap_box(ns("gene_modules_heatmap"), "Gene modules Heatmap", legend_width = 2),
                 fluidRow(
                     generic_column(
@@ -35,6 +36,7 @@ mod_gene_modules_ui <- function(id) {
             ),
             generic_column(
                 width = 3,
+                style = previous_style("padding-right:0px; padding-left:0px;"),
                 generic_box(
                     id = ns("gene_modules_box"),
                     title = "Gene modules",
@@ -120,7 +122,20 @@ mod_gene_modules_sidebar_ui <- function(id) {
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add selected genes", size = "sm"),
             tags$hr(),
             uiOutput(ns_heatmap("apply_heatmap_changes_ui")),
-            checkboxInput(ns_heatmap("show_genes"), "Show genes", value = TRUE),
+            if (is_new_look()) {
+                checkboxInput(ns_heatmap("show_genes"), "Show genes", value = TRUE)
+            } else {
+                tagList(
+                    uiOutput(ns_heatmap("reset_zoom_ui")),
+                    shinyWidgets::switchInput(
+                        inputId = ns_heatmap("show_genes"),
+                        label = "Show genes",
+                        size = "small",
+                        labelWidth = "100px",
+                        value = TRUE
+                    )
+                )
+            },
             uiOutput(ns("shown_gene_modules_ui")),
             uiOutput(ns_heatmap("cell_type_list")),
             uiOutput(ns_heatmap("metadata_list")),

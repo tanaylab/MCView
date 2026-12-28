@@ -8,7 +8,11 @@ projection_box <- function(ns,
                            additional_elements = NULL,
                            legend_orientation = "Automatic",
                            show_legend = TRUE,
+                           collapsed_accordion = TRUE, # (in the previous look)
                            help = FALSE) {
+    if (!is_new_look()) {
+        return(previous_projection_box(ns, id, ..., color_choices = color_choices, title = title, height = height, plotly_height = plotly_height, collapsed_accordion = collapsed_accordion, legend_orientation = legend_orientation, show_legend = show_legend, help = help))
+    }
     generic_box(
         id = ns(id),
         title = if (help) title_with_help(title, ns, "gene_projection") else title,

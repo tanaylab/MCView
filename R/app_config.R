@@ -24,7 +24,6 @@ verify_config_file <- function(config) {
 init_config <- function(project, profile = FALSE) {
     config_file <- project_config_file(project)
     project <<- project
-    about_file <<- fs::path_abs(project_about_file(project))
     cache_dir <<- project_cache_dir(project)
 
     config <<- yaml::read_yaml(config_file)
@@ -44,7 +43,7 @@ init_config <- function(project, profile = FALSE) {
 
 init_defs <- function() {
     egc_epsilon <<- 1e-5
-    options(spinner.type = 6, spinner.color = "#1f6391", spinner.size = 0.7)
+    options(spinner.type = 6)
 
     theme_set(theme_classic())
 

@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_query_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_query_ui(id))
+    }
     ns <- NS(id)
     tagList(
         fluidRow(
@@ -131,6 +134,9 @@ mod_query_ui <- function(id) {
 #'
 #' @importFrom shiny NS tagList
 mod_query_sidebar_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_query_sidebar_ui(id))
+    }
     ns <- NS(id)
     tagList(
         list(
@@ -178,7 +184,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             mod_query_globals_observers(input, session, globals, dataset)
 
-            picker_options <- shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body")
+            picker_options <- shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = if (is_new_look()) "body")
 
             output$query_metadata_selector <- renderUI({
                 if (!has_metadata(dataset())) {
@@ -186,7 +192,8 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 } else {
                     shinyWidgets::pickerInput(
                         ns("color_proj_query_metadata"),
-                        label = "Metadata",
+                        label = if (is_new_look()) "Metadata" else "Metadata:",
+                        width = if (!is_new_look()) "70%",
                         choices = dataset_metadata_fields(dataset()),
                         selected = dataset_metadata_fields(dataset())[1],
                         multiple = FALSE,
@@ -201,7 +208,8 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 } else {
                     shinyWidgets::pickerInput(
                         ns("color_proj_atlas_metadata"),
-                        label = "Metadata",
+                        label = if (is_new_look()) "Metadata" else "Metadata:",
+                        width = if (!is_new_look()) "70%",
                         choices = dataset_metadata_fields_numeric(dataset(), atlas = TRUE),
                         selected = dataset_metadata_fields_numeric(dataset(), atlas = TRUE)[1],
                         multiple = FALSE,
@@ -241,7 +249,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     group_metacells <- intersect(group(), metacell_names())
                     validate(need(
                         length(group_metacells) > 1,
-                        "Please add at least two metacells to the group: select them in the 2D projection, add them with the button above, or paste them from the clipboard."
+                        glue("Please add at least two metacells to the group: select them in the 2D projection, add them with the button {if (is_new_look()) 'above' else 'on the left'}, or paste them from the clipboard.")
                     ))
                     group_types_df <- tibble(metacell = group_metacells, cell_type = "Group")
                     df <- calc_obs_exp_type_df(dataset(), "Group", group_types_df)
@@ -531,7 +539,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
                 choices = query_types()$cell_type,
                 selected = initial_choice(),
                 multiple = FALSE,
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = if (is_new_look()) "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )
@@ -562,7 +570,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
         }
     }) %>% bindCache(
         # building the metacells picker takes ~1-2s in a dataset with 5-15K metacells
-        dataset(), input$mode, initial_choice(),
+        dataset(), input$mode, initial_choice(), is_new_look(),
         if (isTRUE(input$mode == "Type")) {
             list(cell_type_colors(), metacell_types())
         } else {

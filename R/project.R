@@ -2,12 +2,13 @@ project_config_file <- function(path) {
     fs::path(path, "config", "config.yaml")
 }
 
-project_about_file <- function(path) {
+project_about_file <- function(path, new_look = is_new_look()) {
     fn <- fs::path(path, "config", "about.Rmd")
     # projects have a copy of the default text of the version that created them: show the current text
     # instead of a copy that was not edited
-    if (!file.exists(fn) || unname(tools::md5sum(fn)) %in% previous_default_about) {
-        fn <- app_sys("default-config", "about.Rmd")
+    default <- app_sys("default-config", "about.Rmd")
+    if (!file.exists(fn) || unname(tools::md5sum(fn)) %in% c(previous_default_about, tools::md5sum(default))) {
+        fn <- if (new_look) app_sys("default-config", "about_new_look.Rmd") else default
     }
     return(fn)
 }

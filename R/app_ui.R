@@ -52,7 +52,7 @@ app_ui <- function(request) {
 
     right_sidebar <- shinydashboardPlus::dashboardControlbar(
         width = 400,
-        skin = "light",
+        skin = if (is_new_look()) "light" else "dark",
         shinydashboardPlus::controlbarMenu(
             shinydashboardPlus::controlbarItem(
                 "Tabs",
@@ -126,23 +126,24 @@ app_ui <- function(request) {
 
     dashboard_page <- shinydashboardPlus::dashboardPage(
         title = app_title,
-        skin = "black-light",
+        skin = if (is_new_look()) "black-light" else "blue",
         shinydashboardPlus::dashboardHeader(
             title = app_title,
             controlbarIcon = icon("gears", title = "Settings: tabs, dataset, format of downloaded plots and theme"),
             tags$li(
                 class = "dropdown",
-                style = "margin: 8px 0;",
-                actionButton("copy_link", "Copy link", title = "Copy a link that opens this tab with the same dataset, genes, colors and comparison"),
-                actionButton("clipboard_modal", "Clipboard", title = "A list of metacells to filter or color plots by"),
-                actionButton("download_data_modal", "Download data", title = "Download the metacells data as an AnnData (h5ad) file"),
-                actionButton("download_modal", "Run locally", title = "Download the app and run it on your computer")
+                style = if (is_new_look()) "margin: 8px 0;" else "margin-top: 7.5px; margin-bottom: 7.5px;",
+                look_button(),
+                header_button("copy_link", "Copy link", title = "Copy a link that opens this tab with the same dataset, genes, colors and comparison"),
+                header_button("clipboard_modal", "Clipboard", title = "A list of metacells to filter or color plots by"),
+                header_button("download_data_modal", "Download data", title = "Download the metacells data as an AnnData (h5ad) file"),
+                header_button("download_modal", "Run locally", title = "Download the app and run it on your computer")
             )
         ),
         sidebar = sidebar,
         body = body,
         controlbar = right_sidebar,
-        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = "#f3f5f7"),
+        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = if (is_new_look()) "#f3f5f7" else "#333e48"),
         footer = shinydashboardPlus::dashboardFooter(
             left = app_footer,
             right = glue("(C) Weizmann Institute of Science, 2020-{year}", year = format(Sys.time(), "%Y"))
@@ -187,8 +188,40 @@ app_ui <- function(request) {
         tags$script(HTML(resizable_boxes_jscode)),
         shinyjs::useShinyjs(), # Set up shinyjs
         golem_add_external_resources(),
-        shinybusy::add_busy_spinner(spin = "fading-circle", color = "#1f6391", position = "bottom-right", timeout = 100),
+        if (is_new_look()) {
+            shinybusy::add_busy_spinner(spin = "fading-circle", color = "#1f6391", position = "bottom-right", timeout = 100)
+        } else {
+            shinybusy::add_busy_spinner(spin = "breeding-rhombus", position = "bottom-right", timeout = 100)
+        },
         dashboard_page
+    )
+}
+
+header_button <- function(input_id, label, title) {
+    if (is_new_look()) {
+        return(actionButton(input_id, label, title = title))
+    }
+    tagAppendAttributes(shinyWidgets::actionBttn(
+        inputId = input_id,
+        label = label,
+        icon = NULL,
+        color = "default",
+        size = "sm",
+        block = FALSE,
+        no_outline = FALSE
+    ), title = title)
+}
+
+# The button that switches between the looks (see inst/app/www/look.js), and the input that tells the session which look
+# its page has
+look_button <- function() {
+    tagList(
+        div(style = "display: none;", tagAppendAttributes(textInput("look", NULL, value = if (is_new_look()) "new" else "previous"), autocomplete = "off", .cssSelector = "input")),
+        if (is_new_look()) {
+            header_button("switch_look", "Previous look", "Go back to the previous look of MCView. The same tab opens, with the same genes, colors and comparison")
+        } else {
+            header_button("switch_look", "New look", "Try the new look of MCView. The same tab opens, with the same genes, colors and comparison. You can go back at any time")
+        }
     )
 }
 
@@ -205,12 +238,19 @@ golem_add_external_resources <- function() {
         "www", app_sys("app/www")
     )
 
+    # the scripts of both looks, and the styles of the previous one (mcview.css)
+    resources <- bundle_resources(path = app_sys("app/www"), app_title = config$title)
+    if (is_new_look()) {
+        add_resource_path("www_new_look", app_sys("app/www_new_look"))
+        resources <- c(
+            purrr::discard(resources, ~ inherits(.x, "shiny.tag")),
+            list(tags$script(src = "www_new_look/sidebar_sections.js"), tags$link(href = "www_new_look/mcview.css", rel = "stylesheet"))
+        )
+    }
+
     tags$head(
         favicon(),
-        bundle_resources(
-            path = app_sys("app/www"),
-            app_title = config$title
-        )
+        resources
         # Add here other external resources
         # for example, you can add shinyalert::useShinyalert()
     )

@@ -119,14 +119,16 @@ heatmap_box <- function(id,
                         )
                     )
                 ),
-                plot_controls(
-                    div(
-                        class = "mcv-control",
-                        title = "What dragging over the heatmap does: 'Zoom' shows only these metacells, and 'Select' selects them, to copy them to the clipboard.",
-                        shinyWidgets::radioGroupButtons(ns("brush_action"), "Drag to", choices = c("Zoom", "Select"), selected = "Zoom")
-                    ),
-                    uiOutput(ns("mat_value_ui"), class = "mcv-control")
-                ),
+                if (is_new_look()) {
+                    plot_controls(
+                        div(
+                            class = "mcv-control",
+                            title = "What dragging over the heatmap does: 'Zoom' shows only these metacells, and 'Select' selects them, to copy them to the clipboard.",
+                            shinyWidgets::radioGroupButtons(ns("brush_action"), "Drag to", choices = c("Zoom", "Select"), selected = "Zoom")
+                        ),
+                        uiOutput(ns("mat_value_ui"), class = "mcv-control")
+                    )
+                },
                 uiOutput(ns("plotting_area"))
             )
         )
@@ -134,6 +136,9 @@ heatmap_box <- function(id,
 }
 
 heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
+    if (!is_new_look()) {
+        return(previous_heatmap_sidebar(id, ..., show_fitted_filter = show_fitted_filter))
+    }
     ns <- NS(id)
     show_only_fitted_ui <- NULL
     if (config$light_version) {
@@ -916,7 +921,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 zoomed <- length(metacell_filter()) > 0
                 reset_zoom <- if (zoomed) actionLink(ns("reset_zoom_title"), "Reset zoom", class = "heatmap-title-link")
                 if (mode == "Outliers") { # its columns are cells
-                    return(reset_zoom)
+                    return(if (is_new_look()) reset_zoom)
                 }
                 filters <- shown_filters()
                 req(length(filters) > 0) # before mat(), which a cached plot doesn't need
@@ -945,6 +950,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             warn_empty_clipboard_filter(input, globals)
 
             output$mat_value_ui <- renderUI({
+                if (!is_new_look()) {
+                    return(previous_mat_value_input(ns))
+                }
                 req(mode == "Markers") # the others don't calculate the values from the shown metacells
                 div(
                     title = "'Global' shows enrichment calculated from all metacells in dataset. 'Local' recalculates enrichment using only visible metacells (useful when zoomed or filtered).",
@@ -978,6 +986,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 selected_metacells(character(0))
             }
             observeEvent(input$copy_metacells_title, copy_metacells())
+            if (!is_new_look()) previous_heatmap_sidebar_reactives(input, output, ns, metacell_filter, selected_metacells, copy_metacells)
 
             observeEvent(input$highlight_genes, {
                 req(genes_are_selected(input$selected_marker_genes))

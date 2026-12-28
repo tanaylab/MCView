@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_mc_mc_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_mc_mc_ui(id))
+    }
     ns <- NS(id)
     tagList(
         fluidRow(
@@ -94,6 +97,11 @@ mod_mc_mc_ui <- function(id) {
 }
 
 
+# (the new look has these controls in the box of the plot)
+mod_mc_mc_sidebar_ui <- function(id) {
+    if (!is_new_look()) previous_mod_mc_mc_sidebar_ui(id)
+}
+
 #' mc_mc Server Function
 #'
 #' @noRd
@@ -139,9 +147,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     req(FALSE)
                 }
 
-                colors <- shinyWidgets::prettyRadioButtons(ns("color_proj"), label = "Color by", choices = color_choices, inline = TRUE, status = "primary", fill = TRUE)
-                colors <- htmltools::tagAppendAttributes(colors, class = "mcv-segments")
-                if (length(color_choices) == 1) shinyjs::hidden(colors) else colors
+                colors <- choice_buttons(ns("color_proj"), "Color by", color_choices)
+                if (is_new_look() && length(color_choices) == 1) shinyjs::hidden(colors) else colors
             })
 
             output$projection_selectors <- renderUI({
@@ -159,10 +166,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     req(FALSE)
                 }
 
-                htmltools::tagAppendAttributes(
-                    shinyWidgets::prettyRadioButtons(ns("proj_select_main"), label = label, choices = choices, inline = TRUE, status = "primary", fill = TRUE),
-                    class = "mcv-segments"
-                )
+                choice_buttons(ns("proj_select_main"), label, choices)
             })
 
             # Differential expression
@@ -170,7 +174,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, higher_first = compares_type)
 
-            clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
+            if (is_new_look()) clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
 
             # Projection plots
             # The drag mode of the projection (select in the Groups mode), for its cache key: render_2d_plotly()
@@ -358,7 +362,8 @@ metacell_select_input <- function(input_id, label, choices, colors, selected = N
             selected = selected,
             multiple = multiple,
             search = TRUE,
-            dropboxWrapper = "body",
+            # (in the sidebar of the previous look the list stays there: moved to <body>, it is under the sidebar)
+            dropboxWrapper = if (is_new_look()) "body",
             additionalDropboxClasses = dropbox_class,
             labelKey = if (same_labels) "value" else "label"
         )
@@ -389,7 +394,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                 choices = cell_types,
                 selected = keep_selected(chosen_type(session, "metacell1") %||% isolate(input$metacell1), cell_types, link_value(session, "metacell1", cell_types, cell_types[1])),
                 multiple = FALSE,
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = if (is_new_look()) "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )
@@ -431,7 +436,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             shinyWidgets::pickerInput(ns("metacell2"), "Cell type B",
                 choices = cell_types,
                 selected = keep_selected(chosen_type(session, "metacell2") %||% isolate(input$metacell2), cell_types, link_value(session, "metacell2", cell_types, cell_types[2])),
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = if (is_new_look()) "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )

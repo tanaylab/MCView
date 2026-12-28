@@ -78,7 +78,11 @@ create_heatmap_help_modal <- function(mode = "Markers") {
             tags$li("Relative log fraction: Filters genes based on their expression variation relative to the median"),
             tags$li("Expression range: each metacell is choosing the top N genes with the highest expression range")
         ),
-        p("The number of genes displayed can be adjusted using the 'Maximal number of genes' in \"Update genes\" on the left."),
+        p(if (is_new_look()) {
+            "The number of genes displayed can be adjusted using the 'Maximal number of genes' in \"Update genes\" on the left."
+        } else {
+            "The number of genes displayed can be adjusted using the 'Number of genes' on the left sidebar."
+        }),
         h4("Enrichment Display Options"),
         p("When viewing a sub-matrix (after zooming in or filtering), you can choose between:"),
         tags$ul(
@@ -91,7 +95,11 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         tags$ul(
             tags$li(strong("Hover"), " - See details about genes and metacells"),
             tags$li(strong("Double-click"), " - Select the gene and the metacell for the other tabs (Genes, Diff. Expression)"),
-            tags$li(strong("Drag"), " - Zoom into a range of metacells, or select them when 'Drag to' above the heatmap is 'Select'. 'Reset zoom' is in the title of the heatmap.")
+            tags$li(strong("Drag"), if (is_new_look()) {
+                " - Zoom into a range of metacells, or select them when 'Drag to' above the heatmap is 'Select'. 'Reset zoom' is in the title of the heatmap."
+            } else {
+                " - Zoom into a range of metacells, or select them when 'Brush action' in the sidebar is 'Select'. 'Reset zoom' is in the title of the heatmap and in the sidebar."
+            })
         ),
         h4("Cell Type Bars"),
         p("The colored bars above and below the heatmap indicate the cell type for each metacell column."),
@@ -100,6 +108,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         tags$ul(
             tags$li(strong("Update Heatmap"), " - Apply all filtering and display changes (located at the top of the sidebar)"),
             tags$li(strong("Highlight genes"), " - Select genes from the list and click to highlight them in the plot"),
+            if (!is_new_look()) tags$li(strong("Brush action"), " - Choose between zooming in on a region or selecting metacells"),
             tags$li(strong("Include lateral / noisy"), " - Include lateral and noisy genes in the heatmap"),
             tags$li("Load and save gene sets for later use"),
             tags$li("Download the heatmap data as a CSV file")

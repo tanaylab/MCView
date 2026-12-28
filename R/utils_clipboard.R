@@ -119,6 +119,9 @@ clipboard_copy_button_ui <- function(ns, id, data_reactive, label = "Copy to Cli
                                      tooltip = "Copy to system clipboard",
                                      disabled_label = NULL) {
     renderUI({
+        if (!is_new_look()) {
+            style <- paste(c(style, "background-color: #17a2b8; color: white; border: none;"), collapse = " ")
+        }
         data <- data_reactive()
         if (!is.null(data) && length(data) > 0) {
             clip_text <- if (is.character(data)) {

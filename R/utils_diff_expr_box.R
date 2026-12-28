@@ -26,6 +26,9 @@ diff_expr_box <- function(ns,
                           choices = c("MCs", "Types"),
                           selected = "Types",
                           ...) {
+    if (!is_new_look()) {
+        return(previous_diff_expr_box(ns, id, title, choices, selected, ...))
+    }
     generic_box(
         id = ns(id),
         title = title,

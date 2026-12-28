@@ -10,13 +10,15 @@
 mod_projection_qc_ui <- function(id) {
     ns <- NS(id)
     tagList(
-        p(
-            style = "color: #555;",
-            "How well your data (the query) match the atlas. Each metacell was compared to a mixture of the most similar metacells of the atlas, its projection. ",
-            strong("Dissimilar"), " metacells have several genes that differ from it, and may be of a state that the atlas doesn't have, or of another condition. ",
-            strong("Fitted"), " genes match the atlas in most of the metacells of a cell type.",
-            if ("Query" %in% config$tabs) " The Query tab shows which genes differ."
-        ),
+        if (is_new_look()) {
+            p(
+                style = "color: #555;",
+                "How well your data (the query) match the atlas. Each metacell was compared to a mixture of the most similar metacells of the atlas, its projection. ",
+                strong("Dissimilar"), " metacells have several genes that differ from it, and may be of a state that the atlas doesn't have, or of another condition. ",
+                strong("Fitted"), " genes match the atlas in most of the metacells of a cell type.",
+                if ("Query" %in% config$tabs) " The Query tab shows which genes differ."
+            )
+        },
         value_box_row(
             value_box_output(ns("num_metacells_atlas")),
             value_box_output(ns("num_metacells_query")),
@@ -212,7 +214,7 @@ gene_correction_factor_stat_box <- function(ns, id, dataset, title, output_id, w
             shinycssloaders::withSpinner(
                 plotly::plotlyOutput(ns(output_id), height = height)
             ),
-            checkboxInput(ns("show_correction_factor_table"), "Show table", value = FALSE),
+            show_table_input(ns("show_correction_factor_table")),
             DT::DTOutput(ns("gene_correction_factor_table"))
         )
     })
@@ -298,7 +300,7 @@ fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width 
                 plotly::plotlyOutput(ns(output_id), height = height)
             )
         ),
-        checkboxInput(ns("show_genes_per_cell_type_table"), "Show table", value = FALSE),
+        show_table_input(ns("show_genes_per_cell_type_table")),
         uiOutput(ns("fitted_gene_per_cell_type_selector")),
         DT::DTOutput(ns("fitted_genes_per_cell_type_table"))
     )

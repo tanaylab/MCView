@@ -1,4 +1,7 @@
-scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, help = FALSE) {
+scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, collapsed_accordion = TRUE, help = FALSE) {
+    if (!is_new_look()) {
+        return(previous_scatter_box(ns, id, title, x_selected, y_selected, color_selected, show_legend, collapsed_accordion, help))
+    }
     generic_box(
         id = ns(id),
         title = if (help) title_with_help(title, ns, "gene_gene") else title,

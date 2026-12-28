@@ -8,6 +8,9 @@
 #'
 #' @importFrom shiny NS tagList
 mod_atlas_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_atlas_ui(id))
+    }
     ns <- NS(id)
     tagList(
         fluidRow(
@@ -79,6 +82,9 @@ mod_atlas_ui <- function(id) {
 #'
 #' @importFrom shiny NS tagList
 mod_atlas_sidebar_ui <- function(id) {
+    if (!is_new_look()) {
+        return(previous_mod_atlas_sidebar_ui(id))
+    }
     ns <- NS(id)
     tagList(
         list(
@@ -153,7 +159,7 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 shinyjs::toggle(id = "proj_gene_module_selector", condition = input$color_proj == "Gene module")
                 shinyjs::toggle(id = "cell_type_selector", condition = input$color_proj == "Query cell type")
                 shinyjs::toggle(id = "metacell_selector", condition = input$color_proj == "Query metacell")
-                shinyjs::toggle(id = "query_color_options", condition = input$color_proj %in% c("Query metacell", "Query cell type"))
+                purrr::walk(if (is_new_look()) "query_color_options" else c("color_by_scale", "query_threshold"), ~ shinyjs::toggle(id = .x, condition = input$color_proj %in% c("Query metacell", "Query cell type")))
             })
 
             # the query selectors are in the key only when coloring by them, so that their

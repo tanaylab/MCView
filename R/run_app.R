@@ -61,12 +61,14 @@ run_app <- function(project,
     # shiny also renders the UI to HTML on every page request, which takes ~1 s for this UI.
     # The HTML is the same for every request, so keep the first one. shiny's renderPage() is
     # not exported: if it fails, shiny renders the page as usual, and it isn't tried again.
-    page <- NULL # FALSE once renderPage() failed
-    render_page <- function() {
-        tryCatch(
-            httpResponse(200, content = utils::getFromNamespace("renderPage", "shiny")(ui, testMode = isTRUE(getShinyOption("testmode")))),
+    # There is one page for each look: the new one is built when the first user who chose it opens the app.
+    pages <- list() # FALSE once renderPage() failed
+    uis <- list(previous = ui)
+    render_page <- function(look = "previous") {
+        with_look(look, tryCatch(
+            httpResponse(200, content = utils::getFromNamespace("renderPage", "shiny")(uis[[look]], testMode = isTRUE(getShinyOption("testmode")))),
             error = function(e) FALSE
-        )
+        ))
     }
 
     # Render it now, in a forked process, while this one reads the names of the genes and metacells
@@ -117,7 +119,7 @@ run_app <- function(project,
                 for (prefix in setdiff(names(res$paths), names(resourcePaths()))) {
                     addResourcePath(prefix, res$paths[[prefix]])
                 }
-                page <- res$page
+                pages$previous <- res$page
             }
         }
     }
@@ -125,14 +127,28 @@ run_app <- function(project,
     with_golem_options(
         app = shinyApp(
             ui = function(request) {
-                page <<- page %||% render_page()
-                if (isFALSE(page)) ui else page
+                look <- requested_look(request)
+                uis[[look]] <<- uis[[look]] %||% with_look(look, app_ui())
+                pages[[look]] <<- pages[[look]] %||% render_page(look)
+                if (isFALSE(pages[[look]])) uis[[look]] else pages[[look]]
             },
             server = app_server,
             options = list(port = port, host = host, launch.browser = launch.browser)
         ),
         golem_opts = list(...)
     )
+}
+
+# The look that the user chose with the "New look" button, which look.js keeps in a cookie
+requested_look <- function(request) {
+    if (grepl("(^|; *)mcview_look=new *(;|$)", request$HTTP_COOKIE %||% "")) "new" else "previous"
+}
+
+# Build a page with a look (see is_new_look())
+with_look <- function(look, expr) {
+    prev <- options(mcview_new_look = look == "new")
+    on.exit(options(prev))
+    force(expr)
 }
 
 config_shiny_cache <- function() {

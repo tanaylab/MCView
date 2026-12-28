@@ -1,111 +1,6 @@
-/* Colors, sizes and spaces of the app. The rules below use these and not values of their own. */
-:root {
-    --mcv-page: #f3f5f7;
-    --mcv-surface: #fff;
-    --mcv-surface-2: #f6f8fa; /* hover, stripes, code */
-    --mcv-line: #dce2e7; /* between areas */
-    --mcv-control-line: #8b97a2; /* around inputs: 3:1 on white */
-
-    --mcv-text: #1f2a33;
-    --mcv-text-2: #56626d;
-    --mcv-accent: #1f6391; /* links, the main button, what is selected or on */
-    --mcv-accent-strong: #174b6e;
-    --mcv-accent-soft: #e3edf4;
-    --mcv-focus: #0b57d0;
-
-    --mcv-good: #1b7442;
-    --mcv-warning: #8a5a00;
-    --mcv-warning-line: #e0a030;
-    --mcv-warning-soft: #fff6e0;
-    --mcv-error: #b3261e;
-    --mcv-error-soft: #fdeceb;
-
-    --mcv-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --mcv-size-small: 13px;
-    --mcv-size: 14px;
-    --mcv-size-title: 16px;
-    --mcv-size-page: 20px;
-
-    --mcv-space-1: 4px;
-    --mcv-space-2: 8px;
-    --mcv-space-3: 12px;
-    --mcv-space-4: 16px;
-    --mcv-control-height: 34px;
-    --mcv-radius: 4px;
-    --mcv-radius-box: 6px;
-    --mcv-shadow: 0 4px 16px rgba(20, 35, 50, 0.18); /* only what is above the page: menus, dialogs, settings */
-
-    /* the header and the sidebar, which the themes change (gears at the top right, "Theme") */
-    --mcv-header-text: #fff;
-    --mcv-header-button: rgba(0, 0, 0, 0.35);
-    --mcv-header-button-hover: rgba(0, 0, 0, 0.5);
-    --mcv-side-text: var(--mcv-text);
-    --mcv-side-text-2: var(--mcv-text-2);
-    --mcv-side-line: var(--mcv-line);
-    --mcv-side-hover: var(--mcv-surface-2);
-    --mcv-side-active: var(--mcv-accent-soft);
-    --mcv-side-active-text: var(--mcv-accent-strong);
-    --mcv-side-accent: var(--mcv-accent);
-}
-
-/* the themes with a white header */
-.skin-black,
-.skin-black-light {
-    --mcv-header-text: var(--mcv-text);
-    --mcv-header-button: transparent;
-    --mcv-header-button-hover: var(--mcv-page);
-}
-
-/* white on yellow can't be read */
-.skin-yellow,
-.skin-yellow-light {
-    --mcv-header-text: var(--mcv-text);
-    --mcv-header-button: rgba(255, 255, 255, 0.35);
-    --mcv-header-button-hover: rgba(255, 255, 255, 0.6);
-}
-
-/* the themes with a dark sidebar */
-body:not([class*="-light"]) {
-    --mcv-side-text: #e3e9ed;
-    --mcv-side-text-2: #b3c1c9;
-    --mcv-side-line: #46545c;
-    --mcv-side-hover: rgba(255, 255, 255, 0.07);
-    --mcv-side-active: rgba(255, 255, 255, 0.14);
-    --mcv-side-active-text: #fff;
-    --mcv-side-accent: #5aa9d6;
-}
-
-body,
-h1, h2, h3, h4, h5, h6,
-.main-header .logo,
-.popover,
-.tooltip {
-    font-family: var(--mcv-font);
-}
-
-body {
-    color: var(--mcv-text);
-}
-
-a {
-    color: var(--mcv-accent);
-}
-
-a:hover,
-a:focus {
-    color: var(--mcv-accent-strong);
-}
-
-.text-muted,
-.help-block {
-    color: var(--mcv-text-2);
-}
-
-/* ==== Layout ==== */
-
 /* The page has one scrollbar, and the header stays at the top. The sidebar scrolls by itself: the sidebar of
-   some tabs (e.g. Markers) is several screens long, and the plot has to stay in view while its inputs are used.
-   In narrower windows AdminLTE hides the sidebar. */
+   some tabs (e.g. Markers) is several screens long, and it used to scroll with the page, so that the plot was
+   out of view while using the inputs below the first screen. In narrower windows AdminLTE hides the sidebar. */
 @media (min-width: 768px) {
     html {
         scroll-padding-top: 60px;
@@ -131,7 +26,7 @@ a:focus {
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
-        scrollbar-color: var(--mcv-control-line) transparent;
+        scrollbar-color: #5b6b73 transparent;
     }
 
     .control-sidebar {
@@ -146,231 +41,9 @@ a:focus {
     }
 }
 
-.content-wrapper {
-    background: var(--mcv-page);
-}
-
-.content {
-    padding: var(--mcv-space-4);
-}
-
 /* A tab is as high as its columns, also when they are not in a row() */
 .tab-content > .tab-pane.active {
     display: flow-root;
-}
-
-/* The same space between all the boxes of a tab, and between them and the edges of the page. The column that
-   box(width = 12) adds around each box has no padding of its own. */
-.tab-pane > .row,
-.tab-pane > .row > [class*="col-"] > .row {
-    margin: 0 calc(-1 * var(--mcv-space-2));
-}
-
-.tab-pane > .row > [class*="col-"],
-.tab-pane > .row > [class*="col-"] > .row > [class*="col-"] {
-    padding: 0 var(--mcv-space-2);
-}
-
-.jqui-resizable.col-sm-12 {
-    padding: 0;
-}
-
-/* The last boxes of two columns end at the same height, unless one is collapsed or was resized, or one has a table: the
-   other would be mostly empty */
-@media (min-width: 992px) {
-    .tab-pane > .row:not(:has(> :nth-child(3))),
-    .tab-pane > .row > [class*="col-"] > .row {
-        display: flex;
-        flex-wrap: wrap;
-    }
-
-    .tab-pane > .row:not(:has(> :nth-child(3)))::before,
-    .tab-pane > .row:not(:has(> :nth-child(3)))::after,
-    .tab-pane > .row > [class*="col-"] > .row::before,
-    .tab-pane > .row > [class*="col-"] > .row::after {
-        display: none;
-    }
-
-    .tab-pane > .row:not(:has(> :nth-child(3), .dataTables_wrapper)) > [class*="col-"],
-    .tab-pane > .row > [class*="col-"] > .row:not(:has(.dataTables_wrapper)) > [class*="col-"] {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .tab-pane .row > [class*="col-"] > .jqui-resizable:last-child:not([style*="height"]):not(:has(> .collapsed-box)) {
-        flex: 1 0 auto;
-    }
-}
-
-/* A box fills the element around it, which is what the handle in its corner resizes */
-.jqui-resizable:not(:has(> .collapsed-box)) {
-    display: flex;
-    flex-direction: column;
-}
-
-.jqui-resizable > .box:not(.collapsed-box) {
-    flex: 1 0 auto;
-}
-
-/* Below 992 px the columns of a tab are one above the other: the plots of two columns were too narrow for their
-   titles, axes and legends. The Annotate and Gene modules tabs, whose second column is narrow, already below 1200 px. */
-@media (max-width: 991px) {
-    .tab-pane > .row > [class*="col-sm-"],
-    .tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
-        width: 100%;
-    }
-}
-
-@media (max-width: 1199px) {
-    #shiny-tab-annotate > .row > [class*="col-sm-"],
-    #shiny-tab-gene_modules > .row > [class*="col-sm-"] {
-        width: 100%;
-    }
-}
-
-.main-footer {
-    padding: var(--mcv-space-4);
-    font-size: var(--mcv-size-small);
-    color: var(--mcv-text-2);
-    background: var(--mcv-page);
-    border-top-color: var(--mcv-line);
-}
-
-/* ==== Header ==== */
-
-.skin-blue .main-header .navbar,
-.skin-blue .main-header .logo,
-.skin-blue-light .main-header .navbar,
-.skin-blue-light .main-header .logo {
-    background-color: var(--mcv-accent);
-}
-
-.main-header .logo {
-    padding: 0 var(--mcv-space-4);
-    font-size: 18px;
-    font-weight: 600;
-    text-align: left;
-    text-overflow: ellipsis;
-}
-
-[class*="skin-"] .main-header .logo,
-[class*="skin-"] .main-header .navbar .sidebar-toggle,
-[class*="skin-"] .main-header .navbar .nav > li > a {
-    color: var(--mcv-header-text);
-}
-
-.main-header .navbar .btn {
-    padding: 5px 10px;
-    font-size: var(--mcv-size);
-    color: var(--mcv-header-text);
-    background: var(--mcv-header-button);
-    border-color: transparent;
-}
-
-.main-header .navbar .btn:hover,
-.main-header .navbar .btn:active {
-    color: var(--mcv-header-text);
-    background: var(--mcv-header-button-hover);
-}
-
-/* a white header: one line below it, also under the name of the app, and none between its parts */
-.skin-black .main-header,
-.skin-black-light .main-header {
-    border: 0;
-    box-shadow: 0 1px 0 var(--mcv-line);
-}
-
-.skin-black .main-header .logo,
-.skin-black-light .main-header .logo {
-    background: var(--mcv-surface);
-    border-right: 1px solid var(--mcv-line);
-}
-
-.skin-black .main-header .navbar > .sidebar-toggle,
-.skin-black .main-header .navbar .navbar-custom-menu .navbar-nav > li > a,
-.skin-black-light .main-header .navbar > .sidebar-toggle,
-.skin-black-light .main-header .navbar .navbar-custom-menu .navbar-nav > li > a {
-    border: 0;
-}
-
-.skin-black .main-header .navbar > .sidebar-toggle:hover,
-.skin-black .main-header .navbar .navbar-custom-menu .navbar-nav > li > a:hover,
-.skin-black-light .main-header .navbar > .sidebar-toggle:hover,
-.skin-black-light .main-header .navbar .navbar-custom-menu .navbar-nav > li > a:hover {
-    background: var(--mcv-page);
-}
-
-/* ==== Sidebar ==== */
-
-[class*="skin-"] .main-sidebar .sidebar {
-    color: var(--mcv-side-text);
-}
-
-[class*="skin-"] .main-sidebar {
-    border-right: 1px solid var(--mcv-side-line);
-}
-
-[class*="-light"] .main-sidebar {
-    background: var(--mcv-surface);
-}
-
-[class*="skin-"] .sidebar-menu > li > a {
-    padding: 12px var(--mcv-space-4) var(--mcv-space-2);
-    font-size: var(--mcv-size-small);
-    font-weight: 600;
-    color: var(--mcv-side-text-2);
-    border-left: 0;
-}
-
-[class*="skin-"] .sidebar-menu > li > a:hover,
-[class*="skin-"] .sidebar-menu > li.active > a,
-[class*="skin-"] .sidebar-menu > li.menu-open > a {
-    color: var(--mcv-side-text);
-    background: transparent;
-}
-
-[class*="skin-"] .sidebar-menu > li > .treeview-menu {
-    margin: 0;
-    padding: 0 var(--mcv-space-2);
-    background: transparent;
-}
-
-[class*="skin-"] .sidebar-menu .treeview-menu > li > a {
-    padding: 6px var(--mcv-space-2);
-    color: var(--mcv-side-text);
-    border-radius: var(--mcv-radius);
-}
-
-[class*="skin-"] .sidebar-menu .treeview-menu > li > a > i {
-    width: 20px;
-    margin-right: var(--mcv-space-1);
-    text-align: center;
-    color: var(--mcv-side-text-2);
-}
-
-[class*="skin-"] .sidebar-menu .treeview-menu > li > a:hover {
-    color: var(--mcv-side-text);
-    background: var(--mcv-side-hover);
-}
-
-[class*="skin-"] .sidebar-menu .treeview-menu > li.active > a {
-    font-weight: 600;
-    color: var(--mcv-side-active-text);
-    background: var(--mcv-side-active);
-}
-
-[class*="skin-"] .sidebar-menu .treeview-menu > li.active > a > i {
-    color: inherit;
-}
-
-.main-sidebar hr {
-    margin: var(--mcv-space-3) var(--mcv-space-4);
-    border-color: var(--mcv-side-line);
-}
-
-/* (the skins color the links of the sidebar, also those that are buttons) */
-[class*="skin-"] .main-sidebar .sidebar a.btn-default {
-    color: var(--mcv-text);
 }
 
 /* The menus of the sidebar's pickers: as wide as the sidebar, which cuts what is out of it, with long names
@@ -394,70 +67,11 @@ a:focus {
     right: 5px !important;
 }
 
-/* ==== Boxes ==== */
-
-.box.box-solid[class*="box-"] {
-    margin-bottom: var(--mcv-space-4);
-    border: 1px solid var(--mcv-line);
-    border-radius: var(--mcv-radius-box);
-    box-shadow: none;
-}
-
-.box.box-solid[class*="box-"] > .box-header {
-    padding: 10px var(--mcv-space-3);
-    color: var(--mcv-text);
-    background: transparent;
-    border-bottom: 1px solid var(--mcv-line);
-}
-
-.box.box-solid.collapsed-box > .box-header {
-    border-bottom-color: transparent;
-}
-
-.box-header .box-title {
-    font-size: var(--mcv-size-title);
-    font-weight: 600;
-    line-height: 20px;
-}
-
-.box.box-solid[class*="box-"] > .box-header a:not(.btn) {
-    color: var(--mcv-accent);
-}
-
-.box.box-solid[class*="box-"] > .box-header .btn {
-    color: var(--mcv-text-2);
-    background: transparent;
-}
-
-.box.box-solid[class*="box-"] > .box-header .btn:hover {
-    color: var(--mcv-text);
-    background: var(--mcv-page);
-}
-
-.box-body {
-    padding: var(--mcv-space-3);
-}
-
-/* a box that needs attention, e.g. "Gene modules (modified)" */
-.box.box-solid.box-warning[class*="box-"] {
-    border-color: var(--mcv-warning-line);
-}
-
-.box.box-solid.box-warning[class*="box-"] > .box-header {
-    background: var(--mcv-warning-soft);
-}
-
-/* the help button in the title doesn't change the height of the title bar */
-.box-title .btn-link {
-    height: 18px;
-    line-height: 1;
-    vertical-align: baseline;
-}
-
-/* the links in the title of a heatmap ("Reset zoom", "Copy metacells") */
-.box .box-title a.heatmap-title-link {
-    margin-left: var(--mcv-space-2);
-    text-decoration: underline;
+/* The boxes of a tab: 15 px from the sidebar and from the edge of the window, 15 to 30 px
+   between columns. Bootstrap's
+   column of each box (width = 12) added 15 px on each side to the padding of the column of the tab. */
+.jqui-resizable.col-sm-12 {
+    padding: 0;
 }
 
 /* A box that is resized to less than its content doesn't cover what is below it */
@@ -465,555 +79,19 @@ a:focus {
     min-height: fit-content;
 }
 
-/* the handle that resizes a box, in its corner */
-.tab-pane .ui-resizable > .ui-resizable-se {
-    bottom: 22px;
-    right: 2px;
-    opacity: 0.5;
-}
-
-.tab-pane .ui-resizable:has(> .collapsed-box) > .ui-resizable-se {
-    display: none !important;
-}
-
-/* ==== Settings: of a box, and of the app (the gears at the top right) ==== */
-
-.direct-chat-contacts {
-    padding: var(--mcv-space-2) 0;
-    color: var(--mcv-text);
-    background: var(--mcv-surface) !important;
-    border-left: 1px solid var(--mcv-line);
-    box-shadow: var(--mcv-shadow);
-}
-
-.contacts-list > li {
-    border-bottom: 0;
-}
-
-.control-sidebar,
-.control-sidebar + .control-sidebar-bg {
-    color: var(--mcv-text);
-    background: var(--mcv-surface);
-    border-left: 1px solid var(--mcv-line);
-}
-
-.control-sidebar .nav-tabs.control-sidebar-tabs > li > a {
-    color: var(--mcv-text-2);
-    background: transparent;
-    border: 0;
-    border-bottom: 2px solid var(--mcv-line);
-}
-
-.control-sidebar .nav-tabs.control-sidebar-tabs > li > a:hover {
-    color: var(--mcv-text);
-    background: var(--mcv-surface-2);
-}
-
-.control-sidebar .nav-tabs.control-sidebar-tabs > li.active > a {
-    font-weight: 600;
-    color: var(--mcv-accent);
-    background: transparent;
-    border-bottom: 2px solid var(--mcv-accent);
-}
-
-/* A flex row of equal tabs, whether bslib's css (which a widget of the Markers tab loads, and which makes every
-   .nav a flex row) was loaded or not */
-.control-sidebar .nav-tabs.nav-justified {
-    display: flex !important;
-}
-
-.control-sidebar .nav-tabs.nav-justified > li {
-    display: block;
-    float: none;
-    flex: 1 1 0;
-    width: auto;
-}
-
-/* The inputs of closed settings can't get the focus */
-.box:not(.direct-chat-contacts-open) .direct-chat-contacts,
-.control-sidebar:not(.control-sidebar-open) {
-    visibility: hidden;
-    transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
-}
-
-/* Open settings are over all the inputs of their box (those of input groups have a z-index of 2).
-   boxSidebar() sets its z-index in the element. */
-.direct-chat-contacts-open .direct-chat-contacts {
-    z-index: 5 !important;
-}
-
-/* (a file input ran out of the settings of the Gene modules box) */
-.direct-chat-contacts .shiny-input-container:has(input[type="file"]) {
-    max-width: calc(100% - 10px);
-}
-
-/* ==== Buttons ==== */
-
-.btn,
-.dt-buttons .dt-button {
-    font-size: var(--mcv-size);
-    border-radius: var(--mcv-radius);
-    box-shadow: none;
-}
-
-.btn-sm,
-.btn-group-sm > .btn,
-.main-sidebar .btn:not(.dropdown-toggle):not(.btn-file) {
-    padding: 5px 10px;
-    font-size: var(--mcv-size-small);
-    line-height: 1.5;
-}
-
-.btn-default,
-.dataTables_wrapper .dt-buttons .dt-button {
-    color: var(--mcv-text);
-    background: var(--mcv-surface);
-    border: 1px solid var(--mcv-control-line);
-}
-
-.btn-default:hover,
-.btn-default:focus,
-.btn-default.active:hover,
-.dataTables_wrapper .dt-buttons .dt-button:hover {
-    color: var(--mcv-text);
-    background: var(--mcv-page);
-    border-color: var(--mcv-text-2);
-}
-
-/* what is chosen of a group of buttons */
-.btn-default.active,
-.btn-default.active:hover,
-.btn-default.active:focus {
-    z-index: 2;
-    font-weight: 600;
-    color: var(--mcv-accent-strong);
-    background: var(--mcv-accent-soft);
-    border-color: var(--mcv-accent);
-    box-shadow: none;
-}
-
-/* (actionButton() gives also the main button the class btn-default) */
-.btn-primary,
-.btn-success,
-.btn-default.btn-primary,
-.btn-default.btn-success {
-    color: #fff;
-    background: var(--mcv-accent);
-    border-color: var(--mcv-accent);
-}
-
-.btn-primary:hover,
-.btn-primary:focus,
-.btn-success:hover,
-.btn-success:focus,
-.btn-default.btn-primary:hover,
-.btn-default.btn-primary:focus,
-.btn-default.btn-success:hover,
-.btn-default.btn-success:focus {
-    color: #fff;
-    background: var(--mcv-accent-strong);
-    border-color: var(--mcv-accent-strong);
-}
-
-/* choices that are not applied yet: "Update Heatmap", "Update" of a gene module */
-.btn.btn-primary.btn-warning {
-    color: #1f2a33;
-    background: #f5b13d;
-    border-color: var(--mcv-warning);
-}
-
-.btn.btn-primary.btn-warning:hover {
-    background: var(--mcv-warning-line);
-}
-
-.btn-default.btn-link,
-.btn-default.btn-link:hover {
-    border: 0;
-}
-
-.btn[disabled],
-.btn.disabled {
-    color: var(--mcv-text-2);
-    background: var(--mcv-page);
-    border-color: var(--mcv-line);
-    opacity: 1;
-}
-
-/* ==== Inputs ==== */
-
-label,
-.control-label {
-    font-weight: 600;
-}
-
-.checkbox label,
-.radio label,
-.pretty label {
-    font-weight: 400;
-}
-
-.control-label {
-    font-size: var(--mcv-size-small);
-}
-
-.form-control,
-.selectize-input,
-.bootstrap-select > .btn.dropdown-toggle,
-.vscomp-wrapper .vscomp-toggle-button,
-.dataTables_wrapper .dataTables_filter input,
-.dataTables_wrapper .dataTables_length select {
-    min-height: var(--mcv-control-height);
-    font-size: var(--mcv-size);
-    color: var(--mcv-text);
-    background-color: var(--mcv-surface);
-    border: 1px solid var(--mcv-control-line);
-    border-radius: var(--mcv-radius) !important;
-    box-shadow: none;
-}
-
-.form-control:focus,
-.selectize-input.focus,
-.bootstrap-select.open > .btn.dropdown-toggle,
-.vscomp-wrapper.focused .vscomp-toggle-button,
-.vscomp-wrapper:not(.closed) .vscomp-toggle-button,
-.dataTables_wrapper .dataTables_filter input:focus {
-    border-color: var(--mcv-accent);
-    outline: 0;
-    box-shadow: 0 0 0 1px var(--mcv-accent);
-}
-
-.input-group-addon {
-    color: var(--mcv-text-2);
-    background: transparent;
-    border-color: transparent;
-}
-
-.form-control[disabled],
-.form-control[readonly]:not(.shiny-colour-input) {
-    color: var(--mcv-text-2);
-    background-color: var(--mcv-page);
-    border-color: var(--mcv-line);
-}
-
-/* Safari cut the lower half of the text of these selectors (in the settings of the plots) */
-select.form-control:not([multiple]):not([size]) {
-    padding-top: 0;
-    padding-bottom: 0;
-}
-
-/* The button of a file input is part of it */
-.input-group:has(.btn-file) .btn-file {
-    border-radius: var(--mcv-radius) 0 0 var(--mcv-radius);
-}
-
-.input-group:has(.btn-file) .form-control {
-    border-color: var(--mcv-control-line);
-    border-left: 0;
-    border-radius: 0 var(--mcv-radius) var(--mcv-radius) 0 !important;
-}
-
-.vscomp-wrapper:not(.has-value) .vscomp-value {
-    color: var(--mcv-text-2);
-    opacity: 1;
-}
-
-/* a list of choices that is cut ends with "..." */
-.bootstrap-select .filter-option-inner-inner {
-    text-overflow: ellipsis;
-}
-
-/* the lists that the inputs open */
-.dropdown-menu,
-.vscomp-dropbox-container .vscomp-dropbox,
-.selectize-dropdown {
-    font-size: var(--mcv-size);
-    color: var(--mcv-text);
-    border: 1px solid var(--mcv-line);
-    border-radius: var(--mcv-radius);
-    box-shadow: var(--mcv-shadow);
-}
-
-.bootstrap-select .dropdown-menu .dropdown-menu {
-    border: 0;
-    box-shadow: none;
-}
-
-.dropdown-menu > li > a:hover,
-.vscomp-dropbox-container .vscomp-option.focused,
-.selectize-dropdown .active {
-    color: var(--mcv-text);
-    background-color: var(--mcv-page);
-}
-
-.dropdown-menu > .active > a,
-.dropdown-menu > .active > a:hover,
-.vscomp-dropbox-container .vscomp-option.selected,
-.selectize-dropdown .active.selected {
-    color: var(--mcv-accent-strong);
-    background-color: var(--mcv-accent-soft);
-}
-
-/* The cell types in the pickers have their color, and light ones can't be read: the color is that of a dot
-   before the name. */
-.bootstrap-select .dropdown-menu li a[style*="color"] {
-    display: flex;
-    gap: 5px;
-    padding-left: 10px;
-}
-
-.bootstrap-select .dropdown-menu li a[style*="color"] span {
-    color: var(--mcv-text);
-}
-
-.bootstrap-select .dropdown-menu li a[style*="color"]::before {
-    content: "\25CF";
-}
-
-/* Checkboxes and radio buttons: one color for what is selected or on, and gray for off. The colors of the
-   plots next to them have a meaning, and these don't. */
-input[type="checkbox"],
-input[type="radio"] {
-    accent-color: var(--mcv-accent);
-}
-
-.main-sidebar input[type="checkbox"],
-.main-sidebar input[type="radio"] {
-    accent-color: var(--mcv-side-accent);
-}
-
-.checkbox input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
-    margin-top: 2px;
-}
-
-.awesome-checkbox label::before {
-    border-color: var(--mcv-control-line);
-}
-
-.awesome-checkbox input:checked + label::before {
-    background-color: var(--mcv-accent) !important;
-    border-color: var(--mcv-accent) !important;
-}
-
-.pretty .state label::before {
-    border-color: var(--mcv-control-line);
-}
-
-.pretty.p-default input:checked ~ .state label::before {
-    border-color: var(--mcv-accent);
-}
-
-.pretty.p-default input:checked ~ .state label::after {
-    background-color: var(--mcv-accent) !important;
-}
-
-.main-sidebar .pretty.p-default input:checked ~ .state label::after {
-    background-color: var(--mcv-side-accent) !important;
-}
-
-.irs--shiny .irs-bar,
-.irs--shiny .irs-from,
-.irs--shiny .irs-to,
-.irs--shiny .irs-single {
-    background: var(--mcv-accent);
-    border-color: var(--mcv-accent);
-}
-
-/* ==== Tables ==== */
-
-.dataTables_wrapper {
-    font-size: var(--mcv-size);
-    color: var(--mcv-text);
-}
-
-.dataTables_wrapper table.dataTable thead th,
-.dataTables_wrapper table.dataTable thead td {
-    font-size: var(--mcv-size-small);
-    font-weight: 600;
-    color: var(--mcv-text-2);
-    border-bottom: 1px solid var(--mcv-control-line);
-}
-
-.dataTables_wrapper table.dataTable thead .form-control {
-    font-weight: 400;
-}
-
-.dataTables_wrapper table.dataTable tbody th,
-.dataTables_wrapper table.dataTable tbody td {
-    padding: 6px 10px;
-    border-top: 1px solid var(--mcv-line);
-}
-
-.dataTables_wrapper table.dataTable.no-footer {
-    border-bottom: 1px solid var(--mcv-line);
-}
-
-.dataTables_wrapper .dataTables_info,
-.dataTables_wrapper .dataTables_filter label,
-.dataTables_wrapper .dataTables_length label,
-table.dataTable caption {
-    font-size: var(--mcv-size-small);
-    font-weight: 400;
-    color: var(--mcv-text-2);
-}
-
-.dataTables_wrapper.dataTables_wrapper .dataTables_paginate .paginate_button {
-    font-size: var(--mcv-size-small);
-    border-radius: var(--mcv-radius);
-}
-
-.dataTables_wrapper.dataTables_wrapper .dataTables_paginate .paginate_button.current,
-.dataTables_wrapper.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-    color: var(--mcv-accent-strong) !important;
-    background: var(--mcv-accent-soft);
-    border-color: var(--mcv-accent);
-}
-
-.dataTables_wrapper.dataTables_wrapper .dataTables_paginate .paginate_button:not(.current):not(.disabled):hover {
-    color: var(--mcv-text) !important;
-    background: var(--mcv-page);
-    border-color: var(--mcv-line);
-}
-
-/* ==== Dialogs, notifications and messages ==== */
-
-.modal-content,
-#mcview-disconnected {
-    border: 0;
-    border-radius: var(--mcv-radius-box);
-    box-shadow: var(--mcv-shadow);
-}
-
-.modal-header,
-.modal-body,
-.modal-footer {
-    padding: var(--mcv-space-3) var(--mcv-space-4);
-    border-color: var(--mcv-line);
-}
-
-.modal-title {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.modal-body h4 {
-    margin-top: 20px;
-    font-size: var(--mcv-size-title);
-    font-weight: 600;
-}
-
-pre {
-    font-size: var(--mcv-size-small);
-    color: var(--mcv-text);
-    background: var(--mcv-surface-2);
-    border-color: var(--mcv-line);
-}
-
-/* The dialog of disconnected.js, above shiny's gray overlay (z-index 99998) */
-#mcview-disconnected {
-    position: fixed;
-    z-index: 99999;
-    top: 30%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(420px, 90vw);
-    padding: var(--mcv-space-2) 20px 20px;
-    background: var(--mcv-surface);
-}
-
-.shiny-notification {
-    opacity: 1;
-    color: var(--mcv-text);
-    background-color: var(--mcv-surface);
-    border: 1px solid var(--mcv-line);
-    border-left: 4px solid var(--mcv-accent);
-    border-radius: var(--mcv-radius);
-    box-shadow: var(--mcv-shadow);
-}
-
-.shiny-notification-warning {
-    background-color: var(--mcv-warning-soft);
-    border-left-color: var(--mcv-warning-line);
-}
-
-.shiny-notification-error {
-    background-color: var(--mcv-error-soft);
-    border-left-color: var(--mcv-error);
-}
-
-.box-body .alert-info {
-    color: var(--mcv-text) !important;
-    background-color: var(--mcv-accent-soft) !important;
-    border: 0;
-}
-
-/* The message of a plot that has nothing to show (validate()), in the middle of its box */
-.htmlwidgets-error.shiny-output-error-validation,
-.heatmap-area .shiny-output-error-validation {
-    width: 100%;
-    padding: 60px 20px 0;
-    text-align: center;
-    font-size: var(--mcv-size-title);
-    color: var(--mcv-text-2);
-}
-
-/* ==== Loading ==== */
-
-/* The page before the app is ready */
-.waiter-overlay-content {
-    color: var(--mcv-text);
-}
-
-.waiter-overlay-content .boxxy .spinner--1 {
-    border-top-color: var(--mcv-accent);
-}
-
-/* What a heatmap waits for, over it, only while it is recalculated: the heatmap can meanwhile get another choice that
-   doesn't wait */
-.heatmap-area {
-    position: relative;
-}
-
-.heatmap-message {
-    visibility: hidden;
-    position: absolute;
-    top: 40%;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 10px 20px;
-    font-size: var(--mcv-size-title);
-    background: var(--mcv-surface);
-    border: 1px solid var(--mcv-line);
-    border-radius: var(--mcv-radius);
-    box-shadow: var(--mcv-shadow);
-}
-
-.heatmap-area:has(.shiny-plot-output.recalculating) .heatmap-message:has(.shiny-text-output:not(:empty)) {
-    visibility: visible;
-}
-
-/* a heatmap that is drawn for the first time (withSpinner() shows nothing for a plot inside columns) */
-.heatmap-area:has(.shiny-plot-output.recalculating):not(:has(.shiny-plot-output img)):not(:has(.heatmap-message .shiny-text-output:not(:empty)))::after {
-    content: "";
-    position: absolute;
-    top: 40%;
-    left: calc(50% - 20px);
-    width: 40px;
-    height: 40px;
-    border: 3px solid var(--mcv-line);
-    border-top-color: var(--mcv-accent);
-    border-radius: 50%;
-    animation: mcv-spin 1s linear infinite;
-}
-
-@keyframes mcv-spin {
-    to {
-        transform: rotate(360deg);
+.tab-pane > .row > [class*="col-sm-"],
+.tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+    padding-right: 15px !important;
+}
+
+/* Below 992 px the columns of a tab are one above the other: the plots of two columns were too narrow for their
+   titles, axes and legends. */
+@media (max-width: 991px) {
+    .tab-pane > .row > [class*="col-sm-"],
+    .tab-pane > .row > [class*="col-sm-"] > .row > [class*="col-sm-"] {
+        width: 100%;
     }
 }
-
-/* ==== Plots ==== */
 
 /* The buttons at the top right of a plot (zoom, download...) cover the title and the top of narrow plots: there
    they are shown while the mouse is over the plot. */
@@ -1033,47 +111,162 @@ pre {
     }
 }
 
+/* Colors with a contrast of at least 4.5 (WCAG AA) between the text and its background: darker shades of
+   the colors of AdminLTE and shinyWidgets. */
+.skin-blue .main-header .logo,
+.btn-primary,
+.irs--shiny .irs-from,
+.irs--shiny .irs-to,
+.irs--shiny .irs-single {
+    background-color: #357ca5;
+}
+
+/* "Update Heatmap" when the choices are not applied yet */
+.btn-primary.btn-warning,
+.btn-primary.btn-warning:hover,
+.btn-primary.btn-warning:focus {
+    color: #222;
+    background-color: #f39c12;
+}
+
+.btn-default.btn-primary:not(.btn-warning) {
+    color: #fff;
+}
+
+.btn-default.btn-primary:hover,
+.btn-default.btn-primary:focus {
+    color: #fff;
+    background-color: #2a6485;
+}
+
+/* the buttons that copy to the clipboard */
+.btn[style*="#17a2b8"] {
+    background-color: #117a8b !important;
+}
+
+.box-title > a,
+.box-body p > a {
+    color: #2f7199;
+}
+
+.skin-blue .sidebar-menu .treeview-menu > li:not(.active) > a:not(:hover) {
+    color: #9ab1bb;
+}
+
+/* (the links of the sidebar are light, also those that are buttons) */
+.sidebar .shiny-download-link.btn-default {
+    color: #444 !important;
+}
+
+.main-header .bttn-unite.bttn-default:not(:hover) {
+    color: #1667c5;
+}
+
+.vscomp-wrapper:not(.has-value) .vscomp-value {
+    color: #6b6b6b;
+    opacity: 1;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-success {
+    background: #1e7e34;
+}
+
+.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-primary {
+    background: #0069d9;
+}
+
+.small-box.bg-green {
+    background-color: #00804a !important;
+}
+
+.small-box.bg-yellow,
+.small-box.bg-yellow p {
+    color: #111 !important;
+}
+
+/* The cell types in the pickers have their color, and light ones could not be read: the color is that of a dot
+   before the name. */
+.bootstrap-select .dropdown-menu li a[style*="color"] span {
+    color: #333;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"] {
+    display: flex;
+    gap: 5px;
+    padding-left: 10px;
+}
+
+.bootstrap-select .dropdown-menu li a[style*="color"]::before {
+    content: "\25CF";
+}
+
+.bootstrap-select .dropdown-menu li.selected a[style*="color"],
+.bootstrap-select .dropdown-menu li.active a[style*="color"] {
+    background-color: #e4eef5;
+}
+
+/* The element that has the keyboard's focus (not after a click). AdminLTE and shinyWidgets removed the outline of
+   links, buttons, radio buttons and switches. */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.vscomp-wrapper:focus-visible,
+input[type="checkbox"]:focus-visible,
+.pretty > input:focus-visible ~ .state label::before,
+.bootstrap-switch:has(input:focus-visible) {
+    outline: 2px solid #0b57d0 !important;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px #fff, 0 0 0 5px #fff;
+}
+
+.sidebar a:focus-visible,
+.main-header a:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* The inputs of a closed sidebar can't get the focus */
+.box:not(.direct-chat-contacts-open) .direct-chat-contacts,
+.control-sidebar:not(.control-sidebar-open) {
+    visibility: hidden;
+    transition: visibility 0s 0.5s, transform 0.5s ease-in-out;
+}
+
+/* An open settings sidebar is over all the inputs of its box (those of input groups have a z-index of 2).
+   boxSidebar() sets its z-index in the element. */
+.direct-chat-contacts-open .direct-chat-contacts {
+    z-index: 5 !important;
+}
+
 /* The heights of the QC plots are a percent of the window: in a low or zoomed window only the axes were left */
 #shiny-tab-qc .plotly.html-widget {
     min-height: 220px;
 }
 
-/* ==== Value boxes of the QC tabs (value_box_row()) ==== */
-
-/* As many equal columns as fit the row (at least --mcv-value-box-min-width wide each), and a number font that
-   shrinks with its box. The color is only where it says something (green, yellow or red by the value). */
+/* The value boxes of the QC tabs (value_box_row()): as many equal columns as fit the row (at least
+   --mcv-value-box-min-width wide each), aligned with the boxes below them, and a number font that
+   shrinks with its box so that the numbers fit in it. */
 .mcv-value-boxes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--mcv-value-box-min-width, 180px), 1fr));
-    gap: var(--mcv-space-4);
-    margin-bottom: var(--mcv-space-4);
+    grid-template-columns: repeat(auto-fit, minmax(var(--mcv-value-box-min-width, 200px), 1fr));
+    margin: 0 -15px;
 }
 
 .mcv-value-boxes > .mcv-value-box {
+    padding: 0 15px;
     min-width: 0;
     container-type: inline-size;
     display: flex;
     flex-direction: column;
 }
 
-.mcv-value-boxes .small-box[class*="bg-"] {
+.mcv-value-boxes > .mcv-value-box > .small-box {
     flex: 1 1 auto;
-    margin: 0;
-    color: var(--mcv-text) !important;
-    background-color: var(--mcv-surface) !important;
-    border: 1px solid var(--mcv-line);
-    border-radius: var(--mcv-radius-box);
-    box-shadow: none;
-}
-
-.mcv-value-boxes .small-box > .inner {
-    padding: var(--mcv-space-3);
 }
 
 .mcv-value-boxes .small-box h3 {
-    margin: 0 0 var(--mcv-space-1);
-    font-size: clamp(20px, 14cqi, 28px);
-    font-weight: 600;
+    font-size: clamp(20px, 16cqi, 38px);
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -1083,44 +276,24 @@ pre {
     font-weight: normal;
 }
 
-.mcv-value-boxes .small-box[class*="bg-"] p {
-    margin: 0;
-    font-size: var(--mcv-size-small);
-    color: var(--mcv-text-2) !important;
+/* The tab headers of the control bar (the gear icon at the top right). bslib's components.css, which a
+   widget of the Markers tab loads, makes every .nav a flex row (display: flex !important), in which the
+   justified tabs kept bootstrap's width of 1% (4px each) and were drawn on top of each other. A flex row of
+   equal tabs, whether bslib's css was loaded or not. */
+.control-sidebar .nav-tabs.nav-justified {
+    display: flex !important;
 }
 
-.mcv-value-boxes .small-box.bg-green h3 {
-    color: var(--mcv-good);
+.control-sidebar .nav-tabs.nav-justified > li {
+    display: block;
+    float: none;
+    flex: 1 1 0;
+    width: auto;
 }
 
-.mcv-value-boxes .small-box.bg-yellow h3 {
-    color: var(--mcv-warning);
-}
-
-.mcv-value-boxes .small-box.bg-red h3 {
-    color: var(--mcv-error);
-}
-
-/* ==== Single tabs ==== */
-
-/* About: a page of text, with headings below the title of the box */
-#shiny-tab-about .box-body {
-    padding: var(--mcv-space-4);
-}
-
-#shiny-tab-about .box-body h1,
-#shiny-tab-about .box-body h2,
-#shiny-tab-about .box-body h4[id$="dataset_summary"] {
-    font-size: var(--mcv-size-page);
-    font-weight: 600;
-}
-
-#shiny-tab-about .box-body h4 {
-    font-size: var(--mcv-size-title);
-    font-weight: 600;
-}
-
-/* Gene correlation: the buttons of the input box wrap their labels, and those of a group are as high as the highest */
+/* The input box of the Gene correlation tab: the labels of its button groups (radioGroupButtons(justified =
+   TRUE), whose buttons don't wrap their labels) and buttons spilled out of the box. Equal buttons that wrap
+   their labels, as high as the highest of them. */
 .mcv-gene-input .btn-group-justified {
     display: flex;
 }
@@ -1142,291 +315,381 @@ pre {
     overflow-wrap: anywhere;
 }
 
-/* Annotate: the buttons below the file input of the "Metacell annotation" box, and tables that are wider than their
-   box */
+/* The buttons below the file input of the Annotate tab's "Metacell annotation" box */
 .mcv-annotate-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--mcv-space-1);
-    margin-bottom: var(--mcv-space-3);
+    gap: 4px;
+    margin-bottom: 10px;
 }
 
 .mcv-annotate-toolbar .form-group {
     margin-bottom: 0 !important;
 }
 
+/* Annotate and Gene modules tabs: in a narrow window the plots (2/3 of the row) and the boxes next to them (1/3)
+   were too narrow to use, and the cell types table spilled out of its box. Below 1200 px the two columns are one
+   above the other, and a table wider than its box scrolls inside it. */
+@media (max-width: 1199px) {
+    #shiny-tab-annotate > .row > .col-sm-8,
+    #shiny-tab-annotate > .row > .col-sm-4,
+    #shiny-tab-gene_modules > .row > .col-sm-9,
+    #shiny-tab-gene_modules > .row > .col-sm-3 {
+        width: 100%;
+        padding: 0 15px !important;
+    }
+}
+
 #shiny-tab-annotate .dataTables_wrapper {
     overflow-x: auto;
 }
 
-/* Gene modules: "Gene modules (modified)" in the narrow box, next to its buttons */
-#gene_modules-gene_modules_box.box-warning .box-title {
-    font-size: var(--mcv-size);
-}
-
-/* ==== Controls of a plot ====
-   (see plot_controls() in R): what a plot shows, in a row at the top of its box. Each control is a label, a
-   row of buttons with the kinds of value, and the selector of the value. The place of the selector is kept when a kind
-   doesn't have one, so that the plot doesn't move. */
-.mcv-controls {
-    container-type: inline-size;
-    position: relative;
-    z-index: 3; /* the open menus are over the plot */
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    margin-bottom: 10px;
-}
-
-.mcv-control {
-    flex: 1 1 190px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.mcv-control-value {
-    min-height: 34px;
-}
-
-.mcv-controls .shiny-input-container {
+/* The message of a plot that has nothing to show (validate()): small gray text at the corner of the box
+   was easy to miss */
+.htmlwidgets-error.shiny-output-error-validation,
+.heatmap-area .shiny-output-error-validation {
     width: 100%;
-    margin-bottom: 0;
+    padding: 60px 20px 0;
+    text-align: center;
+    font-size: 16px;
+    color: #555;
 }
 
-.mcv-controls .control-label {
-    margin-bottom: 3px;
+/* The dialog of disconnected.js, above shiny's gray overlay (z-index 99998) */
+#mcview-disconnected {
+    position: fixed;
+    z-index: 99999;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(420px, 90vw);
+    padding: 10px 20px 20px;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
 }
 
-.mcv-control-value .control-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
-/* (the box function drops the padding of a box with a height) */
-.box-body[style*="vh"] > .mcv-controls {
-    padding: 10px 10px 0;
-}
-
-/* A single control in a wide box: the selector is right of the buttons. (In the Genes tab it is below them, as in the box
-   next to it, so that the two plots are in line) */
-@container (min-width: 680px) {
-    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child {
-        flex-flow: row;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > .mcv-segments {
-        width: auto;
-    }
-
-    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > :not(.mcv-segments) {
-        flex: 0 1 320px;
-    }
-}
-
-/* where the controls are one below the other, no place is kept */
-@container (max-width: 390px) {
-    .mcv-control-value {
-        min-height: 0;
-    }
-}
-
-#shiny-tab-gene_mc .mcv-controls .control-label {
-    display: block;
-}
-
-/* the choices of a control: a row of joined buttons, for prettyRadioButtons() and radioGroupButtons() alike */
-.mcv-segments .shiny-options-group {
-    display: inline-flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    row-gap: 2px;
-    padding-left: 1px;
-}
-
-.mcv-segments .pretty {
-    margin: 0 0 0 -1px;
-    white-space: nowrap;
-}
-
-.mcv-segments .pretty .state label,
-.mcv-controls .radiobtn {
-    padding: 4px 6px;
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--mcv-text);
-    text-indent: 0;
-    background: var(--mcv-surface);
-    border: 1px solid var(--mcv-control-line);
-}
-
-.mcv-segments .pretty .state label {
-    display: block;
-    min-width: 0;
-    margin: 0;
-}
-
-.mcv-segments .pretty .state label::before,
-.mcv-segments .pretty .state label::after {
-    display: none;
-}
-
-.mcv-segments .pretty:first-child .state label {
-    border-radius: var(--mcv-radius) 0 0 var(--mcv-radius);
-}
-
-.mcv-segments .pretty:last-child .state label {
-    border-radius: 0 var(--mcv-radius) var(--mcv-radius) 0;
-}
-
-.mcv-segments .pretty:hover .state label,
-.mcv-controls .radiobtn:hover {
-    background: var(--mcv-surface-2);
-}
-
-.mcv-segments .pretty input:checked ~ .state label,
-.mcv-controls .radiobtn.active,
-.mcv-controls .radiobtn.active:hover {
+/* What a heatmap waits for, over it, only while it is recalculated: the heatmap can meanwhile get another choice that
+   doesn't wait */
+.heatmap-area {
     position: relative;
-    z-index: 1;
-    color: var(--mcv-accent-strong);
-    background: var(--mcv-accent-soft);
-    border-color: var(--mcv-accent);
-    box-shadow: none;
 }
 
-.mcv-segments .pretty > input:focus-visible ~ .state label {
-    outline: 2px solid var(--mcv-focus);
-    outline-offset: 1px;
-    z-index: 2;
-}
-
-/* (one choice is not a choice; its place is kept, in line with the controls next to it) */
-.mcv-segments .pretty:only-child {
+.heatmap-message {
     visibility: hidden;
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 16px;
 }
 
-/* (buttons without a selector are not wider than they need) */
-.mcv-control:has(.radio-group-buttons) {
-    flex: 0 0 auto;
+.heatmap-area:has(.shiny-plot-output.recalculating) .heatmap-message:has(.shiny-text-output:not(:empty)) {
+    visibility: visible;
 }
 
-/* The two metacells or cell types of a comparison, with the button that swaps them between them */
-.mcv-comparison {
-    flex: 1 1 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 8px;
-    min-width: 0;
+/* ---- Radio buttons and switches: one color for what is selected or on (the blue of the boxes), and gray for off.
+   They were red, orange, green and two blues, with no meaning, next to plots in which colors have one. */
+.pretty.p-default input:checked ~ .state label::after {
+    background-color: #357ca5 !important;
 }
 
-.mcv-comparison > .shiny-html-output {
-    flex: 1 1 110px;
-    min-width: 0;
+/* (lighter on the dark sidebar and settings, where the blue of the boxes is hardly visible) */
+body:not([class*="-light"]) .main-sidebar .pretty.p-default input:checked ~ .state label::after,
+.direct-chat-contacts .pretty.p-default input:checked ~ .state label::after {
+    background-color: #5aa9d6 !important;
 }
 
-.mcv-comparison > .shiny-input-container {
-    max-width: 320px;
+.pretty.p-switch input:checked ~ .state::before {
+    background-color: #357ca5 !important;
+    border-color: #357ca5 !important;
 }
 
-/* (groups: a metacell and the buttons that add it to a group, in a row) */
-.mcv-comparison > .shiny-html-output:has(.btn-group) {
-    flex-basis: 300px;
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
+.pretty.p-switch input:checked ~ .state label::after {
+    background-color: #fff !important;
 }
 
-.mcv-comparison .btn-group {
-    flex: none;
+.bootstrap-switch .bootstrap-switch-handle-on[class*="bootstrap-switch-"] {
+    color: #fff;
+    background: #357ca5;
 }
 
-.mcv-controls .radio-group-buttons,
-.mcv-controls .shiny-input-container-inline:has(> .radio-group-buttons) > .control-label {
-    display: inline-block;
-    width: auto !important;
-    margin-right: 5px;
+.bootstrap-switch .bootstrap-switch-handle-off[class*="bootstrap-switch-"] {
+    color: #333;
+    background: #dde2e6;
 }
 
-.mcv-controls .shiny-input-container-inline > br {
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #357ca5;
+}
+
+/* ---- Sidebar: the names of the tabs start at the same place and the open tab is marked; the lines between the groups
+   of inputs are quieter than the inputs. The colors are translucent, for the dark and the light themes. */
+.sidebar-menu .treeview-menu > li > a {
+    border-left: 3px solid transparent;
+    padding-left: 12px;
+}
+
+.sidebar-menu .treeview-menu > li > a > i {
+    width: 22px;
+    margin-right: 4px;
+    text-align: center;
+}
+
+.sidebar-menu .treeview-menu > li > a:hover {
+    background-color: rgba(120, 170, 200, 0.12);
+}
+
+.sidebar-menu .treeview-menu > li.active > a {
+    border-left-color: #3c8dbc;
+    background-color: rgba(60, 141, 188, 0.28);
+}
+
+.main-sidebar hr {
+    margin: 15px;
+    border-color: rgba(140, 160, 170, 0.35);
+}
+
+/* The labels were white also on the white sidebar of the light themes */
+[class*="-light"] .sidebar {
+    color: #333;
+}
+
+/* one size of buttons */
+.main-sidebar .btn:not(.dropdown-toggle):not(.btn-file) {
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 5px 10px;
+}
+
+/* a list of choices that is cut ends with "..." */
+.bootstrap-select .filter-option-inner-inner {
+    text-overflow: ellipsis;
+}
+
+/* ---- Header: the buttons were the brightest thing on the page */
+.skin-blue .main-header .bttn-unite.bttn-default,
+.skin-blue-light .main-header .bttn-unite.bttn-default {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.2);
+    border-color: transparent;
+}
+
+.skin-blue .main-header .bttn-unite.bttn-default:hover,
+.skin-blue-light .main-header .bttn-unite.bttn-default:hover {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.skin-blue .main-header .bttn-unite.bttn-default::before,
+.skin-blue-light .main-header .bttn-unite.bttn-default::before {
     display: none;
 }
 
-/* ==== Folded parts of the sidebar ====
-   The parts that are folded (see sidebar_section() in R), in line with the inputs above them */
-.mcv-section {
-    border-top: 1px solid var(--mcv-side-line);
-    margin: 0 15px;
+.main-header .bttn-unite.bttn-sm {
+    font-size: 14px;
+    border-radius: 4px;
 }
 
-.mcv-section > summary {
-    display: flex;
-    align-items: center;
-    padding: 9px 0;
+/* ---- Boxes: white title bars, so that the plots are the strongest thing on the page */
+.box.box-solid.box-primary,
+.box.box-solid.box-info {
+    border: 1px solid #c8d5de;
+}
+
+.box.box-solid.box-primary > .box-header,
+.box.box-solid.box-info > .box-header {
+    color: #2a6485;
+    background: #fff;
+    border-bottom: 1px solid #dfe6eb;
+}
+
+.box.box-solid.box-primary > .box-header > .box-title,
+.box.box-solid.box-info > .box-header > .box-title {
     font-weight: 600;
-    cursor: pointer;
 }
 
-.mcv-section > summary::before {
+.box.box-solid.box-primary > .box-header a,
+.box.box-solid.box-primary > .box-header .btn,
+.box.box-solid.box-info > .box-header a,
+.box.box-solid.box-info > .box-header .btn {
+    color: #2a6485;
+    background: transparent;
+}
+
+.box.box-solid.box-primary > .box-header .btn:hover,
+.box.box-solid.box-info > .box-header .btn:hover {
+    color: #1b4259;
+    background: #e8eff4;
+}
+
+/* Boxes: title bars of the same height, with and without a help button, and the handle that resizes a box in its
+   corner (it was below the box, in its margin) */
+.box-title .btn-link {
+    height: 18px;
+    line-height: 1;
+    vertical-align: baseline;
+}
+
+.tab-pane .ui-resizable > .ui-resizable-se {
+    bottom: 22px;
+    right: 2px;
+    opacity: 0.5;
+}
+
+.tab-pane .ui-resizable:has(> .collapsed-box) > .ui-resizable-se {
+    display: none !important;
+}
+
+/* The titles that open and close the choices below a plot ("Modify colors", "Select axes"): an arrow, in line with
+   the choices */
+.box-group > .panel > .box-header {
+    padding-left: 0;
+}
+
+.box-group > .panel > .box-header .box-title {
+    font-size: 16px;
+}
+
+.box-group > .panel > .box-header a[data-toggle="collapse"]::before {
     content: "";
+    display: inline-block;
     width: 7px;
     height: 7px;
-    margin: 0 9px 0 2px;
+    margin: 0 9px 2px 2px;
     border-right: 2px solid;
     border-bottom: 2px solid;
     transform: rotate(-45deg);
+    transition: transform 0.2s;
 }
 
-.mcv-section[open] > summary::before {
+.box-group > .panel > .box-header a[data-toggle="collapse"][aria-expanded="true"]::before {
     transform: translateY(-2px) rotate(45deg);
 }
 
-.mcv-section > summary:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
+/* ---- Notifications: they were half transparent, over the text of the page */
+.shiny-notification {
+    opacity: 1;
+    color: #333;
+    background-color: #fff;
+    border: 1px solid #c8d0d6;
+    border-left: 4px solid #357ca5;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-.mcv-section[open] {
-    padding-bottom: 8px;
+.shiny-notification-warning {
+    background-color: #fff8e5;
+    border-left-color: #f39c12;
 }
 
-.main-sidebar .mcv-section .shiny-input-container {
-    width: 100%;
-    padding: 6px 0;
-    margin-bottom: 0;
+.shiny-notification-error {
+    background-color: #fdecea;
+    border-left-color: #c9302c;
 }
 
-.main-sidebar .mcv-section .btn:not(.dropdown-toggle):not(.btn-file) {
-    margin: 3px 5px 3px 0;
+.modal-content {
+    border-radius: 4px;
 }
 
-.mcv-section .mcv-section {
-    margin: 8px 0;
+/* ---- The file input in the settings of the Gene modules box ran out of the box */
+.direct-chat-contacts .shiny-input-container:has(input[type="file"]) {
+    max-width: calc(100% - 10px);
 }
 
-/* ==== Phones ==== */
+/* ---- Help texts: readable on the dark settings, and the notes of the Gene correlation tab, which were white on cyan */
+.control-sidebar-dark .help-block,
+.direct-chat-contacts .help-block {
+    color: #b8c7ce;
+}
 
-/* The buttons of the header fit in one row with the menu button, and a narrower header grows with its rows */
+.box-body .alert-info {
+    color: #245269 !important;
+    background-color: #e4eef5 !important;
+    border-color: #c5dbe8;
+}
+
+/* ---- Value boxes: white, with the color only where it says something (green, yellow or red by the value: the outlier
+   cells, the dissimilar metacells and the fitted genes). Each box had a strong color of its own. */
+.mcv-value-boxes .small-box[class*="bg-"] {
+    color: #333 !important;
+    background-color: #fff !important;
+    border-left: 4px solid #357ca5;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.mcv-value-boxes .small-box[class*="bg-"] p {
+    color: #555 !important;
+}
+
+.mcv-value-boxes .small-box.bg-green {
+    border-left-color: #00804a;
+}
+
+.mcv-value-boxes .small-box.bg-green h3 {
+    color: #00804a;
+}
+
+.mcv-value-boxes .small-box.bg-yellow {
+    border-left-color: #f39c12;
+}
+
+.mcv-value-boxes .small-box.bg-yellow h3 {
+    color: #8a5a00;
+}
+
+.mcv-value-boxes .small-box.bg-red {
+    border-left-color: #c9302c;
+}
+
+.mcv-value-boxes .small-box.bg-red h3 {
+    color: #c9302c;
+}
+
+/* ---- About: the headings of a page of text, below the title of the box */
+#shiny-tab-about .box-body h1 {
+    font-size: 24px;
+}
+
+#shiny-tab-about .box-body h2 {
+    font-size: 20px;
+}
+
+#shiny-tab-about .box-body h4 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#shiny-tab-about .box-body h4[id$="dataset_summary"] {
+    font-size: 20px;
+}
+
+/* Heatmaps: the links in the title of the box ("Reset zoom", "Copy metacells") */
+.box .box-title a.heatmap-title-link {
+    margin-left: 8px;
+    text-decoration: underline;
+}
+
+/* Gene modules: "Gene modules (modified)" in the narrow box, next to its buttons */
+#gene_modules-gene_modules_box.box-warning .box-title {
+    font-size: 15px;
+}
+
+/* Phones. The buttons of the header didn't fit next to the menu button: they hung below the header, and the page was
+   squeezed into the 15 px next to them. Smaller buttons fit in the row, and a narrower header grows with its rows. */
 @media (max-width: 767px) {
-    .main-header .logo {
-        text-align: center;
-    }
-
     .main-header .navbar {
         display: flow-root;
     }
 
-    .main-header .navbar .btn {
-        padding: 5px 7px;
-        font-size: var(--mcv-size-small);
+    .main-header .bttn-unite.bttn-sm {
+        padding: 4px 7px;
+        font-size: 12px;
     }
 
     .main-header .navbar-custom-menu .navbar-nav > li > a {
@@ -1435,40 +698,17 @@ pre {
     }
 }
 
-/* (without "Run locally", which needs a computer) */
-@media (max-width: 480px) {
-    #download_modal {
-        display: none;
+/* Annotate tab in one column: the box on the right of a pair has no space at its left, and stuck to the sidebar */
+@media (max-width: 991px) {
+    #shiny-tab-annotate > .row > .col-sm-8 > .row > .col-sm-6 {
+        padding-left: 15px !important;
     }
 }
 
-/* ==== Keyboard and motion ==== */
-
-/* The element that has the keyboard's focus (not after a click). AdminLTE and shinyWidgets remove the outline of
-   links, buttons and radio buttons. */
-a:focus-visible,
-button:focus-visible,
-.btn:focus-visible,
-.vscomp-wrapper:focus-visible,
-input[type="checkbox"]:focus-visible,
-.pretty > input:focus-visible ~ .state label::before,
+/* The button of a file input ("Load"), whose input itself is out of the window */
 .btn-file:has(input:focus-visible) {
-    outline: 2px solid var(--mcv-focus) !important;
+    outline: 2px solid #0b57d0;
     outline-offset: 1px;
-    box-shadow: 0 0 0 1px #fff, 0 0 0 5px #fff;
-}
-
-.sidebar a:not(.btn):focus-visible,
-.main-header a:focus-visible,
-.main-header .btn:focus-visible {
-    outline-color: var(--mcv-side-text) !important;
-    outline-offset: -2px;
-    box-shadow: none;
-}
-
-.main-header a:focus-visible,
-.main-header .btn:focus-visible {
-    outline-color: var(--mcv-header-text) !important;
 }
 
 /* "Reduce motion" of the operating system: no sliding or fading. (The spinners stay: they say that the app works.
@@ -1483,61 +723,15 @@ input[type="checkbox"]:focus-visible,
     }
 }
 
-/* ==== About, and the links between tabs ====
-   The questions of "Where to start", with their selectors and buttons in one row, which wraps */
-.mcv-start {
-    padding: 12px 0;
-    border-top: 1px solid var(--mcv-line);
+/* Safari cut the lower half of the text of these selectors (in the settings of the plots) */
+select.form-control:not([multiple]):not([size]) {
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
-.mcv-start-question {
-    margin-bottom: 8px;
-    font-weight: 600;
-}
-
-.mcv-start-answer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-.mcv-start-answer .form-group {
-    flex: 1 1 150px;
-    max-width: 260px;
-    margin: 0;
-}
-
-.mcv-start-note {
-    margin: 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--mcv-line);
-    color: var(--mcv-text-2);
-}
-
-/* Diff. Expression: what groups A and B are, when they were chosen by a cell type */
-.mcv-groups-note {
-    color: var(--mcv-text-2);
-}
-
-/* Below a plot: the gene or the cell type that was clicked, and the buttons that show it in other tabs. As high
-   without buttons as with them, so that what is below it doesn't move. */
-.mcv-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    margin: 8px 0;
-    color: var(--mcv-text-2);
-}
-
-#shiny-tab-manifold .mcv-links {
-    padding: 0 15px;
-}
-
-/* (in the sidebar: as the action buttons, which shinydashboard gives these margins) */
-.main-sidebar .mcv-tab-link {
-    display: block;
-    margin: 6px 5px 6px 15px;
+/* Narrow phones: the buttons of the header fit in one row without "Run locally", which needs a computer */
+@media (max-width: 480px) {
+    #download_modal {
+        display: none;
+    }
 }
