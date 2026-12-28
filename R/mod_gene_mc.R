@@ -43,7 +43,7 @@ mod_gene_mc_sidebar_ui <- function(id) {
             div(
                 title = "Show controls for finding genes correlated with the selected genes. This will add correlation analysis options to discover related genes.",
                 style = "cursor: help;",
-                shinyWidgets::switchInput(ns("show_correlations"), "Show correlations", value = FALSE, onLabel = "Yes", offLabel = "No", onStatus = "success", offStatus = "danger", size = "mini")
+                checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE)
             ),
             uiOutput(ns("top_correlated_select_x_axis")),
             uiOutput(ns("top_correlated_select_y_axis")),

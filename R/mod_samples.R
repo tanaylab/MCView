@@ -239,7 +239,7 @@ mod_samples_server <- function(id, dataset, metacell_types, cell_type_colors, ge
                     div(
                         title = "Toggle display of the differential expression results table showing detailed statistics for each gene",
                         style = "cursor: help;",
-                        shinyWidgets::prettySwitch(inputId = ns("show_diff_expr_table"), value = FALSE, label = "Show table")
+                        checkboxInput(ns("show_diff_expr_table"), "Show table", value = FALSE)
                     ),
                     DT::DTOutput(ns("diff_expr_table"))
                 )

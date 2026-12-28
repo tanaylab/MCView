@@ -203,7 +203,7 @@ gene_correction_factor_stat_box <- function(ns, id, dataset, title, output_id, w
             shinycssloaders::withSpinner(
                 plotly::plotlyOutput(ns(output_id), height = height)
             ),
-            shinyWidgets::prettySwitch(inputId = ns("show_correction_factor_table"), value = FALSE, label = "Show table"),
+            checkboxInput(ns("show_correction_factor_table"), "Show table", value = FALSE),
             DT::DTOutput(ns("gene_correction_factor_table"))
         )
     })
@@ -289,7 +289,7 @@ fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width 
                 plotly::plotlyOutput(ns(output_id), height = height)
             )
         ),
-        shinyWidgets::prettySwitch(inputId = ns("show_genes_per_cell_type_table"), value = FALSE, label = "Show table"),
+        checkboxInput(ns("show_genes_per_cell_type_table"), "Show table", value = FALSE),
         uiOutput(ns("fitted_gene_per_cell_type_selector")),
         DT::DTOutput(ns("fitted_genes_per_cell_type_table"))
     )

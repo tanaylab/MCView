@@ -45,7 +45,7 @@ diff_expr_box <- function(ns,
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
         ),
-        shinyWidgets::prettySwitch(inputId = ns("show_diff_expr_table"), value = FALSE, label = "Show table"),
+        checkboxInput(ns("show_diff_expr_table"), "Show table", value = FALSE),
         DT::DTOutput(ns("diff_expr_table"))
     )
 }
