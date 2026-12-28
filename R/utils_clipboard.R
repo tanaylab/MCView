@@ -115,7 +115,7 @@ clipboard_reactives <- function(dataset, input, output, session, metacell_types,
 #' @return UI output for the copy button
 #' @importFrom rclipboard rclipButton
 clipboard_copy_button_ui <- function(ns, id, data_reactive, label = "Copy to Clipboard",
-                                     style = "background-color: #17a2b8; color: white; border: none;",
+                                     style = NULL,
                                      tooltip = "Copy to system clipboard",
                                      disabled_label = NULL) {
     renderUI({

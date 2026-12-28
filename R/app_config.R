@@ -44,7 +44,7 @@ init_config <- function(project, profile = FALSE) {
 
 init_defs <- function() {
     egc_epsilon <<- 1e-5
-    options(spinner.type = 6)
+    options(spinner.type = 6, spinner.color = "#1f6391", spinner.size = 0.7)
 
     theme_set(theme_classic())
 

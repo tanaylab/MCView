@@ -52,6 +52,7 @@ app_ui <- function(request) {
 
     right_sidebar <- shinydashboardPlus::dashboardControlbar(
         width = 400,
+        skin = "light",
         shinydashboardPlus::controlbarMenu(
             shinydashboardPlus::controlbarItem(
                 "Tabs",
@@ -130,49 +131,17 @@ app_ui <- function(request) {
             controlbarIcon = icon("gears", title = "Settings: tabs, dataset, format of downloaded plots and theme"),
             tags$li(
                 class = "dropdown",
-                style = "margin-top: 7.5px; margin-bottom: 7.5px;",
-                tagAppendAttributes(shinyWidgets::actionBttn(
-                    inputId = "copy_link",
-                    label = "Copy link",
-                    icon = NULL,
-                    color = "default",
-                    size = "sm",
-                    block = FALSE,
-                    no_outline = FALSE
-                ), title = "Copy a link that opens this tab with the same dataset, genes, colors and comparison"),
-                tagAppendAttributes(shinyWidgets::actionBttn(
-                    inputId = "clipboard_modal",
-                    label = "Clipboard",
-                    icon = NULL,
-                    color = "default",
-                    size = "sm",
-                    block = FALSE,
-                    no_outline = FALSE
-                ), title = "A list of metacells to filter or color plots by"),
-                tagAppendAttributes(shinyWidgets::actionBttn(
-                    inputId = "download_data_modal",
-                    label = "Download data",
-                    icon = NULL,
-                    color = "default",
-                    size = "sm",
-                    block = FALSE,
-                    no_outline = FALSE
-                ), title = "Download the metacells data as an AnnData (h5ad) file"),
-                tagAppendAttributes(shinyWidgets::actionBttn(
-                    inputId = "download_modal",
-                    label = "Run locally",
-                    icon = NULL,
-                    color = "default",
-                    size = "sm",
-                    block = FALSE,
-                    no_outline = FALSE
-                ), title = "Download the app and run it on your computer")
+                style = "margin: 8px 0;",
+                actionButton("copy_link", "Copy link", title = "Copy a link that opens this tab with the same dataset, genes, colors and comparison"),
+                actionButton("clipboard_modal", "Clipboard", title = "A list of metacells to filter or color plots by"),
+                actionButton("download_data_modal", "Download data", title = "Download the metacells data as an AnnData (h5ad) file"),
+                actionButton("download_modal", "Run locally", title = "Download the app and run it on your computer")
             )
         ),
         sidebar = sidebar,
         body = body,
         controlbar = right_sidebar,
-        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = "#333e48"),
+        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = "#f3f5f7"),
         footer = shinydashboardPlus::dashboardFooter(
             left = app_footer,
             right = glue("(C) Weizmann Institute of Science, 2020-{year}", year = format(Sys.time(), "%Y"))
@@ -217,7 +186,7 @@ app_ui <- function(request) {
         tags$script(HTML(resizable_boxes_jscode)),
         shinyjs::useShinyjs(), # Set up shinyjs
         golem_add_external_resources(),
-        shinybusy::add_busy_spinner(spin = "breeding-rhombus", position = "bottom-right", timeout = 100),
+        shinybusy::add_busy_spinner(spin = "fading-circle", color = "#1f6391", position = "bottom-right", timeout = 100),
         dashboard_page
     )
 }

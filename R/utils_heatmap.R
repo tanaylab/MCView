@@ -788,7 +788,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             output$copy_genes_button <- clipboard_copy_button_ui(
                 ns, "copy_genes_to_clipboard", markers,
                 label = "Copy genes to clipboard",
-                style = "margin: 5px 5px 5px 15px; background-color: #17a2b8; color: white; border: none;",
+                style = "margin: 5px 5px 5px 15px;",
                 tooltip = "Copy all genes to system clipboard"
             )
 

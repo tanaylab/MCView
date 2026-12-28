@@ -14,7 +14,6 @@ mod_gene_modules_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 9,
-                style = "padding-right:0px;",
                 heatmap_box(ns("gene_modules_heatmap"), "Gene modules Heatmap", legend_width = 2),
                 fluidRow(
                     generic_column(
@@ -36,7 +35,6 @@ mod_gene_modules_ui <- function(id) {
             ),
             generic_column(
                 width = 3,
-                style = "padding-right:0px; padding-left:0px;",
                 generic_box(
                     id = ns("gene_modules_box"),
                     title = "Gene modules",

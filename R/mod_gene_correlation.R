@@ -735,7 +735,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
             output$copy_genes_button <- clipboard_copy_button_ui(
                 ns, "copy_all_genes", copy_genes_data,
                 label = "Copy All Genes",
-                style = "width: 100%; background-color: #17a2b8; color: white; border: none;",
+                style = "width: 100%;",
                 tooltip = "Copy all found genes to clipboard"
             )
 
