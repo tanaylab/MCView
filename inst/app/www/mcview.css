@@ -476,53 +476,6 @@ a:focus {
     display: none !important;
 }
 
-/* (accordion() is in a column of its own, whose padding is not that of the box) */
-.box-body > .col-sm-12:has(> .box-group) {
-    float: none;
-    padding: 0;
-}
-
-/* The choices below a plot ("Modify colors", "Select axes"): not a box in a box, and a title with an arrow */
-.box .box-group {
-    margin: var(--mcv-space-2) 0 0;
-}
-
-.box-group > .panel.box.box-solid[class*="box-"] {
-    margin: 0;
-    border: 0;
-    border-top: 1px solid var(--mcv-line);
-    border-radius: 0;
-}
-
-.box-group > .panel.box.box-solid[class*="box-"] > .box-header {
-    padding: 10px 0 0;
-    border: 0;
-}
-
-.box-group > .panel > .box-header .box-title {
-    font-size: var(--mcv-size);
-}
-
-.box-group > .panel .box-body {
-    padding: var(--mcv-space-3) 0 0;
-}
-
-.box-group > .panel > .box-header a[data-toggle="collapse"]::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin: 0 9px 2px 2px;
-    border-right: 2px solid;
-    border-bottom: 2px solid;
-    transform: rotate(-45deg);
-    transition: transform 0.2s;
-}
-
-.box-group > .panel > .box-header a[data-toggle="collapse"][aria-expanded="true"]::before {
-    transform: translateY(-2px) rotate(45deg);
-}
-
 /* ==== Settings: of a box, and of the app (the gears at the top right) ==== */
 
 .direct-chat-contacts {
@@ -816,7 +769,7 @@ select.form-control:not([multiple]):not([size]) {
     content: "\25CF";
 }
 
-/* Checkboxes, radio buttons and switches: one color for what is selected or on, and gray for off. The colors of the
+/* Checkboxes and radio buttons: one color for what is selected or on, and gray for off. The colors of the
    plots next to them have a meaning, and these don't. */
 input[type="checkbox"],
 input[type="radio"] {
@@ -847,7 +800,7 @@ input[type="radio"] {
     border-color: var(--mcv-control-line);
 }
 
-.pretty.p-default:not(.p-switch) input:checked ~ .state label::before {
+.pretty.p-default input:checked ~ .state label::before {
     border-color: var(--mcv-accent);
 }
 
@@ -857,96 +810,6 @@ input[type="radio"] {
 
 .main-sidebar .pretty.p-default input:checked ~ .state label::after {
     background-color: var(--mcv-side-accent) !important;
-}
-
-/* The switches of prettySwitch() and switchInput(): the same track (28 x 16 px) and knob, left of the label */
-.pretty.p-switch .state::before,
-.pretty.p-switch .state label::before,
-.pretty.p-switch .state label::after {
-    transition-duration: 0.15s;
-}
-
-.pretty.p-switch .state::before {
-    background: var(--mcv-control-line);
-    border-color: var(--mcv-control-line);
-}
-
-.pretty.p-switch .state label::after {
-    background-color: #fff !important;
-}
-
-.pretty.p-switch input:checked ~ .state::before {
-    background: var(--mcv-accent) !important;
-    border-color: var(--mcv-accent) !important;
-}
-
-.pretty.p-switch input:checked ~ .state label::after {
-    background-color: #fff !important;
-}
-
-.bootstrap-switch.bootstrap-switch {
-    width: auto !important;
-    max-width: 100%;
-    overflow: visible;
-    border: 0;
-    border-radius: var(--mcv-radius);
-    box-shadow: none;
-}
-
-.bootstrap-switch .bootstrap-switch-container {
-    display: flex;
-    align-items: center;
-    gap: var(--mcv-space-2);
-    width: auto !important;
-    margin-left: 0 !important;
-    transform: none !important;
-}
-
-.bootstrap-switch .bootstrap-switch-label.bootstrap-switch-label {
-    order: 2;
-    width: auto !important;
-    padding: 0;
-    font-size: var(--mcv-size);
-    line-height: 20px;
-    text-align: left;
-    color: inherit;
-    background: transparent;
-}
-
-.bootstrap-switch [class*="bootstrap-switch-handle-"][class*="bootstrap-switch-"] {
-    order: 1;
-    position: relative;
-    flex: 0 0 auto;
-    width: 30px !important;
-    height: 18px;
-    padding: 0;
-    font-size: 0;
-    background: var(--mcv-control-line);
-    border-radius: 9px;
-}
-
-.bootstrap-switch .bootstrap-switch-handle-on.bootstrap-switch-handle-on[class*="bootstrap-switch-"] {
-    background: var(--mcv-side-accent);
-}
-
-.bootstrap-switch [class*="bootstrap-switch-handle-"]::after {
-    content: "";
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 12px;
-    height: 12px;
-    background: #fff;
-    border-radius: 50%;
-}
-
-.bootstrap-switch .bootstrap-switch-handle-on::after {
-    left: 15px;
-}
-
-.bootstrap-switch-on .bootstrap-switch-handle-off.bootstrap-switch-handle-off,
-.bootstrap-switch-off .bootstrap-switch-handle-on.bootstrap-switch-handle-on {
-    display: none;
 }
 
 .irs--shiny .irs-bar,
@@ -1582,14 +1445,13 @@ pre {
 /* ==== Keyboard and motion ==== */
 
 /* The element that has the keyboard's focus (not after a click). AdminLTE and shinyWidgets remove the outline of
-   links, buttons, radio buttons and switches. */
+   links, buttons and radio buttons. */
 a:focus-visible,
 button:focus-visible,
 .btn:focus-visible,
 .vscomp-wrapper:focus-visible,
 input[type="checkbox"]:focus-visible,
 .pretty > input:focus-visible ~ .state label::before,
-.bootstrap-switch:has(input:focus-visible),
 .btn-file:has(input:focus-visible) {
     outline: 2px solid var(--mcv-focus) !important;
     outline-offset: 1px;
