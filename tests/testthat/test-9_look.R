@@ -38,7 +38,7 @@ test_that("each look has its own button, scripts and styles", {
     expect_match(text(previous), "id=\"look\"[^>]*value=\"previous\"")
     expect_match(text(previous), "href=\"www/mcview.css\"", fixed = TRUE)
     expect_no_match(text(previous), "www_new_look")
-    expect_match(text(new), ">Previous look<")
+    expect_match(text(new), "id=\"switch_look\"")
     expect_match(text(new), "id=\"look\"[^>]*value=\"new\"")
     expect_match(text(new), "www_new_look/mcview.css")
     expect_no_match(text(new), "\"www/mcview.css")

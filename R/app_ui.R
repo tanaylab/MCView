@@ -126,7 +126,6 @@ app_ui <- function(request) {
 
     dashboard_page <- shinydashboardPlus::dashboardPage(
         title = app_title,
-        skin = if (is_new_look()) "black-light" else "blue",
         shinydashboardPlus::dashboardHeader(
             title = app_title,
             controlbarIcon = icon("gears", title = "Settings: tabs, dataset, format of downloaded plots and theme"),
@@ -143,7 +142,7 @@ app_ui <- function(request) {
         sidebar = sidebar,
         body = body,
         controlbar = right_sidebar,
-        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = if (is_new_look()) "#f3f5f7" else "#333e48"),
+        preloader = list(html = tagList(waiter::spin_1(), h4("Loading MCView..."), h5(config$title)), color = if (is_new_look()) "#eef2f5" else "#333e48"),
         footer = shinydashboardPlus::dashboardFooter(
             left = app_footer,
             right = glue("(C) Weizmann Institute of Science, 2020-{year}", year = format(Sys.time(), "%Y"))

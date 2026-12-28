@@ -1,9 +1,9 @@
 /* Colors, sizes and spaces of the app. The rules below use these and not values of their own. */
 :root {
-    --mcv-page: #f3f5f7;
+    --mcv-page: #eef2f5;
     --mcv-surface: #fff;
     --mcv-surface-2: #f6f8fa; /* hover, stripes, code */
-    --mcv-line: #dce2e7; /* between areas */
+    --mcv-line: #cfd8df; /* between areas */
     --mcv-control-line: #8b97a2; /* around inputs: 3:1 on white */
 
     --mcv-text: #1f2a33;
@@ -46,6 +46,8 @@
     --mcv-side-active: var(--mcv-accent-soft);
     --mcv-side-active-text: var(--mcv-accent-strong);
     --mcv-side-accent: var(--mcv-accent);
+    --mcv-side-accent-strong: var(--mcv-accent-strong);
+    --mcv-side-accent-text: #fff;
 }
 
 /* the themes with a white header */
@@ -72,7 +74,18 @@ body:not([class*="-light"]) {
     --mcv-side-hover: rgba(255, 255, 255, 0.07);
     --mcv-side-active: rgba(255, 255, 255, 0.14);
     --mcv-side-active-text: #fff;
-    --mcv-side-accent: #5aa9d6;
+    --mcv-side-accent: #7fbfe3;
+    --mcv-side-accent-strong: #a9d6ef;
+    --mcv-side-accent-text: #1f2a33;
+}
+
+/* the default theme */
+.skin-blue {
+    --mcv-header: #24506e;
+    --mcv-header-button: transparent;
+    --mcv-header-button-hover: rgba(255, 255, 255, 0.18);
+    --mcv-side: #1b3d55;
+    --mcv-side-line: #4a5d6b;
 }
 
 body,
@@ -99,6 +112,12 @@ a:focus {
 .text-muted,
 .help-block {
     color: var(--mcv-text-2);
+}
+
+.main-sidebar .text-muted,
+.main-sidebar .help-block,
+.main-sidebar .shiny-output-error-validation {
+    color: var(--mcv-side-text-2);
 }
 
 /* ==== Layout ==== */
@@ -240,6 +259,15 @@ a:focus {
 
 .skin-blue .main-header .navbar,
 .skin-blue .main-header .logo,
+.skin-blue .main-header .logo:hover {
+    background-color: var(--mcv-header);
+}
+
+.skin-blue .main-header .navbar .sidebar-toggle:hover,
+.skin-blue .main-header .navbar .nav > li > a:hover {
+    background: var(--mcv-header-button-hover);
+}
+
 .skin-blue-light .main-header .navbar,
 .skin-blue-light .main-header .logo {
     background-color: var(--mcv-accent);
@@ -312,6 +340,11 @@ a:focus {
 
 [class*="-light"] .main-sidebar {
     background: var(--mcv-surface);
+}
+
+.skin-blue .main-sidebar,
+.skin-blue .left-side {
+    background: var(--mcv-side);
 }
 
 [class*="skin-"] .sidebar-menu > li > a {
@@ -516,6 +549,15 @@ a:focus {
     border-bottom: 2px solid var(--mcv-accent);
 }
 
+/* the picture of the default theme in the list of themes */
+[data-skin="skin-blue"] > div:first-child > span {
+    background: #24506e !important;
+}
+
+[data-skin="skin-blue"] > div:last-child > span:first-child {
+    background: #1b3d55 !important;
+}
+
 /* A flex row of equal tabs, whether bslib's css (which a widget of the Markers tab loads, and which makes every
    .nav a flex row) was loaded or not */
 .control-sidebar .nav-tabs.nav-justified {
@@ -615,6 +657,19 @@ a:focus {
     border-color: var(--mcv-accent-strong);
 }
 
+/* (the accent of a dark sidebar is light) */
+.main-sidebar .btn.btn-primary:not(.btn-warning) {
+    color: var(--mcv-side-accent-text);
+    background: var(--mcv-side-accent);
+    border-color: var(--mcv-side-accent);
+}
+
+.main-sidebar .btn.btn-primary:not(.btn-warning):hover,
+.main-sidebar .btn.btn-primary:not(.btn-warning):focus {
+    background: var(--mcv-side-accent-strong);
+    border-color: var(--mcv-side-accent-strong);
+}
+
 /* choices that are not applied yet: "Update Heatmap", "Update" of a gene module */
 .btn.btn-primary.btn-warning {
     color: #1f2a33;
@@ -680,6 +735,14 @@ label,
     border-color: var(--mcv-accent);
     outline: 0;
     box-shadow: 0 0 0 1px var(--mcv-accent);
+}
+
+.main-sidebar .form-control:focus,
+.main-sidebar .bootstrap-select.open > .btn.dropdown-toggle,
+.main-sidebar .vscomp-wrapper.focused .vscomp-toggle-button,
+.main-sidebar .vscomp-wrapper:not(.closed) .vscomp-toggle-button {
+    border-color: var(--mcv-side-accent);
+    box-shadow: 0 0 0 2px var(--mcv-side-accent);
 }
 
 .input-group-addon {
