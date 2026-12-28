@@ -61,6 +61,57 @@ plot_help <- function(help_id) {
                 settings
             )
         ),
+        diff_expr = list(
+            title = "Diff. Expression",
+            text = tagList(
+                p("Which genes differ between two cell types, two metacells or two groups of metacells. Each point is a gene, placed by its expression in both of them."),
+                tags$ul(
+                    tags$li("Red genes are higher in A (the X axis), and blue genes are higher in B (the Y axis): at least 1.5 of log2 difference (about 3 times) and a p-value of 0.01 or less. Gray genes are similar."),
+                    tags$li(strong("Compare"), " (on the left) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them."),
+                    tags$li(strong("Show table"), " (below the plot) lists the genes that differ, with buttons that save them as CSV or Excel."),
+                    tags$li("Click a gene in the plot or in the table, and use the buttons below the plot to see it in other tabs.")
+                ),
+                expression,
+                settings
+            )
+        ),
+        query_diff_expr = list(
+            title = "Diff. Expression from the atlas",
+            text = tagList(
+                p("Which genes differ between your data and the atlas, in the cell type, metacell or group that is chosen on the left. Each point is a gene."),
+                tags$ul(
+                    tags$li(strong("Observed"), " (the X axis) is the expression in your metacells. \"Corrected\": after the correction of genes that differ between the technologies of your data and of the atlas, when it was computed."),
+                    tags$li(strong("Projected"), " (the Y axis) is the expression in the metacells of the atlas that they are the most similar to."),
+                    tags$li("Red genes are higher in your data and blue genes are higher in the atlas. When the cells match the atlas, most of the genes are gray, close to the diagonal."),
+                    tags$li("\"Show only fitted genes\", in the settings, leaves the genes that generally match the atlas in this cell type.")
+                ),
+                expression,
+                settings
+            )
+        ),
+        query_gene = list(
+            title = "Gene Observed / Projected",
+            text = p("One gene in all your metacells. Each point is a metacell, placed by the expression of the gene in your data (observed) and in the metacells of the atlas that it is the most similar to (projected). Points far from the diagonal are metacells in which this gene doesn't match the atlas. Choose the gene in \"Select Gene and colors\", below the plot.")
+        ),
+        type_projections = list(
+            title = "Type Projections",
+            text = tagList(
+                p("Which cell types of the atlas your metacells are similar to. Each column is one of your metacells, and its colors are the cell types of the atlas metacells that it is the most similar to."),
+                p("A column of one color matches one cell type. A mixture of colors is a metacell between cell types, or one that has cells of several types. The strip below the plot is the cell type of the metacell in your data.")
+            )
+        ),
+        plot_projected_correlation = list(
+            title = "Projected correlation per metacell",
+            text = p("The correlation between the expression in each metacell and in the metacells of the atlas that it is the most similar to, over the fitted genes. It is usually above 0.9, because the fitted genes are those that match the atlas: look also at the dissimilar metacells and at the number of fitted genes.")
+        ),
+        plot_correction_factor_scatter = list(
+            title = "Correction factor per gene",
+            text = p("Genes can differ between your data and the atlas because of the technology (e.g. 10x v2 and v3). Each point is a gene, and the Y axis is the factor (log2) that its expression in your data was multiplied by. Genes that were not corrected are not shown.")
+        ),
+        plot_fitted_genes_per_cell_type = list(
+            title = "Fitted genes per cell type",
+            text = p("Fitted genes match the atlas in most of the metacells of a cell type. The bars are the number of fitted genes of each cell type, without the genes that are fitted in all of them (the common set). A cell type with fewer fitted genes than the others differs more from the atlas.")
+        ),
         cell_type = list(
             title = "Cell types",
             text = tagList(

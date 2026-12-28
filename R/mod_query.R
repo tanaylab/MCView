@@ -25,7 +25,7 @@ mod_query_ui <- function(id) {
             generic_column(
                 width = 5,
                 generic_box(
-                    title = "Diff. Expression",
+                    title = title_with_help("Diff. Expression", ns, "query_diff_expr"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -51,7 +51,7 @@ mod_query_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = "Type Projections",
+                    title = title_with_help("Type Projections", ns, "type_projections"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -66,7 +66,7 @@ mod_query_ui <- function(id) {
                 width = 5,
                 generic_box(
                     id = ns("scatter_box"),
-                    title = "Gene Observed / Projected",
+                    title = title_with_help("Gene Observed / Projected", ns, "query_gene"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -162,6 +162,8 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         id,
         function(input, output, session) {
             ns <- session$ns
+
+            help_observers(input, c("query_diff_expr", "type_projections", "query_gene"))
 
             group <- reactiveVal()
             # the group holds metacells of a dataset

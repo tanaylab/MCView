@@ -14,7 +14,7 @@ mod_mc_mc_ui <- function(id) {
             generic_column(
                 width = 5,
                 generic_box(
-                    title = "Diff. Expression",
+                    title = title_with_help("Diff. Expression", ns, "diff_expr"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -142,6 +142,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         id,
         function(input, output, session) {
             ns <- session$ns
+
+            help_observers(input, "diff_expr")
 
             groupA <- reactiveVal()
             groupB <- reactiveVal()

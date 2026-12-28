@@ -145,3 +145,12 @@ test_that("a metacell that is clicked in the 2D projection has a button that sho
         expect_match(output$type_links$html, "Click a metacell")
     })
 })
+
+test_that("the boxes with a help button have a help text", {
+    local_toy_app()
+    for (ui in list(mod_mc_mc_ui("x"), mod_projection_qc_ui("x"), mod_query_ui("x"))) {
+        ids <- regmatches(html <- as.character(ui), gregexpr("(?<=x-help_)[a-z_]+", html, perl = TRUE))[[1]]
+        expect_gt(length(ids), 0)
+        for (id in ids) expect_true(nzchar(plot_help(id)$title), label = id)
+    }
+})
