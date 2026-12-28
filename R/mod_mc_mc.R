@@ -14,7 +14,7 @@ mod_mc_mc_ui <- function(id) {
             generic_column(
                 width = 5,
                 generic_box(
-                    title = "Diff. Expression",
+                    title = title_with_help("Diff. Expression", ns, "diff_expr"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -43,6 +43,7 @@ mod_mc_mc_ui <- function(id) {
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
+                    uiOutput(ns("gene_links"), class = "mcv-links"),
                     div(
                         title = "Toggle display of the differential expression results table showing detailed statistics for each gene",
                         style = "cursor: help;",
@@ -102,6 +103,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         function(input, output, session) {
             ns <- session$ns
 
+            help_observers(input, "diff_expr")
+
             groupA <- reactiveVal()
             groupB <- reactiveVal()
             # the groups hold metacells of a dataset
@@ -120,6 +123,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
+            compares_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
             warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
@@ -164,7 +168,9 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             # Differential expression
             output$plot_mc_mc_gene_scatter <- render_mc_mc_gene_plotly(input, output, session, ns, dataset, globals, gene_modules, mc_mc_gene_scatter_df, metacell_names, cell_type_colors)
 
-            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df)
+            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, higher_first = compares_type)
+
+            clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
 
             # Projection plots
             # The drag mode of the projection (select in the Groups mode), for its cache key: render_2d_plotly()
@@ -221,6 +227,58 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             outputOptions(output, "plot_mc_mc_gene_scatter", priority = 5)
         }
     )
+}
+
+# Show the comparison that was chosen in another tab (globals$compare_types()): two cell types, or the metacells of a
+# cell type (group A) and all the others (group B). Returns a reactive: whether the groups are such ones.
+comparison_observer <- function(input, output, session, metacell_types, globals, groupA, groupB) {
+    type_groups <- reactiveVal()
+
+    observeEvent(globals$comparison, {
+        type <- globals$comparison$type
+        other <- globals$comparison$other
+        globals$comparison <- NULL
+        if (is.null(other)) {
+            of_type <- metacell_types()$cell_type %in% type
+            groupA(metacell_types()$metacell[of_type])
+            groupB(metacell_types()$metacell[!of_type])
+            type_groups(list(type = type, a = groupA(), b = groupB()))
+        } else if (isTRUE(input$mode == "Types") && !is.null(input$metacell1)) {
+            updateSelectInput(session, "metacell1", selected = type)
+            updateSelectInput(session, "metacell2", selected = other)
+        } else {
+            # the pickers are rendered with them
+            session$userData$chosen_types[c(session$ns("metacell1"), session$ns("metacell2"))] <- list(type, other)
+        }
+        shinyWidgets::updateRadioGroupButtons(session, "mode", selected = if (is.null(other)) "Groups" else "Types")
+        # the list of the genes that differ
+        shinyWidgets::updatePrettySwitch(session, "show_diff_expr_table", value = TRUE)
+    })
+
+    # until the user changes the groups
+    compares_type <- reactive({
+        isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
+            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())
+    })
+
+    output$groups_note <- renderUI({
+        req(compares_type())
+        groups <- type_groups()
+        p(
+            class = "mcv-groups-note",
+            strong("Group A: "), glue("{groups$type} ({scales::comma(length(groups$a))} metacells)"), br(),
+            strong("Group B: "), glue("all the others ({scales::comma(length(groups$b))} metacells)")
+        )
+    })
+
+    compares_type
+}
+
+# The cell type that comparison_observer() chose for a picker that is rendered now, once
+chosen_type <- function(session, id) {
+    type <- session$userData$chosen_types[[session$ns(id)]]
+    session$userData$chosen_types[[session$ns(id)]] <- NULL
+    type
 }
 
 mod_mc_mc_globals_observers <- function(input, session, globals, notification_suffix = " in \"Diff. Expr\" tab") {
@@ -329,7 +387,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             cell_types <- types_df$cell_type
             shinyWidgets::pickerInput(ns("metacell1"), "Cell type A",
                 choices = cell_types,
-                selected = keep_selected(isolate(input$metacell1), cell_types, link_value(session, "metacell1", cell_types, cell_types[1])),
+                selected = keep_selected(chosen_type(session, "metacell1") %||% isolate(input$metacell1), cell_types, link_value(session, "metacell1", cell_types, cell_types[1])),
                 multiple = FALSE,
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
@@ -372,7 +430,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             cell_types <- types_df$cell_type
             shinyWidgets::pickerInput(ns("metacell2"), "Cell type B",
                 choices = cell_types,
-                selected = keep_selected(isolate(input$metacell2), cell_types, link_value(session, "metacell2", cell_types, cell_types[2])),
+                selected = keep_selected(chosen_type(session, "metacell2") %||% isolate(input$metacell2), cell_types, link_value(session, "metacell2", cell_types, cell_types[2])),
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")

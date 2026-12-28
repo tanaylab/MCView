@@ -10,6 +10,13 @@
 mod_projection_qc_ui <- function(id) {
     ns <- NS(id)
     tagList(
+        p(
+            style = "color: #555;",
+            "How well your data (the query) match the atlas. Each metacell was compared to a mixture of the most similar metacells of the atlas, its projection. ",
+            strong("Dissimilar"), " metacells have several genes that differ from it, and may be of a state that the atlas doesn't have, or of another condition. ",
+            strong("Fitted"), " genes match the atlas in most of the metacells of a cell type.",
+            if ("Query" %in% config$tabs) " The Query tab shows which genes differ."
+        ),
         value_box_row(
             value_box_output(ns("num_metacells_atlas")),
             value_box_output(ns("num_metacells_query")),
@@ -24,7 +31,7 @@ mod_projection_qc_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = "Type Projections",
+                    title = title_with_help("Type Projections", ns, "type_projections"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -72,6 +79,8 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
         id,
         function(input, output, session) {
             ns <- session$ns
+
+            help_observers(input, c("type_projections", "plot_projected_correlation", "plot_correction_factor_scatter", "plot_fitted_genes_per_cell_type"))
 
             output$num_metacells_atlas <- shinydashboard::renderValueBox({
                 # the names, here and below: the atlas can take GBs, and this tab needs only their number
@@ -194,7 +203,7 @@ gene_correction_factor_stat_box <- function(ns, id, dataset, title, output_id, w
         req(has_name(gene_qc, "correction_factor"))
         generic_box(
             id = ns(paste0(output_id, "_box")),
-            title = title,
+            title = title_with_help(title, ns, output_id),
             status = "primary",
             solidHeader = TRUE,
             collapsible = TRUE,
@@ -277,7 +286,7 @@ gene_correction_factor_table <- function(dataset, input) {
 fitted_genes_per_cell_type_stat_box <- function(ns, id, title, output_id, width = 12, height = "450px") {
     generic_box(
         id = ns(paste0(output_id, "_box")),
-        title = title,
+        title = title_with_help(title, ns, output_id),
         status = "primary",
         solidHeader = TRUE,
         collapsible = TRUE,

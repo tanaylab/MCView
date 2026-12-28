@@ -18,20 +18,15 @@ A __metacell__ is a group of cells with very similar gene expression, analyzed t
 
 See more about MCView in its [documentation](https://tanaylab.github.io/MCView), or [report a bug](https://github.com/tanaylab/MCView/issues).
 
-## Where to start 
+## Good to know
 
-Open the tabs from the list on the left. (Not every app has all of the tabs.)
-
-- __See where a gene is expressed__: in __Genes__, choose the gene as the X axis, above the plot (open the list and type the beginning of its name). __Cell types__ shows its expression in each cell type.
-- __See the cell types__: __Manifold__ shows them on a 2D projection, and __Markers__ shows the genes that distinguish them.
-- __Compare two cell types__: in __Diff. Expression__, choose "Types" and the two cell types above the plot. "Show table" lists the genes that differ.
+- The __"?"__ in the title of a plot explains it.
 - __Find genes that are similar to a gene__: in __Genes__, turn on "Show correlations" on the left.
+- __Name a group of points__: in __Annotate__, drag over them, and choose or add a cell type.
 - __Save a plot__: click the camera at the top of the plot. The format and size are in "Options", under the gears at the top right of the screen.
 - __Save a table or the data__: the table of __Diff. Expression__ has CSV and Excel buttons. "Download data" at the top of the screen has the data of all the metacells, when the app includes them.
+- __Share what you see__: "Copy link" at the top of the screen copies a link that opens the same tab with the same genes, colors and comparison. Your annotations, the genes of the heatmaps and groups of metacells are not part of it.
 - __Get back__: the house at the top of a plot resets its zoom. Reloading the page resets everything, and then the app asks whether to restore annotations that you didn't download.
-- __Share what you see__: the address of the page opens the app, but not your selections. Send the plot, or the names of the tab and the genes.
-
-The "?" in the title of a plot explains it.
 
 ## Tabs
 

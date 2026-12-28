@@ -73,7 +73,8 @@ projection_box <- function(ns,
             shinycssloaders::withSpinner(
                 plotly::plotlyOutput(ns("plot_gene_proj_2d"), height = plotly_height)
             )
-        )
+        ),
+        additional_elements
     )
 }
 

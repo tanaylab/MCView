@@ -5,7 +5,7 @@ link_tab <- function(url_search, dataset) {
     names(purrr::keep(tab_defs[available_tabs(dataset)], ~ identical(.x$module_name, tab))) %>% purrr::pluck(1)
 }
 
-# What the link says about an input of the tab, or NULL. An output that uses link_value() and is cached needs it in its key.
+# What the link says about an input of the tab, or NULL
 link_param <- function(session, id) {
     params <- parseQueryString(isolate(session$clientData$url_search) %||% "")
     if (identical(session$ns(id), paste0(params$tab, "-", id))) params[[id]]
@@ -13,6 +13,8 @@ link_param <- function(session, id) {
 
 # The value that the link gives to an input of the tab that is rendered with its choices, or default when it gives none or it
 # is not one of the choices. (The other inputs are set by share_link.js.)
+# An output that is cached (bindCache) must call it outside of its renderer, and have the result in its key: the renderer runs
+# for one of the users, and only that user would be told that the link has something that is not in the app.
 link_value <- function(session, id, choices, default) {
     value <- link_param(session, id)
     if (is.null(value)) {

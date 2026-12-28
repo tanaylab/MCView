@@ -179,16 +179,21 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
         }
     }
     output[[glue("top_correlated_select_{id}")]] <- renderUI({
+        gene_buttons <- if (identical(input[[type_id]], "Gene")) {
+            gene <- input[[gene_id]]
+            tagList(
+                gene_tab_links(gene, ns, function(tab) glue("{tab}: {gene}")),
+                shiny::actionButton(
+                    inputId = ns(glue("genecards_{id}")), label = glue("GeneCards: {gene}"),
+                    size = "sm", onclick = glue("window.open('{genecards_url(gene)}')")
+                )
+            )
+        }
         if (!is.null(input$show_correlations) && !input$show_correlations) {
             if (input[[type_id]] == "Gene") {
                 gene <- input[[gene_id]]
                 req(gene %in% gene_names(dataset()))
-                return(
-                    shiny::actionButton(
-                        inputId = ns(glue("genecards_{id}")), label = glue("GeneCards: {gene}"),
-                        size = "sm", onclick = glue("window.open('https://www.genecards.org/cgi-bin/carddisp.pl?gene={gene}')")
-                    )
-                )
+                return(gene_buttons)
             }
             req(input$show_correlations)
         }
@@ -247,10 +252,7 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
             tagList(
                 si,
                 btn,
-                shiny::actionButton(
-                    inputId = ns(glue("genecards_{id}")), label = glue("GeneCards: {gene}"),
-                    size = "sm", onclick = glue("window.open('https://www.genecards.org/cgi-bin/carddisp.pl?gene={gene}')")
-                )
+                gene_buttons
             )
         } else {
             tagList(

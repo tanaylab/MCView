@@ -11,7 +11,8 @@ comparison_controls <- function(ns, choices = c("MCs", "Types", "Groups"), selec
             uiOutput(ns("metacell1_select")),
             actionButton(ns("switch_metacells"), "Switch", title = "Swap A and B"),
             uiOutput(ns("metacell2_select"))
-        )
+        ),
+        uiOutput(ns("groups_note"))
     )
 }
 

@@ -1482,3 +1482,62 @@ input[type="checkbox"]:focus-visible,
         scroll-behavior: auto !important;
     }
 }
+
+/* ==== About, and the links between tabs ====
+   The questions of "Where to start", with their selectors and buttons in one row, which wraps */
+.mcv-start {
+    padding: 12px 0;
+    border-top: 1px solid var(--mcv-line);
+}
+
+.mcv-start-question {
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.mcv-start-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mcv-start-answer .form-group {
+    flex: 1 1 150px;
+    max-width: 260px;
+    margin: 0;
+}
+
+.mcv-start-note {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--mcv-line);
+    color: var(--mcv-text-2);
+}
+
+/* Diff. Expression: what groups A and B are, when they were chosen by a cell type */
+.mcv-groups-note {
+    color: var(--mcv-text-2);
+}
+
+/* Below a plot: the gene or the cell type that was clicked, and the buttons that show it in other tabs. As high
+   without buttons as with them, so that what is below it doesn't move. */
+.mcv-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: 8px 0;
+    color: var(--mcv-text-2);
+}
+
+#shiny-tab-manifold .mcv-links {
+    padding: 0 15px;
+}
+
+/* (in the sidebar: as the action buttons, which shinydashboard gives these margins) */
+.main-sidebar .mcv-tab-link {
+    display: block;
+    margin: 6px 5px 6px 15px;
+}

@@ -25,7 +25,7 @@ mod_query_ui <- function(id) {
             generic_column(
                 width = 5,
                 generic_box(
-                    title = "Diff. Expression",
+                    title = title_with_help("Diff. Expression", ns, "query_diff_expr"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -55,7 +55,7 @@ mod_query_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = "Type Projections",
+                    title = title_with_help("Type Projections", ns, "type_projections"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -70,7 +70,7 @@ mod_query_ui <- function(id) {
                 width = 5,
                 generic_box(
                     id = ns("scatter_box"),
-                    title = "Gene Observed / Projected",
+                    title = title_with_help("Gene Observed / Projected", ns, "query_gene"),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
@@ -147,6 +147,8 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         id,
         function(input, output, session) {
             ns <- session$ns
+
+            help_observers(input, c("query_diff_expr", "type_projections", "query_gene"))
 
             group <- reactiveVal()
             # the group holds metacells of a dataset
@@ -493,6 +495,19 @@ mod_query_globals_observers <- function(input, session, globals, dataset, notifi
 
 
 metacell_selectors_mod_query <- function(input, output, session, dataset, ns, metacell_names, metacell_colors, metacell_types, cell_type_colors, group) {
+    # do not show cell types that do not exist in the query
+    query_types <- reactive(cell_type_colors() %>% filter(cell_type %in% metacell_types()$cell_type))
+
+    # (outside of the renderer below, which runs only for the first user who needs its result: link_value() tells every user
+    # when the link has something that is not in the app)
+    initial_choice <- reactive({
+        if (isTRUE(input$mode == "MC")) {
+            link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1])
+        } else if (isTRUE(input$mode == "Type")) {
+            link_value(session, "metacell1", query_types()$cell_type, query_types()$cell_type[1])
+        }
+    })
+
     output$diff_select <- renderUI({
         req(dataset())
         req(input$mode)
@@ -506,18 +521,15 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
             metacell_select_input(ns("metacell1"), "Metacell",
                 choices = choices,
                 colors = metacell_colors(),
-                selected = link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1])
+                selected = initial_choice()
             )
         } else if (input$mode == "Type") {
             req(cell_type_colors())
             req(metacell_types())
-            # do not show cell types that do not exist in the query
-            types_df <- cell_type_colors() %>% filter(cell_type %in% metacell_types()$cell_type)
-            cell_types_hex <- col2hex(types_df$color)
-            cell_types <- types_df$cell_type
+            cell_types_hex <- col2hex(query_types()$color)
             shinyWidgets::pickerInput(ns("metacell1"), "Cell type",
-                choices = cell_types,
-                selected = link_value(session, "metacell1", cell_types, cell_types[1]),
+                choices = query_types()$cell_type,
+                selected = initial_choice(),
                 multiple = FALSE,
                 options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
@@ -550,7 +562,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
         }
     }) %>% bindCache(
         # building the metacells picker takes ~1-2s in a dataset with 5-15K metacells
-        dataset(), input$mode, link_param(session, "metacell1"),
+        dataset(), input$mode, initial_choice(),
         if (isTRUE(input$mode == "Type")) {
             list(cell_type_colors(), metacell_types())
         } else {
