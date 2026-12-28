@@ -1,3 +1,11 @@
+# MCView 0.2.73
+
+* New look, which each user can turn on or off: "New look" at the top of the screen switches to it, and "Previous look" goes back. The choice is kept in the browser, for all the apps of a server. `MCVIEW_NEW_LOOK=true` in the environment makes it the default of a server.
+* In the new look, genes, axes, colors and comparisons are chosen at the top of each plot, the sidebars are short, and all the controls look and work the same in every tab.
+* In the new look, About starts from questions (where a gene is expressed, which genes differ between cell types), a cell type can be compared to all the others, and buttons show the same gene in another tab.
+* Query: every user is told when a link has a metacell or cell type that is not in the app, and not only the first one.
+* About: the text mentions "Copy link".
+
 # MCView 0.2.72
 
 * "Copy link" at the top of the screen copies a link that opens the app in the same tab, with the same dataset, genes, metadata, coloring and comparison. Changes of the annotation and of the gene modules, the genes of the heatmaps and groups of metacells are not part of the link.
