@@ -32,8 +32,14 @@ mod_mc_mc_ui <- function(id) {
                             title = "Hide noisy genes (genes with high variability) from the differential expression analysis",
                             style = "cursor: help;",
                             checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE)
+                        ),
+                        div(
+                            title = "Filter analysis to include only metacells currently in the clipboard (copied from other views or selections)",
+                            style = "cursor: help;",
+                            checkboxInput(ns("filter_by_clipboard"), "Filter by clipboard", value = FALSE)
                         )
                     ),
+                    comparison_controls(ns),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
@@ -58,16 +64,18 @@ mod_mc_mc_ui <- function(id) {
                     sidebar = plot_box_sidebar(
                         startOpen = FALSE,
                         id = ns("gene_projection_sidebar"),
-                        uiOutput(ns("projection_color_selectors")),
                         uiOutput(ns("point_size_ui")),
                         uiOutput(ns("stroke_ui")),
                         uiOutput(ns("edge_distance_ui")),
                         legend_orientation_selector(ns)
                     ),
+                    plot_controls(
+                        uiOutput(ns("projection_selectors"), class = "mcv-control"),
+                        uiOutput(ns("projection_color_selectors"), class = "mcv-control")
+                    ),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_proj_2d"))
-                    ),
-                    uiOutput(ns("projection_selectors"))
+                    )
                 )
             ),
         ),
@@ -84,53 +92,6 @@ mod_mc_mc_ui <- function(id) {
     )
 }
 
-
-#' mc_mc sidebar UI Function
-#'
-#' @description A shiny Module.
-#'
-#' @param id,input,output,session Internal parameters for {shiny}.
-#'
-#' @noRd
-#'
-#' @importFrom shiny NS tagList
-mod_mc_mc_sidebar_ui <- function(id) {
-    ns <- NS(id)
-    tagList(
-        list(
-            div(
-                id = ns("sidebar_select"),
-                div(
-                    title = "Choose comparison mode: 'MCs' compares individual metacells, 'Types' compares cell types, 'Groups' allows custom selection of multiple metacells for comparison",
-                    style = "cursor: help;",
-                    shinyWidgets::radioGroupButtons(
-                        inputId = ns("mode"),
-                        label = "Compare:",
-                        choices = c(
-                            "MCs",
-                            "Types",
-                            "Groups"
-                        ),
-                        selected = "Types",
-                        justified = TRUE
-                    )
-                ),
-                uiOutput(ns("metacell1_select")),
-                uiOutput(ns("metacell2_select")),
-                div(
-                    title = "Swap the two selected items (metacells, cell types, or groups) to reverse the comparison direction",
-                    style = "cursor: help;",
-                    shinyWidgets::actionGroupButtons(ns("switch_metacells"), labels = c("Switch"), size = "sm")
-                ),
-                div(
-                    title = "Filter analysis to include only metacells currently in the clipboard (copied from other views or selections)",
-                    style = "cursor: help;",
-                    checkboxInput(ns("filter_by_clipboard"), "Filter by clipboard", value = FALSE)
-                )
-            )
-        )
-    )
-}
 
 #' mc_mc Server Function
 #'
@@ -174,38 +135,29 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     req(FALSE)
                 }
 
-                shinyWidgets::prettyRadioButtons(
-                    ns("color_proj"),
-                    label = "Color by:",
-                    choices = color_choices,
-                    inline = TRUE,
-                    status = "danger",
-                    fill = TRUE
-                )
+                colors <- shinyWidgets::prettyRadioButtons(ns("color_proj"), label = "Color by", choices = color_choices, inline = TRUE, status = "primary", fill = TRUE)
+                colors <- htmltools::tagAppendAttributes(colors, class = "mcv-segments")
+                if (length(color_choices) == 1) shinyjs::hidden(colors) else colors
             })
 
             output$projection_selectors <- renderUI({
                 req(input$mode)
                 if (input$mode == "MCs") {
                     choices <- c("Metacell A", "Metacell B")
-                    label <- "Select on click:"
+                    label <- "Select on click"
                 } else if (input$mode == "Types") {
                     choices <- c("Cell type A", "Cell type B")
-                    label <- "Select on click:"
+                    label <- "Select on click"
                 } else if (input$mode == "Groups") {
                     choices <- c("Group A", "Group B")
-                    label <- "Select:"
+                    label <- "Select"
                 } else {
                     req(FALSE)
                 }
 
-                shinyWidgets::prettyRadioButtons(
-                    inputId = ns("proj_select_main"),
-                    label = label,
-                    choices = choices,
-                    inline = TRUE,
-                    status = "danger",
-                    fill = TRUE
+                htmltools::tagAppendAttributes(
+                    shinyWidgets::prettyRadioButtons(ns("proj_select_main"), label = label, choices = choices, inline = TRUE, status = "primary", fill = TRUE),
+                    class = "mcv-segments"
                 )
             })
 
@@ -348,7 +300,7 @@ metacell_select_input <- function(input_id, label, choices, colors, selected = N
             selected = selected,
             multiple = multiple,
             search = TRUE,
-            # the list stays in the sidebar, as the picker's did: moved to <body>, it is under the sidebar
+            dropboxWrapper = "body",
             additionalDropboxClasses = dropbox_class,
             labelKey = if (same_labels) "value" else "label"
         )
@@ -379,7 +331,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                 choices = cell_types,
                 selected = keep_selected(isolate(input$metacell1), cell_types, link_value(session, "metacell1", cell_types, cell_types[1])),
                 multiple = FALSE,
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )
@@ -421,7 +373,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             shinyWidgets::pickerInput(ns("metacell2"), "Cell type B",
                 choices = cell_types,
                 selected = keep_selected(isolate(input$metacell2), cell_types, link_value(session, "metacell2", cell_types, cell_types[2])),
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )

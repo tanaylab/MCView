@@ -882,3 +882,50 @@ select.form-control:not([multiple]):not([size]) {
 .mcv-segments .pretty:only-child {
     visibility: hidden;
 }
+
+/* (buttons without a selector are not wider than they need) */
+.mcv-control:has(.radio-group-buttons) {
+    flex: 0 0 auto;
+}
+
+/* The two metacells or cell types of a comparison, with the button that swaps them between them */
+.mcv-comparison {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.mcv-comparison > .shiny-html-output {
+    flex: 1 1 110px;
+    min-width: 0;
+}
+
+.mcv-comparison > .shiny-input-container {
+    max-width: 320px;
+}
+
+/* (groups: a metacell and the buttons that add it to a group, in a row) */
+.mcv-comparison > .shiny-html-output:has(.btn-group) {
+    flex-basis: 300px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.mcv-comparison .btn-group {
+    flex: none;
+}
+
+.mcv-controls .radio-group-buttons,
+.mcv-controls .shiny-input-container-inline:has(> .radio-group-buttons) > .control-label {
+    display: inline-block;
+    width: auto !important;
+    margin-right: 5px;
+}
+
+.mcv-controls .shiny-input-container-inline > br {
+    display: none;
+}

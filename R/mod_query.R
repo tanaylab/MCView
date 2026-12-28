@@ -38,6 +38,10 @@ mod_query_ui <- function(id) {
                         checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE),
                         checkboxInput(ns("show_only_fitted"), "Show only fitted genes", value = FALSE)
                     ),
+                    plot_controls(
+                        div(class = "mcv-control", comparison_mode(ns, c("MC", "Type", "Group"), "Type")),
+                        uiOutput(ns("diff_select"), class = "mcv-comparison")
+                    ),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
@@ -130,21 +134,6 @@ mod_query_sidebar_ui <- function(id) {
     ns <- NS(id)
     tagList(
         list(
-            div(
-                id = ns("sidebar_select"),
-                shinyWidgets::radioGroupButtons(
-                    inputId = ns("mode"),
-                    label = "Compare:",
-                    choices = c(
-                        "MC",
-                        "Type",
-                        "Group"
-                    ),
-                    selected = "Type",
-                    justified = TRUE
-                ),
-                uiOutput(ns("diff_select"))
-            ),
             uiOutput(ns("top_correlated_select_axis"))
         )
     )
@@ -187,7 +176,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
             mod_query_globals_observers(input, session, globals, dataset)
 
-            picker_options <- shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE)
+            picker_options <- shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body")
 
             output$query_metadata_selector <- renderUI({
                 if (!has_metadata(dataset())) {
@@ -250,7 +239,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     group_metacells <- intersect(group(), metacell_names())
                     validate(need(
                         length(group_metacells) > 1,
-                        "Please add at least two metacells to the group: select them in the 2D projection, add them with the button on the left, or paste them from the clipboard."
+                        "Please add at least two metacells to the group: select them in the 2D projection, add them with the button above, or paste them from the clipboard."
                     ))
                     group_types_df <- tibble(metacell = group_metacells, cell_type = "Group")
                     df <- calc_obs_exp_type_df(dataset(), "Group", group_types_df)
@@ -530,7 +519,7 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
                 choices = cell_types,
                 selected = link_value(session, "metacell1", cell_types, cell_types[1]),
                 multiple = FALSE,
-                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE, container = "body"),
                 choicesOpt = list(
                     style = paste0("color: ", cell_types_hex, ";")
                 )
