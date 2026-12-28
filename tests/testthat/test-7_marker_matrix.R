@@ -314,10 +314,10 @@ test_that("get_marker_genes returns the markers of each heatmap, and stops silen
     local_heatmap_dataset(c(data, stored))
     expect_identical(get_marker_genes("toy"), stored$marker_genes)
     expect_identical(get_marker_genes("toy", mode = "Markers"), stored$marker_genes)
-    expect_identical(get_marker_genes("toy", mode = "Inner"), stored$marker_genes_inner_fold)
+    expect_identical(get_marker_genes("toy", mode = "Inner"), top_fold_genes(data$inner_fold_mat))
     expect_identical(get_marker_genes("toy", mode = "Stdev"), stored$marker_genes_inner_stdev)
     expect_identical(get_marker_genes("toy", mode = "Proj"), stored$marker_genes_projected)
-    expect_identical(get_marker_genes("toy", mode = "Outliers"), stored$marker_genes_deviant_fold)
+    expect_identical(get_marker_genes("toy", mode = "Outliers"), top_fold_genes(data$deviant_fold_mat))
 
     folds <- c(Inner = "inner_fold_mat", Stdev = "inner_stdev_mat", Proj = "projected_fold", Outliers = "deviant_fold_mat")
     tabs <- c(Inner = "Inner-fold", Stdev = "Stdev-fold", Proj = "Projected-fold", Outliers = "Outliers")

@@ -27,7 +27,7 @@ mod_mc_mc_ui <- function(id) {
                         startOpen = FALSE,
                         id = ns("mc_mc_sidebar"),
                         div(
-                            title = "Hide lateral genes (genes expressed in multiple cell types) from the differential expression analysis",
+                            title = "Hide lateral genes (genes that were not used to decide which cells are similar, e.g. cell cycle genes) from the differential expression analysis",
                             style = "cursor: help;",
                             checkboxInput(ns("hide_lateral"), "Hide lateral genes", value = FALSE)
                         ),

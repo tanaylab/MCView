@@ -984,13 +984,13 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
     if (mode == "Inner") {
         mc_fp <- get_mc_data(dataset, "inner_fold_mat")
         req(mc_fp)
-        mc_fp <- as.matrix(mc_fp[intersect(markers, rownames(mc_fp)[Matrix::rowSums(mc_fp) > 0]), , drop = FALSE])
+        mc_fp <- as.matrix(mc_fp[intersect(markers, genes_with_folds(mc_fp, markers)), , drop = FALSE])
         epsilon <- 1e-5
         log_transform <- FALSE
     } else if (mode == "Stdev") {
         mc_fp <- get_mc_data(dataset, "inner_stdev_mat")
         req(mc_fp)
-        mc_fp <- as.matrix(mc_fp[intersect(markers, rownames(mc_fp)[Matrix::rowSums(mc_fp) > 0]), , drop = FALSE])
+        mc_fp <- as.matrix(mc_fp[intersect(markers, genes_with_folds(mc_fp, markers)), , drop = FALSE])
         epsilon <- 1e-5
         log_transform <- FALSE
     } else if (mode == "Proj") {
@@ -1034,7 +1034,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
     } else if (mode == "Outliers") {
         mc_fp <- get_mc_data(dataset, "deviant_fold_mat")
         req(mc_fp)
-        mc_fp <- as.matrix(mc_fp[intersect(markers, rownames(mc_fp)[Matrix::rowSums(mc_fp) > 0]), , drop = FALSE])
+        mc_fp <- as.matrix(mc_fp[intersect(markers, genes_with_folds(mc_fp, markers)), , drop = FALSE])
         epsilon <- 1e-5
         log_transform <- FALSE
     } else {
@@ -1115,6 +1115,36 @@ add_genes_to_marker_matrix <- function(mat, genes, dataset) {
     return(m)
 }
 
+# The genes of a matrix that have a fold other than 0 in some metacell (the folds can be negative)
+genes_with_folds <- function(mat, genes = rownames(mat)) {
+    genes <- intersect(genes, rownames(mat))
+    genes[Matrix::rowSums(mat[genes, , drop = FALSE] != 0, na.rm = TRUE) > 0]
+}
+
+# The genes of a matrix of inner folds or deviant folds, those with a high fold in the most metacells (or outlier cells)
+# first, and by their highest fold among genes with the same number. min_fold is the fold that metacells calls significant.
+# fp is the number of metacells.
+top_fold_genes <- function(mat, min_fold = 3) {
+    mat <- mat[genes_with_folds(mat), , drop = FALSE]
+    tibble(
+        gene = rownames(mat),
+        fp = as.double(Matrix::rowSums(mat >= min_fold, na.rm = TRUE)),
+        max_fold = unname(col_maxs(Matrix::t(mat)))
+    ) %>%
+        arrange(desc(fp), desc(max_fold))
+}
+
+# computed from the folds and not read from the cache: projects that were imported before 0.2.73 have a list that misses
+# genes and is in another order
+get_top_fold_genes <- function(dataset, name) {
+    key <- paste0("top_genes_", name)
+    if (is.null(mc_data[[dataset]][[key]])) {
+        genes <- top_fold_genes(get_mc_data(dataset, name))
+        mc_data[[dataset]][[key]] <<- genes
+    }
+    mc_data[[dataset]][[key]]
+}
+
 get_marker_genes <- function(dataset, mode = "Markers") {
     if (mode == "Inner") {
         if (!has_mc_data(dataset, "inner_fold_mat")) {
@@ -1123,7 +1153,7 @@ get_marker_genes <- function(dataset, mode = "Markers") {
             }
             req(FALSE)
         }
-        return(get_mc_data(dataset, "marker_genes_inner_fold"))
+        return(get_top_fold_genes(dataset, "inner_fold_mat"))
     } else if (mode == "Stdev") {
         if (!has_mc_data(dataset, "inner_stdev_mat")) {
             if ("Stdev-fold" %in% config$original_tabs) {
@@ -1147,7 +1177,7 @@ get_marker_genes <- function(dataset, mode = "Markers") {
             }
             req(FALSE)
         }
-        return(get_mc_data(dataset, "marker_genes_deviant_fold"))
+        return(get_top_fold_genes(dataset, "deviant_fold_mat"))
     } else {
         return(get_markers(dataset))
     }

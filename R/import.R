@@ -336,11 +336,7 @@ import_dataset <- function(project,
         gc()
 
         cli_alert_info("Calculating top inner-fold genes")
-        inner_fold_genes <- rownames(inner_fold_mat)[Matrix::rowSums(inner_fold_mat) > 0]
-        inner_fold_gene_metacells <- count_positive_by_row(inner_fold_mat[inner_fold_genes, , drop = FALSE])
-        # fp here is the number of non-zero entries per gene
-        marker_genes_inner_fold <- tibble(gene = inner_fold_genes, fp = inner_fold_gene_metacells) %>%
-            arrange(desc(fp))
+        marker_genes_inner_fold <- top_fold_genes(inner_fold_mat)
         serialize_shiny_data(marker_genes_inner_fold, "marker_genes_inner_fold", dataset = dataset, cache_dir = cache_dir)
         add_tab("Inner-fold", project)
     }

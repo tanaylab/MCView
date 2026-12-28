@@ -5,6 +5,8 @@
 * In the new look, About starts from questions (where a gene is expressed, which genes differ between cell types), a cell type can be compared to all the others, and buttons show the same gene in another tab.
 * Query: every user is told when a link has a metacell or cell type that is not in the app, and not only the first one.
 * About: the text mentions "Copy link".
+* Inner-fold and Outliers: the genes shown by default are those with a high fold (at least 3) in the most metacells. Genes whose folds sum to a negative number were missing, also from "Add genes" (e.g. GNLY and NKG7 in PBMC). Projects don't have to be imported again.
+* Lateral genes are described correctly: genes that were not used to decide which cells are similar.
 
 # MCView 0.2.72
 

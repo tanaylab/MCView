@@ -203,7 +203,7 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             shinyWidgets::actionGroupButtons(ns("use_de_genes"), labels = "Use DE genes", size = "sm")
         )
         include_lateral_ui <- div(
-            title = "Include lateral genes (genes expressed in multiple cell types) in the gene selection. Click 'Update genes' after changing this setting.",
+            title = "Include lateral genes (genes that were not used to decide which cells are similar, e.g. cell cycle genes) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
             checkboxInput(ns("include_lateral"), "Include lateral", value = TRUE)
         )
@@ -540,7 +540,7 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
                 mc_fp <- get_mc_data(dataset(), "deviant_fold_mat")
             }
             req(mc_fp)
-            gene_choices <- rownames(mc_fp)[Matrix::rowSums(mc_fp) > 0]
+            gene_choices <- genes_with_folds(mc_fp)
             req(markers)
             gene_choices <- gene_choices[!(gene_choices %in% markers())]
             shinyWidgets::updateVirtualSelect(session = session, inputId = "genes_to_add", choices = gene_choices, selected = character(0))

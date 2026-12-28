@@ -503,7 +503,7 @@ previous_mod_mc_mc_ui <- function(id) {
                         startOpen = FALSE,
                         id = ns("mc_mc_sidebar"),
                         div(
-                            title = "Hide lateral genes (genes expressed in multiple cell types) from the differential expression analysis",
+                            title = "Hide lateral genes (genes that were not used to decide which cells are similar, e.g. cell cycle genes) from the differential expression analysis",
                             style = "cursor: help;",
                             checkboxInput(ns("hide_lateral"), "Hide lateral genes", value = FALSE)
                         ),
@@ -1146,7 +1146,7 @@ previous_heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             shinyWidgets::actionGroupButtons(ns("use_de_genes"), labels = "Use DE genes", size = "sm")
         )
         include_lateral_ui <- div(
-            title = "Include lateral genes (genes expressed in multiple cell types) in the gene selection. Click 'Update genes' after changing this setting.",
+            title = "Include lateral genes (genes that were not used to decide which cells are similar, e.g. cell cycle genes) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
             shinyWidgets::awesomeCheckbox(
                 inputId = ns("include_lateral"),

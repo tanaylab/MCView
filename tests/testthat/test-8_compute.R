@@ -205,7 +205,6 @@ test_that("\"Update genes\" with Local doesn't change the markers of the fold he
     folds <- matrix(0, 200, 12, dimnames = list(rownames(data$mc_mat), paste0("cell", 1:12)))
     folds[101:130, ] <- stats::rexp(30 * 12)
     data$deviant_fold_mat <- folds
-    data$marker_genes_deviant_fold <- tibble(gene = paste0("g", 101:120), fp = 20:1)
     local_toy_dataset(data)
     markers <- reactiveVal(paste0("g", 101:110))
     toy_heatmap_server(data, markers,
@@ -213,7 +212,7 @@ test_that("\"Update genes\" with Local doesn't change the markers of the fold he
             session$setInputs(max_gene_num = 100, lfp_range = c(-3, 3), filter_by_clipboard = FALSE, mat_value = "Local", use_markers = FALSE)
             session$setInputs(update_genes = 1)
             expect_false(session$isClosed())
-            expect_setequal(markers(), paste0("g", 101:120))
+            expect_setequal(markers(), paste0("g", 101:130))
         },
         mode = "Outliers", metacell_types = tibble(metacell = colnames(folds), cell_type = rep(c("A", "B"), 6))
     )

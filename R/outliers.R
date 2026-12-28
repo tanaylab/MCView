@@ -24,13 +24,8 @@ load_outliers <- function(outliers_anndata_file, project, dataset, gene_names = 
     rownames(deviant_fold_mat) <- modify_gene_names(rownames(deviant_fold_mat), gene_names)
     serialize_shiny_data(deviant_fold_mat, "deviant_fold_mat", dataset = dataset, cache_dir = cache_dir)
 
-    cli_alert_info("Calculating top inner-fold genes")
-    deviant_fold_genes <- rownames(deviant_fold_mat)[Matrix::rowSums(deviant_fold_mat) > 0]
-    deviant_fold_gene_metacells <- count_positive_by_row(deviant_fold_mat[deviant_fold_genes, , drop = FALSE])
-
-    # fp here is the number of non-zero entries per gene
-    marker_genes_deviant_fold <- tibble(gene = deviant_fold_genes, fp = deviant_fold_gene_metacells) %>%
-        arrange(desc(fp))
+    cli_alert_info("Calculating top deviant-fold genes")
+    marker_genes_deviant_fold <- top_fold_genes(deviant_fold_mat)
     serialize_shiny_data(marker_genes_deviant_fold, "marker_genes_deviant_fold", dataset = dataset, cache_dir = cache_dir)
 
     cli_alert_info("Add the {.field \"Outliers\"} tab to your config file to view the outliers.")

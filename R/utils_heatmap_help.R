@@ -62,7 +62,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         h4("Gene Labels"),
         p("Gene labels are colored to indicate special categories:"),
         tags$ul(
-            tags$li(span(style = "color: blue", "Blue"), " - Lateral genes (expressed in multiple cell types)"),
+            tags$li(span(style = "color: blue", "Blue"), " - Lateral genes (not used to decide which cells are similar, e.g. cell cycle genes)"),
             tags$li(span(style = "color: red", "Red"), " - Noisy genes (high variability)"),
             tags$li(span(style = "color: purple", "Purple"), " - Both lateral and noisy"),
             tags$li(span(style = "color: darkgray", "Gray"), " - Disjoined genes"),
