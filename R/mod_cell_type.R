@@ -147,7 +147,7 @@ mod_cell_type_sidebar_ui <- function(id) {
     ns <- NS(id)
     tagList(
         list(
-            axis_selector("boxplot_axis", "Gene", ns, choices = c("Metadata", "Gene", "Gene module"), orientation = "vertical", wrap_in_box = FALSE),
+            axis_selector("boxplot_axis", "Y axis", "Gene", ns),
             shinyWidgets::prettyRadioButtons(
                 ns("x_axis_type"),
                 label = "X axis:",

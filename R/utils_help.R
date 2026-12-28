@@ -40,7 +40,7 @@ plot_help <- function(help_id) {
                 metacell,
                 expression,
                 tags$ul(
-                    tags$li(strong("To see your gene,"), " choose it as the X axis below the plot: open the list and type the beginning of the gene's name. \"Gene projections\" shows the expression of the same gene on the 2D projection."),
+                    tags$li(strong("To see your gene,"), " choose it as the X axis above the plot: open the list and type the beginning of the gene's name. \"Gene projections\" shows the expression of the same gene on the 2D projection."),
                     tags$li("The axes and the color can also be a gene module (the total expression of a group of genes) or metadata of the metacells."),
                     tags$li(strong("Show correlations"), " (on the left) lists the genes that are the most correlated with the chosen genes, positively and negatively."),
                     tags$li(strong("Cell types"), " (on the left) limits the plots to some of the cell types. Click \"Change cell types\" after selecting them.")
@@ -54,7 +54,7 @@ plot_help <- function(help_id) {
                 p("Each point is a metacell. Metacells with similar gene expression are close to each other, and lines connect similar metacells. Distances between groups that are far apart have no direct meaning."),
                 metacell,
                 tags$ul(
-                    tags$li(strong("Color by"), " (below the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
+                    tags$li(strong("Color by"), " (above the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
                     tags$li("Click a cell type in the legend to hide it, and double-click to show only it."),
                     tags$li("The controls on the left of the Manifold tab calculate a new projection from genes that you choose. They are not needed for looking at the data.")
                 ),

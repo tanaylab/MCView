@@ -13,7 +13,7 @@ mod_manifold_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 12,
-                projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE)
+                projection_box(ns, "gene_projection", title = "2D Projection", show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE)
             )
         )
     )
@@ -47,7 +47,7 @@ mod_manifold_sidebar_ui <- function(id) {
             tags$hr(),
             # the gene choices are set by the server (see update_gene_select)
             div(
-                title = "Choose genes for the calculation of a new 2D projection. To see the expression of a gene, choose \"Color by: Gene\" below the plot.",
+                title = "Choose genes for the calculation of a new 2D projection. To see the expression of a gene, choose \"Color by: Gene\" above the plot.",
                 style = "cursor: help;",
                 shinyWidgets::virtualSelectInput(ns("genes_to_add"),
                     label = "Add anchor genes",

@@ -1,4 +1,4 @@
-scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, collapsed_accordion = TRUE, help = FALSE) {
+scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_selected = "Gene", color_selected = "Metadata", show_legend = TRUE, help = FALSE) {
     generic_box(
         id = ns(id),
         title = if (help) title_with_help(title, ns, "gene_gene") else title,
@@ -24,22 +24,17 @@ scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_sele
                 selected = "pearson",
                 justified = TRUE
             ),
+            checkboxInput(ns("show_legend_scatter"), "Show legend", value = show_legend),
             checkboxInput(ns("filter_by_clipboard_scatter"), "Filter by clipboard", value = FALSE)
         ),
+        plot_controls(
+            axis_selector("x_axis", "X axis", x_selected, ns),
+            axis_selector("y_axis", "Y axis", y_selected, ns),
+            axis_selector("color_by", "Color", color_selected, ns)
+        ),
+        uiOutput(ns("use_corrected_ui")),
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns("plot_gene_gene_mc"))
-        ),
-        shinydashboardPlus::accordion(
-            id = ns("gene_gene_accordion"),
-            shinydashboardPlus::accordionItem(
-                title = "Select axes",
-                collapsed = collapsed_accordion,
-                axis_selector("x_axis", x_selected, ns),
-                axis_selector("y_axis", y_selected, ns),
-                axis_selector("color_by", color_selected, ns),
-                uiOutput(ns("use_corrected_ui")),
-                checkboxInput(ns("show_legend_scatter"), "Show legend", value = show_legend)
-            )
         )
     )
 }
@@ -185,7 +180,7 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
         # The legend is below the plot: on its right it took ~40% of the plot's width with long cell
         # type names, and most of it in a narrow box. With many categories (e.g. 40 cell types) it
         # would take most of the plot's height instead, so there is no legend (nor a "Show legend"
-        # checkbox, see above): the hover text of the points has their cell type / value.
+        # checkbox in the settings, see above): the hover text of the points has their cell type / value.
         n_categories <- scatter_legend_categories(input$color_by_type, input$color_by_var, metacell_types(), metadata, metacell_filter)
         if (is.null(input$show_legend_scatter) || !input$show_legend_scatter || n_categories > scatter_max_legend_categories) {
             fig <- plotly::hide_legend(fig)
@@ -254,20 +249,14 @@ scatter_legend_categories <- function(color_type, color_var, metacell_types, met
     dplyr::n_distinct(metadata[[color_var]][metadata$metacell %in% metacells])
 }
 
-axis_selector <- function(axis, selected, ns, choices = c("Metadata", "Gene", "Gene module"), orientation = "horizontal", wrap_in_box = TRUE) {
-    radio_buttons <- shinyWidgets::prettyRadioButtons(
-        ns(glue("{axis}_type")),
-        label = "",
-        choices = choices,
-        inline = TRUE,
-        status = "danger",
-        fill = TRUE,
-        selected = selected
-    )
-    if (wrap_in_box) {
-        select_input <- shinyWidgets::virtualSelectInput(
+# An axis (or the color) of a plot: what kind of value it shows, and which one
+axis_selector <- function(axis, label, selected, ns, choices = c("Gene", "Gene module", "Metadata")) {
+    plot_control(
+        ns(glue("{axis}_type")), label, choices,
+        selected = selected,
+        shinyWidgets::virtualSelectInput(
             ns(glue("{axis}_var")),
-            "",
+            label,
             choices = c(),
             multiple = FALSE,
             search = TRUE,
@@ -275,40 +264,7 @@ axis_selector <- function(axis, selected, ns, choices = c("Metadata", "Gene", "G
             markSearchResults = TRUE,
             searchByStartsWith = TRUE
         )
-    } else {
-        select_input <- shinyWidgets::virtualSelectInput(
-            ns(glue("{axis}_var")),
-            "",
-            choices = c(),
-            multiple = FALSE,
-            search = TRUE,
-            markSearchResults = TRUE,
-            searchByStartsWith = TRUE
-        )
-    }
-    if (orientation == "horizontal") {
-        return(fluidRow(
-            column(
-                width = 7,
-                select_input
-            ),
-            column(
-                width = 5,
-                radio_buttons
-            )
-        ))
-    } else {
-        return(fluidRow(
-            column(
-                width = 12,
-                select_input
-            ),
-            column(
-                width = 12,
-                radio_buttons
-            )
-        ))
-    }
+    )
 }
 
 # Say why a plot is empty when the dataset has nothing to show on an axis (or as its color)

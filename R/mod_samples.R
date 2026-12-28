@@ -21,27 +21,20 @@ mod_samples_ui <- function(id) {
                     collapsible = TRUE,
                     closable = FALSE,
                     width = 12,
+                    plot_controls(div(
+                        class = "mcv-control",
+                        title = "Choose how to order samples in the stacked bar chart. Options include numeric metadata fields or 'Default' ordering.",
+                        shinyWidgets::virtualSelectInput(
+                            ns("sample_types_ordering"),
+                            "Order by",
+                            choices = c(),
+                            multiple = FALSE,
+                            search = TRUE,
+                            dropboxWrapper = "body"
+                        )
+                    )),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_sample_stacked_types"))
-                    ),
-                    shinydashboardPlus::accordion(
-                        id = ns("sample_types_accordion"),
-                        shinydashboardPlus::accordionItem(
-                            title = "Order by",
-                            collapsed = FALSE,
-                            div(
-                                title = "Choose how to order samples in the stacked bar chart. Options include numeric metadata fields or 'Default' ordering.",
-                                style = "cursor: help;",
-                                shinyWidgets::virtualSelectInput(
-                                    ns("sample_types_ordering"),
-                                    "",
-                                    choices = c(),
-                                    multiple = FALSE,
-                                    search = TRUE,
-                                    dropboxWrapper = "body"
-                                )
-                            )
-                        )
                     )
                 )
             ),
@@ -61,32 +54,15 @@ mod_samples_ui <- function(id) {
                         uiOutput(ns("gene_gene_point_size_ui")),
                         uiOutput(ns("gene_gene_stroke_ui"))
                     ),
+                    plot_controls(
+                        axis_selector("x_axis", "X axis", "Metadata", ns, choices = c("Gene", "Cell type", "Metadata")),
+                        axis_selector("y_axis", "Y axis", "Metadata", ns, choices = c("Gene", "Cell type", "Metadata")),
+                        axis_selector("color_by", "Color", "Metadata", ns, choices = c("Gene", "Cell type", "Metadata"))
+                    ),
                     textOutput(ns("please_select_cell_types")),
                     textOutput(ns("no_samples1")),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_gene_gene_mc"))
-                    ),
-                    shinydashboardPlus::accordion(
-                        id = ns("gene_gene_accordion"),
-                        shinydashboardPlus::accordionItem(
-                            title = "Select axes",
-                            collapsed = FALSE,
-                            div(
-                                title = "Choose what to display on the X-axis: metadata variables, gene expression, or cell type proportions",
-                                style = "cursor: help;",
-                                axis_selector("x_axis", "Metadata", ns, choices = c("Metadata", "Gene", "Cell type"))
-                            ),
-                            div(
-                                title = "Choose what to display on the Y-axis: metadata variables, gene expression, or cell type proportions",
-                                style = "cursor: help;",
-                                axis_selector("y_axis", "Metadata", ns, choices = c("Metadata", "Gene", "Cell type"))
-                            ),
-                            div(
-                                title = "Choose how to color points: by metadata variables, gene expression, or cell types",
-                                style = "cursor: help;",
-                                axis_selector("color_by", "Metadata", ns, choices = c("Metadata", "Gene", "Cell type"))
-                            )
-                        )
                     )
                 ),
                 uiOutput(ns("diff_expr_box"))

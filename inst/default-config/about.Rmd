@@ -22,7 +22,7 @@ See more about MCView in its [documentation](https://tanaylab.github.io/MCView),
 
 Open the tabs from the list on the left. (Not every app has all of the tabs.)
 
-- __See where a gene is expressed__: in __Genes__, choose the gene as the X axis, below the plot (open the list and type the beginning of its name). __Cell types__ shows its expression in each cell type.
+- __See where a gene is expressed__: in __Genes__, choose the gene as the X axis, above the plot (open the list and type the beginning of its name). __Cell types__ shows its expression in each cell type.
 - __See the cell types__: __Manifold__ shows them on a 2D projection, and __Markers__ shows the genes that distinguish them.
 - __Compare two cell types__: in __Diff. Expression__, choose "Types" on the left. "Show table" lists the genes that differ.
 - __Find genes that are similar to a gene__: in __Genes__, turn on "Show correlations" on the left.

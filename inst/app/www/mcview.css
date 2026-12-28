@@ -735,3 +735,150 @@ select.form-control:not([multiple]):not([size]) {
         display: none;
     }
 }
+
+/* ---- Controls (see plot_controls() in R): what a plot shows, in a row at the top of its box. Each control is a label, a
+   row of buttons with the kinds of value, and the selector of the value. The place of the selector is kept when a kind
+   doesn't have one, so that the plot doesn't move. */
+.mcv-controls {
+    container-type: inline-size;
+    position: relative;
+    z-index: 3; /* the open menus are over the plot */
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.mcv-control {
+    flex: 1 1 190px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mcv-control-value {
+    min-height: 34px;
+}
+
+.mcv-controls .shiny-input-container {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.mcv-controls .control-label {
+    margin-bottom: 3px;
+}
+
+.mcv-control-value .control-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* (the box function drops the padding of a box with a height) */
+.box-body[style*="vh"] > .mcv-controls {
+    padding: 10px 10px 0;
+}
+
+/* A single control in a wide box: the selector is right of the buttons. (In the Genes tab it is below them, as in the box
+   next to it, so that the two plots are in line) */
+@container (min-width: 680px) {
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child {
+        flex-flow: row;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > .mcv-segments {
+        width: auto;
+    }
+
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > :not(.mcv-segments) {
+        flex: 0 1 320px;
+    }
+}
+
+/* where the controls are one below the other, no place is kept */
+@container (max-width: 390px) {
+    .mcv-control-value {
+        min-height: 0;
+    }
+}
+
+#shiny-tab-gene_mc .mcv-controls .control-label {
+    display: block;
+}
+
+/* the choices of a control: a row of joined buttons, for prettyRadioButtons() and radioGroupButtons() alike */
+.mcv-segments .shiny-options-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    row-gap: 2px;
+    padding-left: 1px;
+}
+
+.mcv-segments .pretty {
+    margin: 0 0 0 -1px;
+    white-space: nowrap;
+}
+
+.mcv-segments .pretty .state label,
+.mcv-controls .radiobtn {
+    padding: 4px 6px;
+    font-size: 12px;
+    line-height: 16px;
+    color: #444;
+    text-indent: 0;
+    background: #fff;
+    border: 1px solid #c8d5de;
+}
+
+.mcv-segments .pretty .state label {
+    display: block;
+    min-width: 0;
+    margin: 0;
+}
+
+.mcv-segments .pretty .state label::before,
+.mcv-segments .pretty .state label::after {
+    display: none;
+}
+
+.mcv-segments .pretty:first-child .state label {
+    border-radius: 4px 0 0 4px;
+}
+
+.mcv-segments .pretty:last-child .state label {
+    border-radius: 0 4px 4px 0;
+}
+
+.mcv-segments .pretty:hover .state label,
+.mcv-controls .radiobtn:hover {
+    background: #f1f6f9;
+}
+
+.mcv-segments .pretty input:checked ~ .state label,
+.mcv-controls .radiobtn.active,
+.mcv-controls .radiobtn.active:hover {
+    position: relative;
+    z-index: 1;
+    color: #1b4259;
+    background: #dcebf4;
+    border-color: #357ca5;
+    box-shadow: none;
+}
+
+.mcv-segments .pretty > input:focus-visible ~ .state label {
+    outline: 2px solid #0b57d0;
+    outline-offset: 1px;
+    z-index: 2;
+}
+
+/* (one choice is not a choice; its place is kept, in line with the controls next to it) */
+.mcv-segments .pretty:only-child {
+    visibility: hidden;
+}

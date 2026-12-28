@@ -78,16 +78,12 @@ mod_query_ui <- function(id) {
                         uiOutput(ns("gene_gene_point_size_ui")),
                         uiOutput(ns("gene_gene_stroke_ui"))
                     ),
+                    plot_controls(
+                        axis_selector("axis", "Gene", "Gene", ns, choices = c("Gene")),
+                        axis_selector("color_by", "Color", "Metadata", ns, choices = c("Gene", "Metadata"))
+                    ),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_gene_gene_mc"))
-                    ),
-                    shinydashboardPlus::accordion(
-                        id = ns("gene_gene_accordion"),
-                        shinydashboardPlus::accordionItem(
-                            title = "Select Gene and colors",
-                            axis_selector("axis", "Gene", ns, choices = c("Gene")),
-                            axis_selector("color_by", "Metadata", ns, choices = c("Metadata", "Gene")),
-                        )
                     )
                 )
             ),
@@ -199,10 +195,9 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 } else {
                     shinyWidgets::pickerInput(
                         ns("color_proj_query_metadata"),
-                        label = "Metadata:",
+                        label = "Metadata",
                         choices = dataset_metadata_fields(dataset()),
                         selected = dataset_metadata_fields(dataset())[1],
-                        width = "70%",
                         multiple = FALSE,
                         options = picker_options
                     )
@@ -215,10 +210,9 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 } else {
                     shinyWidgets::pickerInput(
                         ns("color_proj_atlas_metadata"),
-                        label = "Metadata:",
+                        label = "Metadata",
                         choices = dataset_metadata_fields_numeric(dataset(), atlas = TRUE),
                         selected = dataset_metadata_fields_numeric(dataset(), atlas = TRUE)[1],
-                        width = "70%",
                         multiple = FALSE,
                         options = picker_options
                     )
