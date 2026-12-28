@@ -126,6 +126,7 @@ app_ui <- function(request) {
 
     dashboard_page <- shinydashboardPlus::dashboardPage(
         title = app_title,
+        skin = "black-light",
         shinydashboardPlus::dashboardHeader(
             title = app_title,
             controlbarIcon = icon("gears", title = "Settings: tabs, dataset, format of downloaded plots and theme"),
