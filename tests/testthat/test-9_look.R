@@ -1,12 +1,17 @@
 # The previous look and the new one, which users choose with a button
 
-test_that("the cookie of the request chooses the look, and the previous one is the default", {
+test_that("the look is the choice in the user's cookie, then the setting of the server, then the previous look", {
     look <- function(cookie = NULL) requested_look(list(HTTP_COOKIE = cookie))
-    expect_equal(look(), "previous")
-    expect_equal(look("a=1; mcview_look=previous"), "previous")
-    expect_equal(look("mcview_look=new"), "new")
-    expect_equal(look("a=1; mcview_look=new; b=2"), "new")
-    expect_equal(look("not_mcview_look=new; mcview_look=newer"), "previous")
+    for (setting in list(NA, "", "false", "true", "TRUE")) {
+        withr::local_envvar(MCVIEW_NEW_LOOK = setting)
+        default <- if (setting %in% c("true", "TRUE")) "new" else "previous"
+        expect_equal(look(), default)
+        expect_equal(look("a=1; mcview_look_notice=1"), default)
+        expect_equal(look("not_mcview_look=new; mcview_look=newer"), default)
+        expect_equal(look("a=1; mcview_look=previous"), "previous")
+        expect_equal(look("mcview_look=new"), "new")
+        expect_equal(look("a=1; mcview_look=new; b=2"), "new")
+    }
 })
 
 test_that("a session has the look of its page, also while a page of the other look is built", {
@@ -106,32 +111,50 @@ test_that("the cached selectors of Query are those of the look of the session", 
     }
 })
 
-test_that("the button sets the cookie, opens the link of the view, and is undone when the user stays in the page", {
+# run look.js in node: `steps` add to `out`, with a page in the previous look and no cookies
+run_look_js <- function(steps, env = parent.frame()) {
     node <- Sys.which("node")
     skip_if(node == "", "node is not installed")
-    file <- withr::local_tempfile(fileext = ".js")
+    file <- withr::local_tempfile(fileext = ".js", .local_envir = env)
     writeLines(c(
-        'var ready = [], click, later, opened = null, look = "previous", out = [];
+        'var ready = [], click, connect, later, opened = null, notes = 0, look = "previous", jar = {}, keep = true, out = [];
         global.window = global;
-        global.document = { cookie: "" };
+        global.document = {
+            get cookie() { return Object.keys(jar).map(function(k) { return k + "=" + jar[k].split(";")[0]; }).join("; "); },
+            set cookie(x) { if (keep) jar[x.split("=")[0]] = x.slice(x.indexOf("=") + 1); }
+        };
         global.location = { assign: function(url) { opened = url; }, reload: function() { opened = "reload"; } };
         global.setTimeout = function(f) { later = f; };
-        global.Shiny = { shinyapp: { $inputValues: { tab_sidebar: "gene_mc" } } };
+        global.Shiny = { shinyapp: { $inputValues: { tab_sidebar: "gene_mc" } }, notifications: { show: function() { notes++; } } };
         global.mcviewLink = function() { return "?tab=gene_mc"; };
         global.$ = function(x) {
             if (typeof x === "function") return ready.push(x);
-            return { attr: function() { return look; }, on: function(event, id, f) { click = f; } };
+            return { attr: function() { return look; }, on: function(event, id, f) { click = f; }, one: function(event, f) { connect = f; } };
         };',
         readLines(app_sys("app/www/look.js")),
-        'ready[0](); out.push(document.cookie);
-        click(); out.push(document.cookie, opened);
+        steps,
+        "console.log(JSON.stringify(out));"
+    ), file)
+    jsonlite::fromJSON(system2(node, file, stdout = TRUE))
+}
+
+test_that("the button sets the cookie, opens the link of the view, and is undone when the user stays in the page", {
+    res <- run_look_js('ready[0](); out.push(document.cookie);
+        click(); out.push(document.cookie, opened, jar.mcview_look);
         later(); out.push(document.cookie);
         look = "new"; ready[0](); out.push(document.cookie);
-        click(); out.push(document.cookie);
-        console.log(JSON.stringify(out));'
-    ), file)
-    res <- jsonlite::fromJSON(system2(node, file, stdout = TRUE))
+        click(); out.push(document.cookie);')
     expect_equal(res[c(1, 3)], c("", "?tab=gene_mc")) # no cookie until the user chooses
-    expect_equal(sub(";.*", "", res[-c(1, 3)]), paste0("mcview_look=", c("new", "previous", "new", "previous")))
-    expect_match(res[2], "path=/; max-age=31536000; SameSite=Lax", fixed = TRUE)
+    expect_equal(res[4], "new; path=/; max-age=31536000; SameSite=Lax")
+    expect_equal(res[c(2, 5:7)], paste0("mcview_look=", c("new", "previous", "new", "previous")))
+})
+
+test_that("a browser that gets the new look without choosing it is told once how to go back", {
+    res <- run_look_js('function open() { ready[0](); connect(); out.push(notes); }
+        open(); // the previous look
+        look = "new"; open(); open(); // the new look, twice
+        out.push(hasLook()); function hasLook() { return "mcview_look" in jar ? 1 : 0; } // still not a choice
+        jar = { mcview_look: "new" }; open();
+        jar = {}; keep = false; open(); // no cookies')
+    expect_equal(res, c(0, 1, 1, 0, 1, 1))
 })

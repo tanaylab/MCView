@@ -18,6 +18,10 @@
 #' Apps that set \code{MCVIEW_CLUSTERING_CACHE_DIR} share the clusterings of their heatmaps in that directory
 #' (see \code{\link{update_default_clusterings}}).
 #'
+#' The app has two looks, and a button in the header switches between them. The choice of a user is kept in the
+#' browser, for all the apps of the server. Users who didn't choose get the previous look, or the new one when the
+#' environment variable \code{MCVIEW_NEW_LOOK} is \code{true} (e.g. for all the apps of a shiny server).
+#'
 #' @examples
 #' \dontrun{
 #' MCView::run_app("PBMC")
@@ -56,15 +60,18 @@ run_app <- function(project,
     # page load. Building it here also loads shinyWidgets and shinyjqui, which register
     # their input handlers on load: a browser that reconnects to a restarted app sends
     # those inputs before requesting any page, and without the handlers the app crashed.
-    ui <- app_ui()
+    default <- default_look()
+    ui <- with_look(default, app_ui())
 
     # shiny also renders the UI to HTML on every page request, which takes ~1 s for this UI.
     # The HTML is the same for every request, so keep the first one. shiny's renderPage() is
     # not exported: if it fails, shiny renders the page as usual, and it isn't tried again.
-    # There is one page for each look: the new one is built when the first user who chose it opens the app.
+    # There is one page for each look: the one that isn't the default is built when the first user who chose it
+    # opens the app.
     pages <- list() # FALSE once renderPage() failed
-    uis <- list(previous = ui)
-    render_page <- function(look = "previous") {
+    uis <- list()
+    uis[[default]] <- ui
+    render_page <- function(look) {
         with_look(look, tryCatch(
             httpResponse(200, content = utils::getFromNamespace("renderPage", "shiny")(uis[[look]], testMode = isTRUE(getShinyOption("testmode")))),
             error = function(e) FALSE
@@ -88,7 +95,7 @@ run_app <- function(project,
             parallel::mcparallel(
                 {
                     rm(list = "mc_data", envir = globalenv())
-                    list(page = render_page(), paths = resourcePaths())
+                    list(page = render_page(default), paths = resourcePaths())
                 },
                 silent = TRUE
             ),
@@ -119,7 +126,7 @@ run_app <- function(project,
                 for (prefix in setdiff(names(res$paths), names(resourcePaths()))) {
                     addResourcePath(prefix, res$paths[[prefix]])
                 }
-                pages$previous <- res$page
+                pages[[default]] <- res$page
             }
         }
     }
@@ -127,7 +134,7 @@ run_app <- function(project,
     with_golem_options(
         app = shinyApp(
             ui = function(request) {
-                look <- requested_look(request)
+                look <- requested_look(request, default)
                 uis[[look]] <<- uis[[look]] %||% with_look(look, app_ui())
                 pages[[look]] <<- pages[[look]] %||% render_page(look)
                 if (isFALSE(pages[[look]])) uis[[look]] else pages[[look]]
@@ -139,9 +146,15 @@ run_app <- function(project,
     )
 }
 
-# The look that the user chose with the "New look" button, which look.js keeps in a cookie
-requested_look <- function(request) {
-    if (grepl("(^|; *)mcview_look=new *(;|$)", request$HTTP_COOKIE %||% "")) "new" else "previous"
+# The look of users who didn't choose one: a setting of the server
+default_look <- function() {
+    if (isTRUE(as.logical(Sys.getenv("MCVIEW_NEW_LOOK")))) "new" else "previous"
+}
+
+# The look that the user chose with the button in the header, which look.js keeps in a cookie
+requested_look <- function(request, default = default_look()) {
+    look <- stringr::str_match(request$HTTP_COOKIE %||% "", "(?:^|; *)mcview_look=(new|previous) *(?:;|$)")[, 2]
+    if (is.na(look)) default else look
 }
 
 # Build a page with a look (see is_new_look())

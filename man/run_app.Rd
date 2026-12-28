@@ -51,6 +51,9 @@ expression in order for the match to be considered successful.}
 \code{"disable"}. The default value, \code{NULL}, will respect the setting from
 any previous calls to  \code{\link[shiny:enableBookmarking]{enableBookmarking()}}. See \code{\link[shiny:enableBookmarking]{enableBookmarking()}}
 for more information on bookmarking your app.}
+    \item{\code{appDir}}{Path to directory that contains a Shiny app (i.e. a server.R
+file and either ui.R or www/index.html)}
+    \item{\code{appFile}}{Path to a .R file containing a Shiny application}
   }}
 }
 \description{
@@ -64,6 +67,10 @@ server), the cache is also kept on disk, in a directory under that path that the
 reuse until the project changes. Directories under that path that weren't used for 30 days are removed.
 Apps that set \code{MCVIEW_CLUSTERING_CACHE_DIR} share the clusterings of their heatmaps in that directory
 (see \code{\link{update_default_clusterings}}).
+
+The app has two looks, and a button in the header switches between them. The choice of a user is kept in the
+browser, for all the apps of the server. Users who didn't choose get the previous look, or the new one when the
+environment variable \code{MCVIEW_NEW_LOOK} is \code{true} (e.g. for all the apps of a shiny server).
 }
 \examples{
 \dontrun{

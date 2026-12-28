@@ -1504,13 +1504,13 @@ pre {
     }
 }
 
-/* the buttons stay in one row: with "Previous" for "Previous look", and on a phone without "Run locally", which
-   needs a computer */
-@media (max-width: 800px) {
-    #switch_look span span {
-        display: none;
-    }
+/* easy to find for those who didn't choose this look */
+.main-header .navbar #switch_look {
+    border-color: currentColor;
+}
 
+/* the buttons stay in one row (on a phone without "Run locally", which needs a computer) */
+@media (max-width: 800px) {
     .main-header .navbar .btn {
         padding: 5px 4px;
     }
@@ -1529,6 +1529,13 @@ pre {
     .main-header .navbar-custom-menu > .navbar-nav > li > a {
         padding-left: 6px;
         padding-right: 6px;
+    }
+}
+
+@media (max-width: 380px) {
+    .main-header .navbar .btn {
+        padding: 5px 2px;
+        font-size: 11px;
     }
 }
 

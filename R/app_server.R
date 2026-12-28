@@ -6,6 +6,7 @@
 #' @noRd
 app_server <- function(input, output, session) {
     # the look of the page (see is_new_look()): the page has it in an input, whose value is here when the session starts
+    # (a page without it is of a version that had only the previous look, and reconnects to a restarted app)
     session$userData$look <- isolate(input$look) %||% "previous"
 
     # listed once: dataset() is called many times, and the project can be on a slow file system
