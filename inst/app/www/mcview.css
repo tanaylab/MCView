@@ -175,6 +175,33 @@ a:focus {
     padding: 0;
 }
 
+/* The last boxes of two columns end at the same height, unless one is collapsed or was resized, or one has a table: the
+   other would be mostly empty */
+@media (min-width: 992px) {
+    .tab-pane > .row:not(:has(> :nth-child(3))),
+    .tab-pane > .row > [class*="col-"] > .row {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .tab-pane > .row:not(:has(> :nth-child(3)))::before,
+    .tab-pane > .row:not(:has(> :nth-child(3)))::after,
+    .tab-pane > .row > [class*="col-"] > .row::before,
+    .tab-pane > .row > [class*="col-"] > .row::after {
+        display: none;
+    }
+
+    .tab-pane > .row:not(:has(> :nth-child(3), .dataTables_wrapper)) > [class*="col-"],
+    .tab-pane > .row > [class*="col-"] > .row:not(:has(.dataTables_wrapper)) > [class*="col-"] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .tab-pane .row > [class*="col-"] > .jqui-resizable:last-child:not([style*="height"]):not(:has(> .collapsed-box)) {
+        flex: 1 0 auto;
+    }
+}
+
 /* A box fills the element around it, which is what the handle in its corner resizes */
 .jqui-resizable:not(:has(> .collapsed-box)) {
     display: flex;
