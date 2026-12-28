@@ -25,6 +25,7 @@
         if (options) data.options = options;
         if (msg.hasOwnProperty("value")) data.value = msg.value;
         if (msg.hasOwnProperty("label")) data.label = msg.label;
+        if (window.mcviewLinkValue) window.mcviewLinkValue(msg.id, data);
         binding.receiveMessage(el, data);
     });
 })();

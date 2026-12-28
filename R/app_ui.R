@@ -132,6 +132,15 @@ app_ui <- function(request) {
                 class = "dropdown",
                 style = "margin-top: 7.5px; margin-bottom: 7.5px;",
                 tagAppendAttributes(shinyWidgets::actionBttn(
+                    inputId = "copy_link",
+                    label = "Copy link",
+                    icon = NULL,
+                    color = "default",
+                    size = "sm",
+                    block = FALSE,
+                    no_outline = FALSE
+                ), title = "Copy a link that opens this tab with the same dataset, genes, colors and comparison"),
+                tagAppendAttributes(shinyWidgets::actionBttn(
                     inputId = "clipboard_modal",
                     label = "Clipboard",
                     icon = NULL,

@@ -728,3 +728,10 @@ select.form-control:not([multiple]):not([size]) {
     padding-top: 0;
     padding-bottom: 0;
 }
+
+/* Narrow phones: the buttons of the header fit in one row without "Run locally", which needs a computer */
+@media (max-width: 480px) {
+    #download_modal {
+        display: none;
+    }
+}

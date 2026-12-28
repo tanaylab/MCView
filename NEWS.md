@@ -1,3 +1,7 @@
+# MCView 0.2.72
+
+* "Copy link" at the top of the screen copies a link that opens the app in the same tab, with the same dataset, genes, metadata, coloring and comparison. Changes of the annotation and of the gene modules, the genes of the heatmaps and groups of metacells are not part of the link.
+
 # MCView 0.2.71
 
 * New look: white title bars, one color for everything that is selected or on, the open tab is marked in the sidebar, and notifications are not transparent.
