@@ -25,19 +25,7 @@ cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = 
             cell_types <- c(cell_types[cell_types != "(Missing)"], "(Missing)")
         }
 
-        picker <- shinyWidgets::pickerInput(ns(id), label,
-            choices = cell_types,
-            selected = selected,
-            multiple = TRUE,
-            options = list(
-                `actions-box` = TRUE,
-                `dropup-auto` = FALSE,
-                `live-search` = TRUE
-            ),
-            choicesOpt = list(
-                style = paste0("color: ", cell_types_hex, ";")
-            )
-        )
+        picker <- cell_type_picker(ns(id), label, cell_types, cell_types_hex, selected = selected)
 
         if (apply_button) {
             tagList(
@@ -48,6 +36,23 @@ cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = 
             picker
         }
     })
+}
+
+# A picker of several cell types, each with a dot of its color
+cell_type_picker <- function(input_id, label, cell_types, hex, selected = NULL) {
+    shinyWidgets::pickerInput(input_id, label,
+        choices = cell_types,
+        selected = selected,
+        multiple = TRUE,
+        options = list(
+            `actions-box` = TRUE,
+            `dropup-auto` = FALSE,
+            `live-search` = TRUE
+        ),
+        choicesOpt = list(
+            style = paste0("color: ", hex, ";")
+        )
+    )
 }
 
 #' Like shinyWidgets::updateVirtualSelect(choices = gene_names_label(dataset, atlas), ...), but

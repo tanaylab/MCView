@@ -68,9 +68,9 @@ plot_help <- function(help_id) {
                 metacell,
                 expression,
                 tags$ul(
-                    tags$li(strong("Y axis"), " (on the left) is the gene to show: open the list and type the beginning of its name. It can also be a gene module or metadata."),
+                    tags$li(strong("Y axis"), " is the gene to show: open the list and type the beginning of its name. It can also be a gene module or metadata."),
                     tags$li(strong("X axis"), " can be the cell types or categorical metadata, when the dataset has any."),
-                    tags$li(strong("Advanced Options"), " (below the plot) change the type of the plot and split it into panels.")
+                    tags$li(strong("Facet by"), " splits the plot into panels. The type of the plot is in the settings.")
                 ),
                 settings
             )
