@@ -28,14 +28,17 @@ test_that("the controls that links set are in their tabs once, with the same val
         cell_type = c("boxplot_axis_type", "boxplot_axis_var", "x_axis_type", "facet_by", "plot_type", "coord_flip", "log_scale", "custom_ylim", "show_correlations"),
         samples = c(axes, "color_proj", "sample_types_ordering")
     )
-    purrr::iwalk(ids, function(expected, module) {
-        found <- tab_input_ids(module)$ids
-        expect_equal(as.vector(table(factor(found[found %in% expected], levels = expected))), rep(1, length(expected)), info = module)
-    })
-    expect_equal(radio_values(tab_input_ids("gene_mc"), "gene_mc-x_axis_type"), c("Gene", "Gene module", "Metadata"))
-    expect_equal(radio_values(tab_input_ids("gene_mc"), "gene_mc-scatter_axis_proj"), c("x", "y"))
-    expect_equal(radio_values(tab_input_ids("cell_type"), "cell_type-x_axis_type"), c("cell_types", "metadata"))
-    expect_equal(radio_values(tab_input_ids("mc_mc"), "mc_mc-mode"), c("Groups", "MCs", "Types"))
+    for (look in c("previous", "new")) {
+        withr::local_options(mcview_new_look = look == "new")
+        purrr::iwalk(ids, function(expected, module) {
+            found <- tab_input_ids(module)$ids
+            expect_equal(as.vector(table(factor(found[found %in% expected], levels = expected))), rep(1, length(expected)), info = paste(look, module))
+        })
+        expect_equal(radio_values(tab_input_ids("gene_mc"), "gene_mc-x_axis_type"), c("Gene", "Gene module", "Metadata"))
+        expect_equal(radio_values(tab_input_ids("gene_mc"), "gene_mc-scatter_axis_proj"), c("x", "y"))
+        expect_equal(radio_values(tab_input_ids("cell_type"), "cell_type-x_axis_type"), c("cell_types", "metadata"))
+        expect_equal(radio_values(tab_input_ids("mc_mc"), "mc_mc-mode"), c("Groups", "MCs", "Types"))
+    }
 })
 
 test_that("the sidebar of a heatmap has all its inputs, once", {
@@ -48,13 +51,17 @@ test_that("the sidebar of a heatmap has all its inputs, once", {
         found
     }
     always <- c("cell_type_list", "metadata_list", "force_cell_type", "metadata_order_var", "metadata_order_cell_type_var", "enable_categorical_filter", "categorical_filter_ui", "selected_marker_genes", "download_genes", "download_matrix", "brush_action", "mat_value_ui", "use_markers")
-    assign("config", list(light_version = TRUE), envir = globalenv())
-    expect_in(always, ids())
-    assign("config", list(light_version = FALSE), envir = globalenv())
-    expect_in(c(always, "genes_to_add", "max_gene_num", "update_genes", "show_only_fitted", "include_lateral", "include_noisy", "include_metadata"), ids())
+    for (look in c("previous", "new")) {
+        withr::local_options(mcview_new_look = look == "new")
+        assign("config", list(light_version = TRUE), envir = globalenv())
+        expect_in(always, ids())
+        assign("config", list(light_version = FALSE), envir = globalenv())
+        expect_in(c(always, "genes_to_add", "max_gene_num", "update_genes", "show_only_fitted", "include_lateral", "include_noisy", "include_metadata"), ids())
+    }
 })
 
 test_that("the chosen cell types stay when only a color changes", {
+    withr::local_options(mcview_new_look = TRUE)
     app <- local_toy_app()
     testServer(mod_cell_type_server, args = c(list(id = "cell_type"), app), {
         selected <- function() {

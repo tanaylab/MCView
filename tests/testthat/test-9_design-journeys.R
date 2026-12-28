@@ -31,6 +31,7 @@ test_that("every user is told that the metacell or cell type of a link is not in
 })
 
 test_that("a gene is shown in another tab, before and after the tab was started", {
+    withr::local_options(mcview_new_look = TRUE)
     local_toy_app()
     config$tabs <<- c("Genes", "Cell types", "Diff. Expression")
     tab_defs <<- list("Genes" = list(module_name = "gene_mc"), "Cell types" = list(module_name = "cell_type"), "Diff. Expression" = list(module_name = "mc_mc"))
@@ -64,6 +65,7 @@ test_that("a gene is shown in another tab, before and after the tab was started"
 })
 
 test_that("Diff. Expression shows the comparison that was chosen in another tab", {
+    withr::local_options(mcview_new_look = TRUE)
     app <- local_toy_app()
     updated <- list()
     local_mocked_bindings(
@@ -104,6 +106,7 @@ test_that("Diff. Expression shows the comparison that was chosen in another tab"
 })
 
 test_that("a gene that is clicked in Diff. Expression, or selected in its table, has buttons to the other tabs", {
+    withr::local_options(mcview_new_look = TRUE)
     local_toy_app()
     config$tabs <<- c("Genes", "Cell types", "Diff. Expression")
     clicked <- reactiveVal()
@@ -131,6 +134,7 @@ test_that("a gene that is clicked in Diff. Expression, or selected in its table,
 })
 
 test_that("a metacell that is clicked in the 2D projection has a button that shows the genes of its cell type", {
+    withr::local_options(mcview_new_look = TRUE)
     app <- local_toy_app()
     config$tabs <<- "Diff. Expression"
     clicked <- reactiveVal()
@@ -147,6 +151,7 @@ test_that("a metacell that is clicked in the 2D projection has a button that sho
 })
 
 test_that("the boxes with a help button have a help text", {
+    withr::local_options(mcview_new_look = TRUE)
     local_toy_app()
     for (ui in list(mod_mc_mc_ui("x"), mod_projection_qc_ui("x"), mod_query_ui("x"))) {
         ids <- regmatches(html <- as.character(ui), gregexpr("(?<=x-help_)[a-z_]+", html, perl = TRUE))[[1]]

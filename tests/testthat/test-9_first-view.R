@@ -134,6 +134,37 @@ test_that("the app opens on the About tab, and stays in the current tab when the
     testServer(app_server, expect_identical(menu_selection(output$menu), c(gene_mc = FALSE, qc = FALSE, about = FALSE)))
 })
 
+test_that("the plot of the genes in About is drawn after the 2D projection", {
+    data <- local_genes_dataset()
+    data$mc2d <- list(mc_x = rlang::set_names(1:100, colnames(data$mc_mat)), mc_y = rlang::set_names(1:100, colnames(data$mc_mat)))
+    withr::local_options(lifecycle_verbosity = "quiet")
+    drawn <- character(0)
+    local_first_view_globals(default_gene1 = "g1", default_gene2 = "g3")
+    local_mocked_bindings(
+        mc2d_to_graph_df = function(...) {
+            drawn <<- c(drawn, "projection")
+            tibble(x_mc1 = 1, y_mc1 = 1, x_mc2 = 2, y_mc2 = 2)
+        },
+        plot_gg_over_mc = function(...) {
+            drawn <<- c(drawn, "genes")
+            ggplot2::ggplot()
+        }
+    )
+    types <- get_mc_data("ds", "metacell_types")
+    colors <- get_mc_data("ds", "cell_type_colors")
+    first <- NULL
+    server <- function(input, output, session) {
+        session$onFlushed(function() first <<- drawn)
+        mod_about_server("about", reactive("ds"), reactive(types), reactive(colors), NULL, NULL)
+    }
+    testServer(server, {
+        session$flushReact()
+        expect_identical(first, "projection")
+        session$flushReact()
+        expect_identical(drawn, c("projection", "genes"))
+    })
+})
+
 test_that("the legend orientation is automatic by default, and an explicit choice is not changed by the browser", {
     fig <- plotly::plot_ly(x = 1:2, y = 1:2, color = c("a", "b"), type = "scatter", mode = "markers")
     built <- function(orientation) plotly::plotly_build(set_legend_orientation(fig, orientation))$x
