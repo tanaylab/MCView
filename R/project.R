@@ -12,11 +12,11 @@ project_about_file <- function(path) {
     return(fn)
 }
 
-# The md5 of the default about.Rmd of the previous versions (up to 0.2.69)
+# The md5 of the default about.Rmd of the previous versions (up to 0.2.72)
 previous_default_about <- c(
     "6fc78f90f86a3b54968df96ce680185e", "00f9104570a6b76351598259b11dd7b8",
     "23ed624aa34007a37a48e733f867ab07", "7ec333446a26ee02fd48a665ad811a69",
-    "b0a3eb62b8a6ec3533c0f9a13f6338e5"
+    "b0a3eb62b8a6ec3533c0f9a13f6338e5", "48448cf887509dfe595f23bf22bbc082"
 )
 
 project_cache_dir <- function(path) {

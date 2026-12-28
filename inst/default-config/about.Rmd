@@ -29,7 +29,7 @@ Open the tabs from the list on the left. (Not every app has all of the tabs.)
 - __Save a plot__: click the camera at the top of the plot. The format and size are in "Options", under the gears at the top right of the screen.
 - __Save a table or the data__: the table of __Diff. Expression__ has CSV and Excel buttons. "Download data" at the top of the screen has the data of all the metacells, when the app includes them.
 - __Get back__: the house at the top of a plot resets its zoom. Reloading the page resets everything, and then the app asks whether to restore annotations that you didn't download.
-- __Share what you see__: the address of the page opens the app, but not your selections. Send the plot, or the names of the tab and the genes.
+- __Share what you see__: "Copy link" at the top of the screen copies a link that opens the same tab with the same genes, colors and comparison. Your annotations, the genes of the heatmaps and groups of metacells are not part of it.
 
 The "?" in the title of a plot explains it.
 
