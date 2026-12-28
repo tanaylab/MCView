@@ -231,8 +231,6 @@ globalVariables(unique(c(
     "Age", "Cell type", "cell_type", "egc_epsilon", "expr_breaks", "mc_age", "metacell", "Metacell",
     # plot_gene_trajectory:
     "egc_epsilon", "expr_breaks", "gene", "Gene", "time_bin", "time_desc",
-    # plot_gg_over_mc:
-    "Cell type", "cell_type", "egc_epsilon", "expr_breaks", "mc_age", "metacell", "Metacell",
     # plot_markers_mat:
     "cell_type", "color",
     # plot_mc_mc_gene:
