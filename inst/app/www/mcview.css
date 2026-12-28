@@ -1302,6 +1302,253 @@ pre {
     font-size: var(--mcv-size);
 }
 
+/* ==== Controls of a plot ====
+   (see plot_controls() in R): what a plot shows, in a row at the top of its box. Each control is a label, a
+   row of buttons with the kinds of value, and the selector of the value. The place of the selector is kept when a kind
+   doesn't have one, so that the plot doesn't move. */
+.mcv-controls {
+    container-type: inline-size;
+    position: relative;
+    z-index: 3; /* the open menus are over the plot */
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.mcv-control {
+    flex: 1 1 190px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mcv-control-value {
+    min-height: 34px;
+}
+
+.mcv-controls .shiny-input-container {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.mcv-controls .control-label {
+    margin-bottom: 3px;
+}
+
+.mcv-control-value .control-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* (the box function drops the padding of a box with a height) */
+.box-body[style*="vh"] > .mcv-controls {
+    padding: 10px 10px 0;
+}
+
+/* A single control in a wide box: the selector is right of the buttons. (In the Genes tab it is below them, as in the box
+   next to it, so that the two plots are in line) */
+@container (min-width: 680px) {
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child {
+        flex-flow: row;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > .mcv-segments {
+        width: auto;
+    }
+
+    .tab-pane:not(#shiny-tab-gene_mc) .mcv-control:only-child > :not(.mcv-segments) {
+        flex: 0 1 320px;
+    }
+}
+
+/* where the controls are one below the other, no place is kept */
+@container (max-width: 390px) {
+    .mcv-control-value {
+        min-height: 0;
+    }
+}
+
+#shiny-tab-gene_mc .mcv-controls .control-label {
+    display: block;
+}
+
+/* the choices of a control: a row of joined buttons, for prettyRadioButtons() and radioGroupButtons() alike */
+.mcv-segments .shiny-options-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    row-gap: 2px;
+    padding-left: 1px;
+}
+
+.mcv-segments .pretty {
+    margin: 0 0 0 -1px;
+    white-space: nowrap;
+}
+
+.mcv-segments .pretty .state label,
+.mcv-controls .radiobtn {
+    padding: 4px 6px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--mcv-text);
+    text-indent: 0;
+    background: var(--mcv-surface);
+    border: 1px solid var(--mcv-control-line);
+}
+
+.mcv-segments .pretty .state label {
+    display: block;
+    min-width: 0;
+    margin: 0;
+}
+
+.mcv-segments .pretty .state label::before,
+.mcv-segments .pretty .state label::after {
+    display: none;
+}
+
+.mcv-segments .pretty:first-child .state label {
+    border-radius: var(--mcv-radius) 0 0 var(--mcv-radius);
+}
+
+.mcv-segments .pretty:last-child .state label {
+    border-radius: 0 var(--mcv-radius) var(--mcv-radius) 0;
+}
+
+.mcv-segments .pretty:hover .state label,
+.mcv-controls .radiobtn:hover {
+    background: var(--mcv-surface-2);
+}
+
+.mcv-segments .pretty input:checked ~ .state label,
+.mcv-controls .radiobtn.active,
+.mcv-controls .radiobtn.active:hover {
+    position: relative;
+    z-index: 1;
+    color: var(--mcv-accent-strong);
+    background: var(--mcv-accent-soft);
+    border-color: var(--mcv-accent);
+    box-shadow: none;
+}
+
+.mcv-segments .pretty > input:focus-visible ~ .state label {
+    outline: 2px solid var(--mcv-focus);
+    outline-offset: 1px;
+    z-index: 2;
+}
+
+/* (one choice is not a choice; its place is kept, in line with the controls next to it) */
+.mcv-segments .pretty:only-child {
+    visibility: hidden;
+}
+
+/* (buttons without a selector are not wider than they need) */
+.mcv-control:has(.radio-group-buttons) {
+    flex: 0 0 auto;
+}
+
+/* The two metacells or cell types of a comparison, with the button that swaps them between them */
+.mcv-comparison {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.mcv-comparison > .shiny-html-output {
+    flex: 1 1 110px;
+    min-width: 0;
+}
+
+.mcv-comparison > .shiny-input-container {
+    max-width: 320px;
+}
+
+/* (groups: a metacell and the buttons that add it to a group, in a row) */
+.mcv-comparison > .shiny-html-output:has(.btn-group) {
+    flex-basis: 300px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.mcv-comparison .btn-group {
+    flex: none;
+}
+
+.mcv-controls .radio-group-buttons,
+.mcv-controls .shiny-input-container-inline:has(> .radio-group-buttons) > .control-label {
+    display: inline-block;
+    width: auto !important;
+    margin-right: 5px;
+}
+
+.mcv-controls .shiny-input-container-inline > br {
+    display: none;
+}
+
+/* ==== Folded parts of the sidebar ====
+   The parts that are folded (see sidebar_section() in R), in line with the inputs above them */
+.mcv-section {
+    border-top: 1px solid var(--mcv-side-line);
+    margin: 0 15px;
+}
+
+.mcv-section > summary {
+    display: flex;
+    align-items: center;
+    padding: 9px 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mcv-section > summary::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 9px 0 2px;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(-45deg);
+}
+
+.mcv-section[open] > summary::before {
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.mcv-section > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.mcv-section[open] {
+    padding-bottom: 8px;
+}
+
+.main-sidebar .mcv-section .shiny-input-container {
+    width: 100%;
+    padding: 6px 0;
+    margin-bottom: 0;
+}
+
+.main-sidebar .mcv-section .btn:not(.dropdown-toggle):not(.btn-file) {
+    margin: 3px 5px 3px 0;
+}
+
+.mcv-section .mcv-section {
+    margin: 8px 0;
+}
+
 /* ==== Phones ==== */
 
 /* The buttons of the header fit in one row with the menu button, and a narrower header grows with its rows */

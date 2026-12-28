@@ -180,7 +180,7 @@ mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, meta
             group_b <- intersect(groupB(), metacell_types()$metacell)
             validate(need(
                 length(group_a) > 0 && length(group_b) > 0,
-                "Please add metacells to group A and to group B: select them in the 2D projection (\"Select: Group A / Group B\"), add them with the buttons on the left, or paste them from the clipboard."
+                "Please add metacells to group A and to group B: select them in the 2D projection (\"Select: Group A / Group B\"), add them with the buttons above, or paste them from the clipboard."
             ))
             group_types_df <- bind_rows(
                 tibble(metacell = group_a, cell_type = "Group A"),

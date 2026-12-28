@@ -43,7 +43,7 @@ test_that("the genes of a module that were not saved are reported when the datas
 test_that("Cell types: changing the order of the cell types keeps the chosen ones", {
     app <- local_toy_app()
     testServer(mod_cell_type_server, args = c(list(id = "cell_type"), app), {
-        checked <- function() stringr::str_match_all(as.character(output$cell_type_selector_ui$html), 'value="([^"]+)" checked')[[1]][, 2]
+        checked <- function() stringr::str_match_all(as.character(output$cell_type_selector_ui$html), 'value="([^"]+)"[^>]* selected=')[[1]][, 2]
         types <- unique(as.character(app$metacell_types()$cell_type))
         session$setInputs(x_axis_type = "cell_types", boxplot_cell_types = NULL)
         expect_setequal(checked(), types)

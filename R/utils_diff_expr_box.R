@@ -1,3 +1,24 @@
+# What a differential expression plot compares: metacells, cell types or groups of metacells, and which ones
+comparison_controls <- function(ns, choices = c("MCs", "Types", "Groups"), selected = "Types") {
+    plot_controls(
+        div(
+            class = "mcv-control",
+            title = "'MCs' compares individual metacells, 'Types' compares cell types, and 'Groups' compares groups of metacells that you select",
+            comparison_mode(ns, choices, selected)
+        ),
+        div(
+            class = "mcv-comparison",
+            uiOutput(ns("metacell1_select")),
+            actionButton(ns("switch_metacells"), "Switch", title = "Swap A and B"),
+            uiOutput(ns("metacell2_select"))
+        )
+    )
+}
+
+comparison_mode <- function(ns, choices, selected) {
+    shinyWidgets::radioGroupButtons(inputId = ns("mode"), label = "Compare", choices = choices, selected = selected)
+}
+
 diff_expr_box <- function(ns,
                           id,
                           title = "Differential expression",
@@ -12,29 +33,19 @@ diff_expr_box <- function(ns,
         collapsible = TRUE,
         closable = FALSE,
         width = 12,
-        sidebar = shinydashboardPlus::boxSidebar(
+        sidebar = plot_box_sidebar(
             startOpen = FALSE,
-            width = 80,
             id = ns("mc_mc_sidebar"),
             checkboxInput(ns("hide_lateral"), "Hide lateral genes", value = FALSE),
             checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE),
-            shinyWidgets::radioGroupButtons(
-                inputId = ns("mode"),
-                label = "Compare:",
-                choices = choices,
-                selected = selected,
-                justified = TRUE
-            ),
-            uiOutput(ns("metacell1_select")),
-            uiOutput(ns("metacell2_select")),
-            shinyWidgets::actionGroupButtons(ns("switch_metacells"), labels = c("Switch"), size = "sm"),
             checkboxInput(ns("filter_by_clipboard"), "Filter by clipboard", value = FALSE)
         ),
+        comparison_controls(ns, choices, selected),
         ...,
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
         ),
-        shinyWidgets::prettySwitch(inputId = ns("show_diff_expr_table"), value = FALSE, label = "Show table"),
+        checkboxInput(ns("show_diff_expr_table"), "Show table", value = FALSE),
         DT::DTOutput(ns("diff_expr_table"))
     )
 }

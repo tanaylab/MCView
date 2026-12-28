@@ -119,6 +119,14 @@ heatmap_box <- function(id,
                         )
                     )
                 ),
+                plot_controls(
+                    div(
+                        class = "mcv-control",
+                        title = "What dragging over the heatmap does: 'Zoom' shows only these metacells, and 'Select' selects them, to copy them to the clipboard.",
+                        shinyWidgets::radioGroupButtons(ns("brush_action"), "Drag to", choices = c("Zoom", "Select"), selected = "Zoom")
+                    ),
+                    uiOutput(ns("mat_value_ui"), class = "mcv-control")
+                ),
                 uiOutput(ns("plotting_area"))
             )
         )
@@ -129,16 +137,12 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
     ns <- NS(id)
     show_only_fitted_ui <- NULL
     if (config$light_version) {
-        max_gene_num_ui <- NULL
         remove_genes_ui <- NULL
         add_genes_ui <- NULL
-        update_genes_ui <- NULL
         load_genes_ui <- NULL
-        use_de_genes_ui <- NULL
-        include_lateral_ui <- NULL
-        include_noisy_ui <- NULL
         highlight_genes_ui <- NULL
         include_metadata_ui <- NULL
+        choose_genes_ui <- tagList(...)
     } else {
         max_gene_num_ui <- div(
             title = "Maximum number of genes to display in the heatmap. More genes provide more detail but may make the plot harder to read. Click 'Update genes' after changing this value.",
@@ -196,30 +200,18 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
         include_lateral_ui <- div(
             title = "Include lateral genes (genes expressed in multiple cell types) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
-            shinyWidgets::awesomeCheckbox(
-                inputId = ns("include_lateral"),
-                label = "Include lateral",
-                value = TRUE
-            )
+            checkboxInput(ns("include_lateral"), "Include lateral", value = TRUE)
         )
         include_noisy_ui <- div(
             title = "Include noisy genes (genes with high variability) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
-            shinyWidgets::awesomeCheckbox(
-                inputId = ns("include_noisy"),
-                label = "Include noisy",
-                value = TRUE
-            )
+            checkboxInput(ns("include_noisy"), "Include noisy", value = TRUE)
         )
         if (show_fitted_filter) {
             show_only_fitted_ui <- div(
                 title = "Show only fitted genes in the gene selection. Click 'Update genes' after changing this setting.",
                 style = "cursor: help;",
-                shinyWidgets::awesomeCheckbox(
-                    inputId = ns("show_only_fitted"),
-                    label = "Show only fitted",
-                    value = FALSE
-                )
+                checkboxInput(ns("show_only_fitted"), "Show only fitted", value = FALSE)
             )
         }
         load_genes_ui <- div(
@@ -236,94 +228,84 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
         include_metadata_ui <- div(
             title = "Include metadata annotations in the downloaded matrix file",
             style = "cursor: help;",
-            shinyWidgets::awesomeCheckbox(
-                inputId = ns("include_metadata"),
-                label = "Include metadata",
-                value = FALSE
-            )
+            checkboxInput(ns("include_metadata"), "Include metadata", value = FALSE)
+        )
+        choose_genes_ui <- sidebar_section(
+            "Update genes",
+            ...,
+            show_only_fitted_ui,
+            include_lateral_ui,
+            include_noisy_ui,
+            max_gene_num_ui,
+            update_genes_ui,
+            use_de_genes_ui
         )
     }
 
     list(
         uiOutput(ns("apply_heatmap_changes_ui")),
-        tags$hr(),
-        uiOutput(ns("reset_zoom_ui")),
-        div(
-            title = "Choose what happens when you drag to select an area on the heatmap: 'Zoom' will zoom into the selected region, 'Select' will copy the selected metacells to clipboard for further analysis.",
-            style = "cursor: help;",
-            shinyWidgets::radioGroupButtons(
-                inputId = ns("brush_action"),
-                label = "Brush action:",
-                choices = c("Zoom", "Select"),
-                selected = "Zoom",
-                size = "sm",
-                justified = TRUE
-            )
-        ),
-        uiOutput(ns("mat_value_ui")),
-        uiOutput(ns("copy_metacells_ui")),
-        tags$hr(),
         uiOutput(ns("cell_type_list")),
         uiOutput(ns("metadata_list")),
-        div(
-            title = "When enabled, metacells are grouped by cell type first, then ordered by other criteria. When disabled, ordering is based solely on the selected metadata variable or by hierarchical clustering.",
-            style = "cursor: help;",
-            checkboxInput(ns("force_cell_type"), "Force cell type", value = TRUE)
-        ),
-        div(
-            title = "Choose how to order cell types within the heatmap. 'Hierarchical-Clustering' uses expression similarity, 'Colors table' uses the cell type color order, or select a metadata variable.",
-            style = "cursor: help;",
-            shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
-        ),
-        div(
-            title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' groups similar expression patterns together, or select a metadata variable to order by its values. ",
-            style = "cursor: help;",
-            shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
-        ),
-        div(
-            title = "Filter the heatmap by categorical metadata variables like treatment, condition, batch, etc. Enable this option, select a categorical field, choose values to include, then click 'Update Heatmap'.",
-            style = "cursor: help;",
-            checkboxInput(ns("enable_categorical_filter"), "Enable categorical filtering", value = FALSE)
-        ),
-        uiOutput(ns("categorical_filter_ui")),
-        tags$hr(),
-        ...,
-        highlight_genes_ui,
-        div(
-            title = "List of genes currently displayed in the heatmap. Select genes here to highlight them or remove them from the display.",
-            style = "cursor: help;",
-            selectInput(
-                ns("selected_marker_genes"),
-                "Genes",
-                choices = NULL,
-                selected = NULL,
-                multiple = TRUE,
-                size = 30,
-                selectize = FALSE
+        sidebar_section(
+            "Order",
+            div(
+                title = "When enabled, metacells are grouped by cell type first, then ordered by other criteria. When disabled, ordering is based solely on the selected metadata variable or by hierarchical clustering.",
+                style = "cursor: help;",
+                checkboxInput(ns("force_cell_type"), "Force cell type", value = TRUE)
+            ),
+            div(
+                title = "Choose how to order cell types within the heatmap. 'Hierarchical-Clustering' uses expression similarity, 'Colors table' uses the cell type color order, or select a metadata variable.",
+                style = "cursor: help;",
+                shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
+            ),
+            div(
+                title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' groups similar expression patterns together, or select a metadata variable to order by its values. ",
+                style = "cursor: help;",
+                shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
             )
         ),
-        remove_genes_ui,
-        update_genes_ui,
-        max_gene_num_ui,
-        add_genes_ui,
-        use_de_genes_ui,
-        show_only_fitted_ui,
-        include_lateral_ui,
-        include_noisy_ui,
-        tags$hr(),
-        load_genes_ui,
-        div(
-            title = "Download the current list of genes as a text file for later use",
-            style = "cursor: help; display: inline-block;",
-            downloadButton(ns("download_genes"), "Save genes", align = "center", style = "margin: 5px 5px 5px 15px; ")
+        sidebar_section(
+            "Filter by metadata",
+            div(
+                title = "Filter the heatmap by categorical metadata variables like treatment, condition, batch, etc. Enable this option, select a categorical field, choose values to include, then click 'Update Heatmap'.",
+                style = "cursor: help;",
+                checkboxInput(ns("enable_categorical_filter"), "Enable categorical filtering", value = FALSE)
+            ),
+            uiOutput(ns("categorical_filter_ui"))
         ),
-        uiOutput(ns("copy_genes_button")),
-        tags$hr(),
-        include_metadata_ui,
-        div(
-            title = "Download the heatmap matrix data as a CSV file. Use 'Include metadata' checkbox above to include annotations.",
-            style = "cursor: help; display: inline-block;",
-            downloadButton(ns("download_matrix"), "Download matrix", align = "center", style = "margin: 5px 5px 5px 15px; ")
+        sidebar_section(
+            "Genes in the heatmap",
+            add_genes_ui,
+            div(
+                title = "List of genes currently displayed in the heatmap. Select genes here to highlight them or remove them from the display.",
+                style = "cursor: help;",
+                selectInput(
+                    ns("selected_marker_genes"),
+                    "Genes",
+                    choices = NULL,
+                    selected = NULL,
+                    multiple = TRUE,
+                    size = 15,
+                    selectize = FALSE
+                )
+            ),
+            highlight_genes_ui,
+            remove_genes_ui
+        ),
+        choose_genes_ui,
+        sidebar_section(
+            "Save and load",
+            load_genes_ui,
+            div(
+                title = "Download the current list of genes as a text file for later use",
+                downloadButton(ns("download_genes"), "Save genes")
+            ),
+            uiOutput(ns("copy_genes_button")),
+            include_metadata_ui,
+            div(
+                title = "Download the heatmap matrix data as a CSV file. Use 'Include metadata' checkbox above to include annotations.",
+                downloadButton(ns("download_matrix"), "Download matrix")
+            )
         )
     )
 }
@@ -930,8 +912,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
             # In the title of the box: how many metacells are shown when some are not, and why
             output$shown_metacells <- renderUI({
-                req(mode != "Outliers", applied_params()) # the columns of the Outliers heatmap are cells
+                req(applied_params())
                 zoomed <- length(metacell_filter()) > 0
+                reset_zoom <- if (zoomed) actionLink(ns("reset_zoom_title"), "Reset zoom", class = "heatmap-title-link")
+                if (mode == "Outliers") { # its columns are cells
+                    return(reset_zoom)
+                }
                 filters <- shown_filters()
                 req(length(filters) > 0) # before mat(), which a cached plot doesn't need
                 metacells <- colnames(mat())
@@ -942,7 +928,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 span(
                     style = "font-size: 14px; margin-left: 10px;",
                     glue("{n} of {total} metacells ({filters})", n = scales::comma(length(metacells)), total = scales::comma(nrow(metacell_types())), filters = paste(filters, collapse = ", ")),
-                    if (zoomed) actionLink(ns("reset_zoom_title"), "Reset zoom", class = "heatmap-title-link")
+                    reset_zoom
                 )
             })
 
@@ -958,42 +944,15 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
             warn_empty_clipboard_filter(input, globals)
 
-            output$reset_zoom_ui <- renderUI({
-                div(
-                    title = "Reset the heatmap zoom to show all metacells and genes",
-                    style = "cursor: help;",
-                    shinyWidgets::actionGroupButtons(ns("reset_zoom"), labels = "Reset zoom", size = "sm")
-                )
-            })
-
-            output$copy_metacells_ui <- renderUI({
-                div(
-                    title = "Copy all currently visible metacells to the clipboard for use in other tabs",
-                    style = "cursor: help;",
-                    shinyWidgets::actionGroupButtons(ns("copy_metacells"), labels = "Copy metacells", size = "sm")
-                )
-            })
-
             output$mat_value_ui <- renderUI({
+                req(mode == "Markers") # the others don't calculate the values from the shown metacells
                 div(
                     title = "'Global' shows enrichment calculated from all metacells in dataset. 'Local' recalculates enrichment using only visible metacells (useful when zoomed or filtered).",
-                    style = "cursor: help;",
-                    shinyWidgets::radioGroupButtons(
-                        inputId = ns("mat_value"),
-                        label = "Enrichment type:",
-                        choices = c("Global", "Local"),
-                        selected = "Global",
-                        size = "sm",
-                        justified = TRUE
-                    )
+                    shinyWidgets::radioGroupButtons(ns("mat_value"), "Enrichment type", choices = c("Global", "Local"), selected = "Global")
                 )
             })
 
             observe({
-                shinyjs::toggle(
-                    id = "reset_zoom_ui",
-                    condition = !is.null(metacell_filter()) && length(metacell_filter()) > 0
-                )
                 shinyjs::toggle(
                     id = "mat_value_ui",
                     condition = (!is.null(metacell_filter()) && length(metacell_filter()) > 0) ||
@@ -1009,16 +968,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                                 length(globals$clipboard) > 0
                         )
                 )
-                shinyjs::toggle(
-                    id = "copy_metacells_ui",
-                    condition = !is.null(selected_metacells()) &&
-                        length(selected_metacells()) > 0 &&
-                        !is.null(input$brush_action) &&
-                        input$brush_action == "Select"
-                )
             })
 
-            observeEvent(input$reset_zoom, metacell_filter(NULL))
             observeEvent(input$reset_zoom_title, metacell_filter(NULL))
 
             copy_metacells <- function() {
@@ -1026,7 +977,6 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 showNotification(glue("Copied {length(selected_metacells())} metacells to clipboard"))
                 selected_metacells(character(0))
             }
-            observeEvent(input$copy_metacells, copy_metacells())
             observeEvent(input$copy_metacells_title, copy_metacells())
 
             observeEvent(input$highlight_genes, {
@@ -1189,7 +1139,6 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, mat_value(), clustering_done(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
-                # (the sidebar of Gene modules has only the zoom)
                 brush_action <- input$brush_action %||% "Zoom"
                 m <- filter_heatmap_by_metacell(ready_mat(), metacell_filter())
                 range <- max(1, round(input$heatmap_brush$xmin)):min(ncol(m), round(input$heatmap_brush$xmax))

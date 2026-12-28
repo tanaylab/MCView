@@ -6,7 +6,6 @@ projection_box <- function(ns,
                            height = NULL,
                            plotly_height = "400px",
                            additional_elements = NULL,
-                           collapsed_accordion = TRUE,
                            legend_orientation = "Automatic",
                            show_legend = TRUE,
                            help = FALSE) {
@@ -30,65 +29,49 @@ projection_box <- function(ns,
             uiOutput(ns("point_size_ui")),
             uiOutput(ns("stroke_ui")),
             uiOutput(ns("edge_distance_ui")),
+            checkboxInput(ns("show_legend_projection"), "Show legend", value = show_legend),
             legend_orientation_selector(ns, legend_orientation)
         ),
+        plot_controls(plot_control(
+            ns("color_proj"), "Color by", color_choices,
+            ...,
+            shinyWidgets::virtualSelectInput(
+                ns("color_proj_gene"),
+                "Gene",
+                choices = c(),
+                multiple = FALSE,
+                search = TRUE,
+                dropboxWrapper = "body",
+                markSearchResults = TRUE,
+                searchByStartsWith = TRUE
+            ),
+            shinyWidgets::virtualSelectInput(
+                ns("color_proj_metadata"),
+                "Metadata",
+                choices = c(),
+                multiple = FALSE,
+                search = TRUE,
+                dropboxWrapper = "body"
+            ),
+            shinyWidgets::virtualSelectInput(
+                ns("color_proj_gene_module"),
+                "Gene module",
+                choices = c(),
+                multiple = FALSE,
+                search = TRUE,
+                dropboxWrapper = "body"
+            ),
+            htmltools::tagAppendAttributes(
+                shinyWidgets::prettyRadioButtons(ns("scatter_axis_proj"), label = "Axis", choices = c("X axis" = "x", "Y axis" = "y"), inline = TRUE, status = "primary", fill = TRUE),
+                class = "mcv-segments"
+            )
+        )),
         projection_legend_css(),
         # room for the legend's scrollbar (see projection_legend_css())
         div(
             style = "padding-right: 12px;",
             shinycssloaders::withSpinner(
                 plotly::plotlyOutput(ns("plot_gene_proj_2d"), height = plotly_height)
-            )
-        ),
-        shinydashboardPlus::accordion(
-            id = ns("proj_accordion"),
-            shinydashboardPlus::accordionItem(
-                title = "Modify colors",
-                collapsed = collapsed_accordion,
-                shinyWidgets::prettyRadioButtons(
-                    ns("color_proj"),
-                    label = "Color by:",
-                    choices = color_choices,
-                    inline = TRUE,
-                    status = "danger",
-                    fill = TRUE
-                ),
-                ...,
-                shinyWidgets::virtualSelectInput(
-                    ns("color_proj_gene"),
-                    "Gene:",
-                    choices = c(),
-                    multiple = FALSE,
-                    search = TRUE,
-                    dropboxWrapper = "body",
-                    markSearchResults = TRUE,
-                    searchByStartsWith = TRUE
-                ),
-                shinyWidgets::virtualSelectInput(
-                    ns("color_proj_metadata"),
-                    "Metadata:",
-                    choices = c(),
-                    multiple = FALSE,
-                    search = TRUE,
-                    dropboxWrapper = "body"
-                ),
-                shinyWidgets::virtualSelectInput(
-                    ns("color_proj_gene_module"),
-                    "Gene module:",
-                    choices = c(),
-                    multiple = FALSE,
-                    search = TRUE,
-                    dropboxWrapper = "body"
-                ),
-                shinyWidgets::prettyRadioButtons(
-                    ns("scatter_axis_proj"),
-                    label = "Axis:",
-                    choices = c("x", "y"),
-                    inline = TRUE,
-                    status = "danger",
-                    fill = TRUE
-                ),
-                checkboxInput(ns("show_legend_projection"), "Show legend", value = show_legend)
             )
         )
     )

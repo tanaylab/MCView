@@ -25,7 +25,21 @@ mod_cell_type_ui <- function(id) {
                     sidebar = plot_box_sidebar(
                         startOpen = FALSE,
                         id = ns("cell_type_sidebar"),
-                        shinyWidgets::switchInput(ns("custom_ylim"), "Custom Y limits", value = FALSE, onLabel = "Yes", offLabel = "No", onStatus = "success", offStatus = "danger", size = "mini"),
+                        shinyWidgets::prettyRadioButtons(
+                            ns("plot_type"),
+                            label = "Plot type:",
+                            choices = c("Boxplot" = "boxplot", "Violin plot" = "violin", "Sina plot" = "sina"),
+                            selected = "sina",
+                            status = "primary",
+                            fill = TRUE
+                        ),
+                        checkboxInput(ns("coord_flip"), "Flip coordinates", value = FALSE),
+                        div(
+                            title = "For metadata. The expression of genes is on a log scale also without it, unless \"Custom Y limits\" is on.",
+                            style = "cursor: help;",
+                            checkboxInput(ns("log_scale"), "Log scale Y-axis", value = FALSE)
+                        ),
+                        checkboxInput(ns("custom_ylim"), "Custom Y limits", value = FALSE),
                         conditionalPanel(
                             condition = paste0("input['", ns("custom_ylim"), "'] == true"),
                             fluidRow(
@@ -35,96 +49,17 @@ mod_cell_type_ui <- function(id) {
                             uiOutput(ns("ylim_warning"))
                         )
                     ),
+                    plot_controls(
+                        axis_selector("boxplot_axis", "Y axis", "Gene", ns),
+                        plot_control(ns("x_axis_type"), "X axis", c("Cell types" = "cell_types", "Categorical metadata" = "metadata"), uiOutput(ns("x_axis_metadata_selector"))),
+                        plot_control(ns("facet_by"), "Facet by", c("None" = "none", "Cell type" = "cell_type", "Categorical metadata" = "metadata"), uiOutput(ns("facet_metadata_selector"))),
+                        uiOutput(ns("confusion_color_by_selector"), class = "mcv-control")
+                    ),
                     # (scrolls when the plot needs more height: see cell_type_plot_min_height())
                     div(
                         style = "height: 70vh; overflow-y: auto; overflow-x: hidden;",
                         shinycssloaders::withSpinner(
                             plotly::plotlyOutput(ns("cell_type_boxplot"), height = "70vh")
-                        )
-                    )
-                )
-            )
-        ),
-        fluidRow(
-            generic_column(
-                width = 12,
-                generic_box(
-                    title = "Advanced Options",
-                    status = "info",
-                    solidHeader = TRUE,
-                    collapsible = TRUE,
-                    collapsed = TRUE,
-                    closable = FALSE,
-                    width = 12,
-                    fluidRow(
-                        column(
-                            3,
-                            shinyWidgets::prettyRadioButtons(
-                                ns("plot_type"),
-                                label = "Plot type:",
-                                choices = c("Boxplot" = "boxplot", "Violin plot" = "violin", "Sina plot" = "sina"),
-                                selected = "sina",
-                                inline = FALSE,
-                                status = "primary",
-                                fill = TRUE
-                            )
-                        ),
-                        column(
-                            3,
-                            shinyWidgets::prettyRadioButtons(
-                                ns("facet_by"),
-                                label = "Facet by:",
-                                choices = c("None" = "none", "Cell type" = "cell_type", "Categorical metadata" = "metadata"),
-                                selected = "none",
-                                inline = FALSE,
-                                status = "warning",
-                                fill = TRUE
-                            )
-                        ),
-                        column(
-                            2,
-                            uiOutput(ns("facet_metadata_selector"))
-                        ),
-                        column(
-                            2,
-                            shinyWidgets::switchInput(
-                                ns("coord_flip"),
-                                "Flip coordinates",
-                                value = FALSE,
-                                onLabel = "Yes",
-                                offLabel = "No",
-                                onStatus = "info",
-                                offStatus = "secondary",
-                                labelWidth = "100",
-                                size = "mini"
-                            ),
-                            br(),
-                            div(
-                                title = "For metadata. The expression of genes is on a log scale also without it, unless \"Custom Y limits\" is on.",
-                                style = "cursor: help;",
-                                shinyWidgets::switchInput(
-                                    ns("log_scale"),
-                                    "Log scale Y-axis",
-                                    value = FALSE,
-                                    onLabel = "Yes",
-                                    offLabel = "No",
-                                    onStatus = "success",
-                                    offStatus = "secondary",
-                                    labelWidth = "100",
-                                    size = "mini"
-                                )
-                            )
-                        ),
-                        column(
-                            2,
-                            div(
-                                style = "margin-top: 20px; font-size: 12px; color: #666;",
-                                strong("Plot Controls:"), br(),
-                                "• Plot type affects visualization", br(),
-                                "• Faceting splits into panels", br(),
-                                "• Flip coords for long labels", br(),
-                                "• Y limits in the settings (gears) of the plot"
-                            )
                         )
                     )
                 )
@@ -147,21 +82,10 @@ mod_cell_type_sidebar_ui <- function(id) {
     ns <- NS(id)
     tagList(
         list(
-            axis_selector("boxplot_axis", "Gene", ns, choices = c("Metadata", "Gene", "Gene module"), orientation = "vertical", wrap_in_box = FALSE),
-            shinyWidgets::prettyRadioButtons(
-                ns("x_axis_type"),
-                label = "X axis:",
-                choices = c("Cell types" = "cell_types", "Categorical metadata" = "metadata"),
-                selected = "cell_types",
-                inline = TRUE,
-                status = "info",
-                fill = TRUE
-            ),
-            uiOutput(ns("x_axis_metadata_selector")),
             uiOutput(ns("x_axis_categories_selector")),
             uiOutput(ns("cell_type_selector_ui")),
-            uiOutput(ns("confusion_color_by_selector")),
-            shinyWidgets::switchInput(ns("show_correlations"), "Show correlations", value = FALSE, onLabel = "Yes", offLabel = "No", onStatus = "success", offStatus = "danger", size = "mini"),
+            tags$hr(),
+            checkboxInput(ns("show_correlations"), "Show correlations", value = FALSE),
             uiOutput(ns("top_correlated_select_boxplot_axis"))
         )
     )
@@ -211,70 +135,35 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 chosen_cell_types(if (is.null(previous_choice) || is.null(chosen)) chosen else choices)
             })
 
-            # Dynamic cell type selector based on x-axis type
+            # The picker of the cell types: those on the x axis, or whose metacells are in the categories on it. When only the
+            # colors change, the choice stays
+            shown_picker <- NULL
             output$cell_type_selector_ui <- renderUI({
                 req(input$x_axis_type)
-                selected <- kept_choice %||% cell_type_choices()
+                req(cell_type_choices())
+                on_x_axis <- input$x_axis_type == "cell_types"
+                id <- if (on_x_axis) "boxplot_cell_types" else "cell_type_filter"
+                picker <- list(id, cell_type_choices())
+                selected <- if (identical(picker, shown_picker)) isolate(input[[id]]) else kept_choice %||% cell_type_choices()
+                shown_picker <<- picker
                 kept_choice <<- NULL
 
-                if (input$x_axis_type == "cell_types") {
-                    # For cell types on x-axis, we need to call the cell_type_selector function
-                    # But we can't nest renderUI calls, so we'll create the UI directly here
-                    req(cell_type_choices())
-
-                    # Create a simple version similar to the original cell_type_selector
-                    tagList(
-                        div(
-                            title = "Select which cell types to include in the analysis. Deselecting cell types will exclude them from the visualization.",
-                            style = "cursor: help;",
-                            checkboxGroupInput(ns("boxplot_cell_types"),
-                                "Cell types:",
-                                choices = cell_type_choices(),
-                                selected = selected
-                            )
-                        ),
-                        div(
-                            style = "margin-top: 5px;",
-                            div(
-                                title = "Select all available cell types",
-                                style = "cursor: help; display: inline-block;",
-                                actionButton(ns("select_all_cell_types"), "Select All", size = "xs", style = "margin-right: 5px;")
-                            ),
-                            div(
-                                title = "Deselect all cell types",
-                                style = "cursor: help; display: inline-block;",
-                                actionButton(ns("clear_all_cell_types"), "Clear All", size = "xs")
-                            )
-                        )
-                    )
-                } else {
-                    # Cell type filter for metadata x-axis (similar to category selector)
-                    req(cell_type_choices())
-
-                    div(
-                        title = "Filter the analysis to include only specific cell types when using metadata on X-axis. This controls which cell types contribute to each metadata category.",
-                        style = "cursor: help;",
-                        checkboxGroupInput(ns("cell_type_filter"),
-                            "Filter by cell types:",
-                            choices = cell_type_choices(),
-                            selected = selected
-                        )
-                    )
-                }
+                colors <- cell_type_colors()
+                div(
+                    title = if (on_x_axis) {
+                        "Select which cell types to include in the analysis. Deselecting cell types will exclude them from the visualization."
+                    } else {
+                        "Filter the analysis to include only specific cell types when using metadata on X-axis. This controls which cell types contribute to each metadata category."
+                    },
+                    cell_type_picker(ns(id), "Cell types", cell_type_choices(), col2hex(coalesce(colors$color[match(cell_type_choices(), colors$cell_type)], "gray")), selected = selected)
+                )
             })
 
             output$confusion_color_by_selector <- renderUI({
-                div(
-                    title = "Choose normalization for the confusion matrix: 'X axis' shows proportions within each X category, 'Y axis' shows proportions within each Y category.",
-                    style = "cursor: help;",
-                    shinyWidgets::prettyRadioButtons(
-                        ns("confusion_color_by"),
-                        label = "Normalize by:",
-                        choices = c("X axis", "Y Axis"),
-                        inline = TRUE,
-                        status = "danger",
-                        fill = TRUE
-                    )
+                htmltools::tagAppendAttributes(
+                    shinyWidgets::prettyRadioButtons(ns("confusion_color_by"), label = "Normalize by", choices = c("X axis", "Y Axis"), inline = TRUE, status = "primary", fill = TRUE),
+                    class = "mcv-segments",
+                    title = "Choose normalization for the confusion matrix: 'X axis' shows proportions within each X category, 'Y axis' shows proportions within each Y category."
                 )
             })
 
@@ -288,7 +177,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         title = "Choose which categorical metadata variable to use for grouping on the X-axis (e.g., treatment, condition, batch, tissue type).",
                         style = "cursor: help;",
                         selectInput(ns("x_axis_metadata_var"),
-                            "Select metadata variable:",
+                            "Metadata",
                             choices = categorical_cols,
                             selected = link_value(session, "x_axis_metadata_var", categorical_cols, categorical_cols[1])
                         )
@@ -311,28 +200,13 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 categories <- categories[!is.na(categories)]
 
                 if (length(categories) > 0) {
-                    tagList(
-                        div(
-                            title = "Select which specific categories from the metadata variable to include in the plot. Useful for comparing specific subsets.",
-                            style = "cursor: help;",
-                            checkboxGroupInput(ns("x_axis_categories"),
-                                "Select categories to plot:",
-                                choices = as.character(categories),
-                                selected = as.character(categories)
-                            )
-                        ),
-                        div(
-                            style = "margin-bottom: 5px;",
-                            div(
-                                title = "Select all available categories",
-                                style = "cursor: help; display: inline-block;",
-                                actionButton(ns("select_all_categories"), "Select All", size = "xs", style = "margin-right: 5px;")
-                            ),
-                            div(
-                                title = "Deselect all categories",
-                                style = "cursor: help; display: inline-block;",
-                                actionButton(ns("clear_all_categories"), "Clear All", size = "xs")
-                            )
+                    div(
+                        title = "Select which specific categories from the metadata variable to include in the plot. Useful for comparing specific subsets.",
+                        shinyWidgets::pickerInput(ns("x_axis_categories"), "Categories",
+                            choices = as.character(categories),
+                            selected = as.character(categories),
+                            multiple = TRUE,
+                            options = list(`actions-box` = TRUE, `dropup-auto` = FALSE, `live-search` = TRUE)
                         )
                     )
                 }
@@ -353,13 +227,13 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                         title = "Choose a different categorical metadata variable to create separate panels. Each unique value will get its own panel in the plot.",
                         style = "cursor: help;",
                         selectInput(ns("facet_metadata_var"),
-                            "Select metadata variable for faceting:",
+                            "Metadata",
                             choices = categorical_cols,
                             selected = categorical_cols[1]
                         )
                     )
                 } else {
-                    tags$div(style = "color: orange;", "No additional categorical metadata variables available for faceting")
+                    tags$div("No additional categorical metadata variables available for faceting")
                 }
             })
 
@@ -484,34 +358,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 }
             })
 
-            # Select All / Clear All observers for cell types
-            observeEvent(input$select_all_cell_types, {
-                req(metacell_types())
-                cell_types <- cell_types_in_order(cell_type_colors(), metacell_types()$cell_type)
-                updateCheckboxGroupInput(session, "boxplot_cell_types", selected = as.character(cell_types))
-            })
-
-            observeEvent(input$clear_all_cell_types, {
-                updateCheckboxGroupInput(session, "boxplot_cell_types", selected = character(0))
-            })
-
-            # Select All / Clear All observers for x-axis categories
-            observeEvent(input$select_all_categories, {
-                req(input$x_axis_metadata_var)
-                metadata <- get_mc_data(dataset(), "metadata")
-                req(metadata)
-                req(input$x_axis_metadata_var %in% colnames(metadata))
-
-                categories <- unique(metadata[[input$x_axis_metadata_var]])
-                categories <- categories[!is.na(categories)]
-                updateCheckboxGroupInput(session, "x_axis_categories", selected = as.character(categories))
-            })
-
-            observeEvent(input$clear_all_categories, {
-                updateCheckboxGroupInput(session, "x_axis_categories", selected = character(0))
-            })
-
-            # Say what to select when nothing is selected in a group of checkboxes. (Its input is NULL also before the
+            # Say what to select when nothing is selected in a picker. (Its input is NULL also before the
             # browser shows it the first time, when the plot only waits for it)
             shown <- reactiveValues()
             purrr::walk(c("boxplot_cell_types", "cell_type_filter", "x_axis_categories"), function(id) {

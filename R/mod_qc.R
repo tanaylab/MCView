@@ -200,7 +200,7 @@ zero_fold_stat_box <- function(ns, id, title, output_id, width = 12, height = "3
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns(output_id), height = height)
         ),
-        shinyWidgets::prettySwitch(inputId = ns("show_zero_fold_table"), value = FALSE, label = "Show table"),
+        checkboxInput(ns("show_zero_fold_table"), "Show table", value = FALSE),
         DT::DTOutput(ns("zero_fold_table"))
     )
 }
@@ -277,7 +277,7 @@ gene_inner_fold_stat_box <- function(ns, id, title, output_id, width = 12, heigh
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns(output_id), height = height)
         ),
-        shinyWidgets::prettySwitch(inputId = ns("show_gene_inner_fold_table"), value = FALSE, label = "Show table"),
+        checkboxInput(ns("show_gene_inner_fold_table"), "Show table", value = FALSE),
         DT::DTOutput(ns("gene_inner_fold_table"))
     )
 }

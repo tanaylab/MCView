@@ -34,6 +34,27 @@ mod_atlas_ui <- function(id) {
                         uiOutput(ns("edge_distance_ui")),
                         legend_orientation_selector(ns)
                     ),
+                    plot_controls(
+                        plot_control(
+                            ns("color_proj"), "Color by", c("Cell type", "Gene", "Gene module", "Metadata", "Query metacell", "Query cell type"),
+                            div(id = ns("gene_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_gene"), "Gene", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body", markSearchResults = TRUE, searchByStartsWith = TRUE)),
+                            div(id = ns("metadata_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_metadata"), "Metadata", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body")),
+                            # starts hidden, so that the picker of all the query metacells is built only when coloring
+                            # by "Query metacell" shows it
+                            shinyjs::hidden(uiOutput(ns("metacell_selector"))),
+                            uiOutput(ns("cell_type_selector")),
+                            div(id = ns("proj_gene_module_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_gene_module"), "Gene module", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body"))
+                        ),
+                        shinyjs::hidden(div(
+                            id = ns("query_color_options"),
+                            class = "mcv-control",
+                            htmltools::tagAppendAttributes(
+                                shinyWidgets::prettyRadioButtons(ns("color_by_scale"), label = "Color scale", choices = c("Cell type", "Discrete", "Continuous"), inline = TRUE, status = "primary", fill = TRUE),
+                                class = "mcv-segments"
+                            ),
+                            sliderInput(ns("query_threshold"), "Threshold", 0, 1, 0.1)
+                        ))
+                    ),
                     projection_legend_css(),
                     # room for the legend's scrollbar (see projection_legend_css())
                     div(
@@ -61,30 +82,6 @@ mod_atlas_sidebar_ui <- function(id) {
     ns <- NS(id)
     tagList(
         list(
-            shinyWidgets::prettyRadioButtons(
-                ns("color_proj"),
-                label = "Color by:",
-                choices = c("Cell type", "Gene", "Gene module", "Metadata", "Query metacell", "Query cell type"),
-                inline = FALSE,
-                status = "danger",
-                fill = TRUE
-            ),
-            div(id = ns("gene_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_gene"), "Gene:", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body", markSearchResults = TRUE, searchByStartsWith = TRUE)),
-            div(id = ns("metadata_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_metadata"), "Metadata:", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body")),
-            # starts hidden, so that the picker of all the query metacells is built only when coloring
-            # by "Query metacell" shows it
-            shinyjs::hidden(uiOutput(ns("metacell_selector"))),
-            uiOutput(ns("cell_type_selector")),
-            div(id = ns("proj_gene_module_selector"), shinyWidgets::virtualSelectInput(ns("color_proj_gene_module"), "Gene module:", choices = c(), multiple = FALSE, search = TRUE, dropboxWrapper = "body")),
-            shinyWidgets::prettyRadioButtons(
-                ns("color_by_scale"),
-                label = "Color scale:",
-                choices = c("Cell type", "Discrete", "Continuous"),
-                inline = FALSE,
-                status = "danger",
-                fill = TRUE
-            ),
-            sliderInput(ns("query_threshold"), "Threshold", 0, 1, 0.1),
             uiOutput(ns("top_correlated_select_color_proj"))
         )
     )
@@ -156,8 +153,7 @@ mod_atlas_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 shinyjs::toggle(id = "proj_gene_module_selector", condition = input$color_proj == "Gene module")
                 shinyjs::toggle(id = "cell_type_selector", condition = input$color_proj == "Query cell type")
                 shinyjs::toggle(id = "metacell_selector", condition = input$color_proj == "Query metacell")
-                shinyjs::toggle(id = "color_by_scale", condition = input$color_proj %in% c("Query metacell", "Query cell type"))
-                shinyjs::toggle(id = "query_threshold", condition = input$color_proj %in% c("Query metacell", "Query cell type"))
+                shinyjs::toggle(id = "query_color_options", condition = input$color_proj %in% c("Query metacell", "Query cell type"))
             })
 
             # the query selectors are in the key only when coloring by them, so that their
