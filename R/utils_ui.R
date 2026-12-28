@@ -39,3 +39,8 @@ plot_control <- function(input_id, label, choices, ..., selected = NULL) {
         div(class = "mcv-control-value", ...)
     )
 }
+
+# A part of the sidebar that opens with a click on its title
+sidebar_section <- function(title, ...) {
+    tags$details(class = "mcv-section", tags$summary(title), ...)
+}

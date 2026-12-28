@@ -929,3 +929,54 @@ select.form-control:not([multiple]):not([size]) {
 .mcv-controls .shiny-input-container-inline > br {
     display: none;
 }
+
+/* ---- Sidebar: the parts that are folded (see sidebar_section() in R), in line with the inputs above them */
+.mcv-section {
+    border-top: 1px solid rgba(140, 160, 170, 0.35);
+    margin: 0 15px;
+}
+
+.mcv-section > summary {
+    display: flex;
+    align-items: center;
+    padding: 9px 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mcv-section > summary::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 9px 0 2px;
+    border-right: 2px solid;
+    border-bottom: 2px solid;
+    transform: rotate(-45deg);
+}
+
+.mcv-section[open] > summary::before {
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.mcv-section > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.mcv-section[open] {
+    padding-bottom: 8px;
+}
+
+.main-sidebar .mcv-section .shiny-input-container {
+    width: 100%;
+    padding: 6px 0;
+    margin-bottom: 0;
+}
+
+.main-sidebar .mcv-section .btn:not(.dropdown-toggle):not(.btn-file) {
+    margin: 3px 5px 3px 0;
+}
+
+.mcv-section .mcv-section {
+    margin: 8px 0;
+}

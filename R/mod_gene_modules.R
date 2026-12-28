@@ -122,14 +122,7 @@ mod_gene_modules_sidebar_ui <- function(id) {
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add selected genes", size = "sm"),
             tags$hr(),
             uiOutput(ns_heatmap("apply_heatmap_changes_ui")),
-            uiOutput(ns_heatmap("reset_zoom_ui")),
-            shinyWidgets::switchInput(
-                inputId = ns_heatmap("show_genes"),
-                label = "Show genes",
-                size = "small",
-                labelWidth = "100px",
-                value = TRUE
-            ),
+            checkboxInput(ns_heatmap("show_genes"), "Show genes", value = TRUE),
             uiOutput(ns("shown_gene_modules_ui")),
             uiOutput(ns_heatmap("cell_type_list")),
             uiOutput(ns_heatmap("metadata_list")),
