@@ -1441,10 +1441,31 @@ pre {
     }
 }
 
-/* (without "Run locally", which needs a computer) */
+/* the buttons stay in one row: with "Previous" for "Previous look", and on a phone without "Run locally", which
+   needs a computer */
+@media (max-width: 800px) {
+    #switch_look span span {
+        display: none;
+    }
+
+    .main-header .navbar .btn {
+        padding: 5px 4px;
+    }
+}
+
 @media (max-width: 480px) {
     #download_modal {
         display: none;
+    }
+
+    .main-header .navbar .btn {
+        margin: 0;
+        font-size: 12px;
+    }
+
+    .main-header .navbar-custom-menu > .navbar-nav > li > a {
+        padding-left: 6px;
+        padding-right: 6px;
     }
 }
 

@@ -218,9 +218,16 @@ look_button <- function() {
     tagList(
         div(style = "display: none;", tagAppendAttributes(textInput("look", NULL, value = if (is_new_look()) "new" else "previous"), autocomplete = "off", .cssSelector = "input")),
         if (is_new_look()) {
-            header_button("switch_look", "Previous look", "Go back to the previous look of MCView. The same tab opens, with the same genes, colors and comparison")
+            header_button("switch_look", tagList("Previous", tags$span("look")), "Go back to the previous look of MCView. The same tab opens, with the same genes, colors and comparison")
         } else {
-            header_button("switch_look", "New look", "Try the new look of MCView. The same tab opens, with the same genes, colors and comparison. You can go back at any time")
+            tagList(
+                header_button("switch_look", "New look", "Try the new look of MCView. The same tab opens, with the same genes, colors and comparison. You can go back at any time"),
+                # (in a narrow window the buttons stay in one row)
+                tags$style(HTML("
+                    @media (max-width: 800px) { .main-header .bttn-unite.bttn-sm { padding: 5px 7px; } }
+                    @media (max-width: 480px) { .main-header .bttn-unite.bttn-sm { padding: 5px 4px; margin: 0; font-size: 12px; } .main-header .navbar-custom-menu > .navbar-nav > li > a { padding-left: 6px; padding-right: 6px; } }
+                "))
+            )
         }
     )
 }
