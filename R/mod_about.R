@@ -9,36 +9,85 @@
 #' @importFrom shiny NS tagList
 mod_about_ui <- function(id) {
     ns <- NS(id)
-    tagList(
-        fluidRow(
-            # (in a column, as the boxes of the other tabs: directly in the row, the box ran to the right edge
-            # of the page)
-            generic_column(
+    # (in columns, as the boxes of the other tabs: directly in the row, the boxes ran to the right edge of the page)
+    fluidRow(
+        generic_column(
+            width = 6,
+            generic_box(
+                id = ns("start"),
+                title = "Where to start",
+                status = "primary",
+                solidHeader = TRUE,
+                collapsible = TRUE,
+                closable = FALSE,
                 width = 12,
-                generic_box(
-                    id = ns("about"),
-                    title = config$about_title %||% "About",
-                    collapsible = FALSE,
-                    closable = FALSE,
-                    width = 12,
-                    height = "80vh",
-                    fluidRow(
-                        column(
-                            width = 6,
-                            textOutput(ns("dataset_summary"), container = h4),
-                            includeRMarkdown(about_file)
-                        ),
-                        column(
-                            width = 6,
-                            p("The 2D projection of the metacells: each point is a metacell, in the color of its cell type. Similar metacells are close to each other. The Manifold tab has the interactive plot, with the names of the cell types."),
-                            plotOutput(ns("about_2d_plot")),
-                            p("The expression of two genes, as an example, in the same metacells. Choose other genes in the Genes tab."),
-                            plotOutput(ns("about_scatter_plot"))
-                        )
-                    )
-                )
+                textOutput(ns("dataset_summary"), container = h4),
+                about_start_ui(ns)
+            ),
+            generic_box(
+                id = ns("about"),
+                title = config$about_title %||% "About",
+                status = "primary",
+                solidHeader = TRUE,
+                collapsible = TRUE,
+                closable = FALSE,
+                width = 12,
+                includeRMarkdown(about_file)
+            )
+        ),
+        generic_column(
+            width = 6,
+            generic_box(
+                id = ns("projection"),
+                title = "The metacells",
+                status = "primary",
+                solidHeader = TRUE,
+                collapsible = TRUE,
+                closable = FALSE,
+                width = 12,
+                p("Each point is a metacell: a group of cells with very similar gene expression, in the color of its cell type. Similar metacells are close to each other."),
+                plotOutput(ns("about_2d_plot")),
+                p("The expression of two genes, as an example, in the same metacells. Choose other genes in the Genes tab."),
+                plotOutput(ns("about_scatter_plot"))
             )
         )
+    )
+}
+
+# The questions that the app answers, each with what to choose and the buttons that open its tabs. Only those of the tabs
+# that the app has.
+about_start_ui <- function(ns) {
+    has_tab <- function(...) any(c(...) %in% config$tabs)
+    tab_button <- function(id, tab, label) {
+        if (has_tab(tab)) actionButton(ns(id), label, title = glue("Open the tab \"{tab_defs[[tab]]$title}\""))
+    }
+    question <- function(text, ...) div(class = "mcv-start", div(class = "mcv-start-question", text), div(class = "mcv-start-answer", ...))
+
+    tagList(
+        if (has_tab("Cell types", "Genes")) {
+            question(
+                "Where is a gene expressed?",
+                shinyWidgets::virtualSelectInput(ns("gene"), NULL, choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", ariaLabelText = "Gene"),
+                tab_button("gene_cell_types", "Cell types", "In each cell type"),
+                tab_button("gene_metacells", "Genes", "In each metacell")
+            )
+        },
+        if (has_tab("Diff. Expression")) uiOutput(ns("compare_types")),
+        if (has_tab("Manifold", "Markers")) {
+            question(
+                "What are the cell types?",
+                tab_button("open_manifold", "Manifold", "Names on the 2D projection"),
+                tab_button("open_markers", "Markers", "Heatmap of marker genes")
+            )
+        },
+        if (has_tab("Query", "Projection QC")) {
+            question(
+                "How well do the cells match the atlas?",
+                tab_button("open_projection_qc", "Projection QC", "Summary"),
+                tab_button("open_query", "Query", "By cell type and gene")
+            )
+        },
+        p(class = "mcv-start-note", strong("Copy link"), " at the top of the screen copies a link to what you see. The camera at the top right of a plot saves it as an image.")
     )
 }
 
@@ -67,6 +116,8 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
         function(input, output, session) {
             ns <- session$ns
             output$dataset_summary <- renderText(about_dataset_summary(dataset(), metacell_types()))
+
+            about_start_reactives(input, output, session, dataset, metacell_types, cell_type_colors, globals)
 
             output$about_2d_plot <- renderPlot(
                 {
@@ -107,6 +158,57 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 res = 96
             ) %>% bindCache(req(projection_shown()), req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
         }
+    )
+}
+
+about_start_reactives <- function(input, output, session, dataset, metacell_types, cell_type_colors, globals) {
+    ns <- session$ns
+
+    observe(update_gene_select(session, "gene", dataset(), plain_names = TRUE))
+    purrr::iwalk(c(gene_cell_types = "Cell types", gene_metacells = "Genes"), ~ observeEvent(input[[.y]], {
+        if (!isTruthy(input$gene)) {
+            showNotification("Choose a gene first.", type = "warning")
+        }
+        globals$show_gene(req(input$gene), .x)
+    }))
+
+    all_others <- "(all the others)" # not a cell type
+    output$compare_types <- renderUI({
+        types <- cell_type_colors() %>% filter(cell_type %in% setdiff(metacell_types()$cell_type, c(NA, "(Missing)")))
+        req(nrow(types) > 0)
+        type_picker <- function(id, label, choices, colors, default) {
+            shinyWidgets::pickerInput(ns(id),
+                label = NULL,
+                choices = choices,
+                selected = keep_selected(isolate(input[[id]]), choices, default),
+                options = shinyWidgets::pickerOptions(liveSearch = TRUE, liveSearchNormalize = TRUE, liveSearchStyle = "contains", dropupAuto = FALSE),
+                choicesOpt = list(style = ifelse(is.na(colors), "", paste0("color: ", colors, ";")))
+            ) %>% tagAppendAttributes(`aria-label` = label)
+        }
+        colors <- col2hex(types$color)
+        div(
+            class = "mcv-start",
+            div(class = "mcv-start-question", "Which genes differ between cell types?"),
+            div(
+                class = "mcv-start-answer",
+                type_picker("type", "Cell type", types$cell_type, colors, types$cell_type[1]),
+                span("and"),
+                type_picker("other_type", "Compared to", c("all the others" = all_others, rlang::set_names(types$cell_type)), c(NA, colors), all_others),
+                actionButton(ns("compare"), "Compare", title = "Open the tab \"Diff. Expression\"")
+            )
+        )
+    })
+    observeEvent(input$compare, {
+        if (identical(input$type, input$other_type)) {
+            showNotification("Choose two different cell types.", type = "warning")
+        }
+        req(input$type != input$other_type)
+        globals$compare_types(input$type, if (input$other_type != all_others) input$other_type)
+    })
+
+    purrr::iwalk(
+        c(open_manifold = "Manifold", open_markers = "Markers", open_projection_qc = "Projection QC", open_query = "Query"),
+        ~ observeEvent(input[[.y]], globals$open_tab(.x))
     )
 }
 

@@ -173,6 +173,7 @@ app_server <- function(input, output, session) {
     }
 
     globals$load_tab <- load_tab
+    tab_links_reactives(input, session, dataset, globals, function() loaded_tabs)
     observeEvent(input$tab_sidebar, load_tab(input$tab_sidebar))
 
     clipboard_reactives(dataset, input, output, session, metacell_types, cell_type_colors, gene_modules, globals)

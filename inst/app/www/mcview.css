@@ -735,3 +735,39 @@ select.form-control:not([multiple]):not([size]) {
         display: none;
     }
 }
+
+/* ---- About: the questions of "Where to start", with their selectors and buttons in one row, which wraps */
+.mcv-start {
+    padding: 12px 0;
+    border-top: 1px solid #e6ebef;
+}
+
+.mcv-start-question {
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.mcv-start-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mcv-start-answer .form-group {
+    flex: 1 1 150px;
+    max-width: 260px;
+    margin: 0;
+}
+
+.mcv-start-note {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid #e6ebef;
+    color: #555;
+}
+
+/* Diff. Expression: what groups A and B are, when they were chosen by a cell type */
+.mcv-groups-note {
+    padding: 0 15px;
+}
