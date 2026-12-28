@@ -102,3 +102,46 @@ test_that("Diff. Expression shows the comparison that was chosen in another tab"
         expect_null(chosen_type(session, "metacell1"))
     })
 })
+
+test_that("a gene that is clicked in Diff. Expression, or selected in its table, has buttons to the other tabs", {
+    local_toy_app()
+    config$tabs <<- c("Genes", "Cell types", "Diff. Expression")
+    clicked <- reactiveVal()
+    sources <- c()
+    local_mocked_bindings(event_data = function(event, source, ...) {
+        sources <<- c(sources, source)
+        clicked()
+    }, .package = "plotly")
+    local_mocked_bindings(diff_expr_table_df = function(...) tibble(gene = c("g7", "g8")))
+    testServer(function(input, output, session) clicked_gene_links(input, output, session, reactive("toy"), reactive(NULL)), {
+        session$setInputs(mode = "Types")
+        expect_match(output$gene_links$html, "Click a gene")
+        clicked(list(customdata = list(list("g3", "", "1"))))
+        session$flushReact()
+        expect_match(output$gene_links$html, "Show g3 in the tab &quot;Genes&quot;")
+        expect_match(output$gene_links$html, "Show g3 in the tab &quot;Cell types&quot;")
+        session$setInputs(diff_expr_table_rows_selected = 2)
+        expect_match(output$gene_links$html, "<strong>g8</strong>")
+        expect_equal(unique(sources), "ct_ct_plot")
+    })
+    # a tab has no button to itself
+    links <- as.character(tagList(gene_tab_links("g3", NS("cell_type"))))
+    expect_match(links, "&quot;Genes&quot;")
+    expect_no_match(links, "&quot;Cell types&quot;")
+})
+
+test_that("a metacell that is clicked in the 2D projection has a button that shows the genes of its cell type", {
+    app <- local_toy_app()
+    config$tabs <<- "Diff. Expression"
+    clicked <- reactiveVal()
+    local_mocked_bindings(event_data = function(...) clicked(), .package = "plotly")
+    testServer(function(input, output, session) clicked_type_links(output, "plot", app$metacell_types), {
+        expect_match(output$type_links$html, "Click a metacell")
+        clicked(list(customdata = list(list("mc12", "x"))))
+        session$flushReact()
+        expect_match(output$type_links$html, "&quot;type&quot;:&quot;NK&quot;")
+        app$metacell_types(app$metacell_types() %>% mutate(cell_type = NA_character_))
+        session$flushReact()
+        expect_match(output$type_links$html, "Click a metacell")
+    })
+})

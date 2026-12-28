@@ -40,6 +40,7 @@ projection_box <- function(ns,
                 plotly::plotlyOutput(ns("plot_gene_proj_2d"), height = plotly_height)
             )
         ),
+        additional_elements,
         shinydashboardPlus::accordion(
             id = ns("proj_accordion"),
             shinydashboardPlus::accordionItem(

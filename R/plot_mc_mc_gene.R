@@ -333,7 +333,8 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
     )
 }
 
-render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL) {
+# higher_first: whether the table starts with the genes that are higher in the first of the two (and not in the second)
+render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL, higher_first = function() FALSE) {
     DT::renderDT(
         {
             # no table: NULL also clears its selection
@@ -369,7 +370,7 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
                 df %>%
                     mutate(type = annotate_genes(gene, dataset())) %>%
                     select(Gene = gene, `Diff (log2)` = diff, `P-value` = pval, Type = type) %>%
-                    mutate(GeneCards = glue("<a href='{link}' target='_blank'>Open</a>", link = paste0("https://www.genecards.org/cgi-bin/carddisp.pl?gene=", Gene))),
+                    mutate(GeneCards = glue("<a href='{link}' target='_blank'>Open</a>", link = genecards_url(Gene))),
                 selection = "single",
                 escape = FALSE,
                 rownames = FALSE,
@@ -377,6 +378,7 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
                 extensions = c("Buttons", "Responsive"),
                 options = list(
                     dom = "Bfrtip",
+                    order = if (higher_first()) list(list(1, "desc")) else list(),
                     buttons = purrr::map(c("copy", "csv", "excel"), export_button)
                 )
             ) %>%

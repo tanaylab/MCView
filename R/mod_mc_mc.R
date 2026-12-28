@@ -37,6 +37,7 @@ mod_mc_mc_ui <- function(id) {
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
+                    uiOutput(ns("gene_links"), class = "mcv-links"),
                     div(
                         title = "Toggle display of the differential expression results table showing detailed statistics for each gene",
                         style = "cursor: help;",
@@ -160,7 +161,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
-            comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
+            compares_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
             warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
@@ -214,7 +215,9 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             # Differential expression
             output$plot_mc_mc_gene_scatter <- render_mc_mc_gene_plotly(input, output, session, ns, dataset, globals, gene_modules, mc_mc_gene_scatter_df, metacell_names, cell_type_colors)
 
-            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df)
+            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, higher_first = compares_type)
+
+            clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
 
             # Projection plots
             # The drag mode of the projection (select in the Groups mode), for its cache key: render_2d_plotly()
@@ -274,7 +277,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 }
 
 # Show the comparison that was chosen in another tab (globals$compare_types()): two cell types, or the metacells of a
-# cell type (group A) and all the others (group B)
+# cell type (group A) and all the others (group B). Returns a reactive: whether the groups are such ones.
 comparison_observer <- function(input, output, session, metacell_types, globals, groupA, groupB) {
     type_groups <- reactiveVal()
 
@@ -299,16 +302,23 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
         shinyWidgets::updatePrettySwitch(session, "show_diff_expr_table", value = TRUE)
     })
 
+    # until the user changes the groups
+    compares_type <- reactive({
+        isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
+            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())
+    })
+
     output$groups_note <- renderUI({
+        req(compares_type())
         groups <- type_groups()
-        # until the user changes them
-        req(input$mode == "Groups", groups, identical(groups$a, groupA()), identical(groups$b, groupB()))
         p(
             class = "mcv-groups-note",
             strong("Group A: "), glue("{groups$type} ({scales::comma(length(groups$a))} metacells)"), br(),
             strong("Group B: "), glue("all the others ({scales::comma(length(groups$b))} metacells)")
         )
     })
+
+    compares_type
 }
 
 # The cell type that comparison_observer() chose for a picker that is rendered now, once

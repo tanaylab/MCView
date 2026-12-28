@@ -771,3 +771,25 @@ select.form-control:not([multiple]):not([size]) {
 .mcv-groups-note {
     padding: 0 15px;
 }
+
+/* Below a plot: the gene or the cell type that was clicked, and the buttons that show it in other tabs. As high
+   without buttons as with them, so that what is below it doesn't move. */
+.mcv-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: 8px 0;
+    color: #555;
+}
+
+#shiny-tab-manifold .mcv-links {
+    padding: 0 15px;
+}
+
+/* (in the sidebar: as the action buttons, which shinydashboard gives these margins) */
+.main-sidebar .mcv-tab-link {
+    display: block;
+    margin: 6px 5px 6px 15px;
+}
