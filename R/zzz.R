@@ -236,7 +236,7 @@ globalVariables(unique(c(
     # plot_markers_mat:
     "cell_type", "color",
     # plot_mc_mc_gene:
-    "expr_breaks", "gene", "gene_name", "pval",
+    "expr_breaks", "gene", "gene_name", "pval", "hollow", "lateral",
     # plot_mc_scatter:
     "cell_type", "color", "color_value", "color_values", "egc_epsilon", "expr_breaks", "metacell", "Metacell", "x_value", "y_value",
     # plot_mc_time_dist:

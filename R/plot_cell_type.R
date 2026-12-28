@@ -332,10 +332,10 @@ cell_type_gene_boxplot <- function(gene,
         if (!is.null(facet_var)) { # (the panels are low)
             breaks <- thin_log_breaks(breaks)
         }
-        y_scale <- scale_y_continuous(limits = c(ylims[ymin], ylims[ymax]), trans = "log2", breaks = breaks, labels = scales::scientific(breaks))
+        y_scale <- scale_y_continuous(limits = c(ylims[ymin], ylims[ymax]), trans = "log2", breaks = breaks, labels = expr_number(breaks))
     }
 
-    groups <- cell_type_plot_groups(df, gene, value_log = is.null(custom_ylim) || log_scale, format_value = scales::scientific)
+    groups <- cell_type_plot_groups(df, gene, value_log = is.null(custom_ylim) || log_scale, format_value = expr_number)
 
     p <- df %>%
         ggplot(aes(x = `X axis`, y = !!sym(gene), fill = `X axis`))
@@ -368,7 +368,7 @@ cell_type_gene_boxplot <- function(gene,
     # for cell_type_plotly()
     names_shown <- if (!identical(facet_var, x_axis_var)) df$`X axis`
     attr(p, "cell_type_plot") <- list(
-        groups = groups, var = gene, plot_type = plot_type, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = scales::scientific,
+        groups = groups, var = gene, plot_type = plot_type, x_label = x_label, facet_label = if (!is.null(facet_var)) facet_label, format_value = expr_number,
         min_height = cell_type_plot_min_height(
             x_names = if (!coord_flip) names_shown,
             y_names = if (coord_flip) names_shown,

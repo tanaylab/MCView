@@ -374,7 +374,7 @@ plot_mc_scatter <- function(dataset,
         }
         df <- df %>%
             mutate(x_value = egc_x[metacell]) %>%
-            mutate(x_text = scales::scientific(x_value), x_text_log2 = round(log2(x_value), digits = 2))
+            mutate(x_text = expr_number(x_value), x_text_log2 = round(log2(x_value), digits = 2))
         x_hover <- paste0(x_name, " expression: ", hover_value("x_text"), " (", hover_value("x_text_log2"), ")")
     }
 
@@ -395,7 +395,7 @@ plot_mc_scatter <- function(dataset,
 
         df <- df %>%
             mutate(y_value = egc_y[metacell]) %>%
-            mutate(y_text = scales::scientific(y_value), y_text_log2 = round(log2(y_value), digits = 2))
+            mutate(y_text = expr_number(y_value), y_text_log2 = round(log2(y_value), digits = 2))
         y_hover <- paste0(y_name, " expression: ", hover_value("y_text"), ", (", hover_value("y_text_log2"), ")")
     }
 
@@ -535,7 +535,7 @@ plot_mc_scatter <- function(dataset,
             labels <- log2(breaks)
             lab <- glue("{lab} (log2)")
         } else {
-            labels <- scales::scientific(breaks)
+            labels <- expr_number(breaks)
         }
 
         if (corrected) {
@@ -556,7 +556,7 @@ plot_mc_scatter <- function(dataset,
             labels <- log2(breaks)
             lab <- glue("{lab} (log2)")
         } else {
-            labels <- scales::scientific(breaks)
+            labels <- expr_number(breaks)
         }
 
         if (corrected) {
@@ -832,7 +832,7 @@ plot_sample_scatter <- function(dataset,
         xmax <- min(c(1:length(xylims))[xylims >= max(egc_x)])
         xmin <- max(c(1:length(xylims))[xylims <= min(egc_x)])
         p <- p +
-            scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = xylims[xmin:xmax], labels = scales::scientific(xylims[xmin:xmax])) +
+            scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = xylims[xmin:xmax], labels = expr_number(xylims[xmin:xmax])) +
             xlab(glue("{x_var} Expression")) +
             theme(axis.text.x = element_text(angle = 30, vjust = 0.5, hjust = 1))
     } else if (x_type == "Cell type") {
@@ -844,7 +844,7 @@ plot_sample_scatter <- function(dataset,
         ymax <- min(c(1:length(xylims))[xylims >= max(egc_y)])
         ymin <- max(c(1:length(xylims))[xylims <= min(egc_y)])
         p <- p +
-            scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = xylims[ymin:ymax], labels = scales::scientific(xylims[ymin:ymax])) +
+            scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = xylims[ymin:ymax], labels = expr_number(xylims[ymin:ymax])) +
             ylab(glue("{y_var} Expression"))
     } else if (y_type == "Cell type") {
         p <- p +
@@ -922,7 +922,7 @@ plot_obs_proj_scatter <- function(dataset,
         y_var <- glue("{axis_var} - projected")
         df <- df %>%
             mutate(!!x_var := egc_obs[metacell], !!y_var := egc_proj[metacell]) %>%
-            mutate(x_text = scales::scientific(!!sym(x_var)), y_text = scales::scientific(!!sym(y_var)))
+            mutate(x_text = expr_number(!!sym(x_var)), y_text = expr_number(!!sym(y_var)))
         axis_hover <- paste0(axis_name, " obs: ", hover_value("x_text"), "<br />", axis_name, " proj: ", hover_value("y_text"))
 
         # get correction factor if exists
@@ -1059,9 +1059,9 @@ plot_obs_proj_scatter <- function(dataset,
         ymax <- min(c(1:length(xylims))[xylims >= max(egc_proj) - 1e-10])
         ymin <- max(c(1:length(xylims))[xylims <= min(egc_proj) + 1e-10])
         p <- p +
-            scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = xylims[xmin:xmax], labels = scales::scientific(xylims[xmin:xmax])) +
+            scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = xylims[xmin:xmax], labels = expr_number(xylims[xmin:xmax])) +
             xlab(glue("{x_var} Expression")) +
-            scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = xylims[ymin:ymax], labels = scales::scientific(xylims[ymin:ymax])) +
+            scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = xylims[ymin:ymax], labels = expr_number(xylims[ymin:ymax])) +
             ylab(glue("{y_var} Expression")) +
             theme(axis.text.x = element_text(angle = 30, vjust = 0.5, hjust = 1))
     }

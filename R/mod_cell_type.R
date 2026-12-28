@@ -570,7 +570,7 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 input$x_axis_type, if (isTRUE(input$x_axis_type == "metadata")) list(input$x_axis_metadata_var, input$x_axis_categories),
                 input$facet_by, if (isTRUE(input$facet_by == "metadata")) input$facet_metadata_var,
                 if (isTRUE(input$custom_ylim)) list(input$ylim_min, input$ylim_max),
-                globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale
+                globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale, globals$expr_percent
             )
         }
     )

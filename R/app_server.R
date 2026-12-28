@@ -58,6 +58,7 @@ app_server <- function(input, output, session) {
         globals$plotly_width <- input$plotly_width
         globals$plotly_height <- input$plotly_height
         globals$plotly_scale <- input$plotly_scale
+        globals$expr_percent <- input$expr_percent
     })
 
     output$menu <- shinydashboard::renderMenu({

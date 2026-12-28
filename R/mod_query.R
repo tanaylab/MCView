@@ -374,7 +374,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
 
                 return(fig)
-            }) %>% bindCache(dataset(), input$axis_var, input$axis_type, input$color_by_type, input$color_by_var, metacell_types(), cell_type_colors(), input$gene_gene_point_size, input$gene_gene_stroke, group_mode(), globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale)
+            }) %>% bindCache(dataset(), input$axis_var, input$axis_type, input$color_by_type, input$color_by_var, metacell_types(), cell_type_colors(), input$gene_gene_point_size, input$gene_gene_stroke, group_mode(), globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale, globals$expr_percent)
 
             # Point size selector
             output$point_size_ui <- renderUI({

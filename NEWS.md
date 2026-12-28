@@ -1,3 +1,8 @@
+# MCView 0.2.74
+
+* Diff. Expression: the plot names the genes that differ the most on each side, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
+* New option in the settings, "Expression in %": axes and hover texts show expression as a percentage (0.1% instead of 1e-03). It is off by default.
+
 # MCView 0.2.73
 
 * New look, which each user can turn on or off: "New look" at the top of the screen switches to it, and "Previous look" goes back. The choice is kept in the browser, for all the apps of a server. `MCVIEW_NEW_LOOK=true` in the environment makes it the default of a server.

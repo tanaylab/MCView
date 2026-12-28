@@ -73,8 +73,8 @@ plot_gg_over_mc <- function(dataset, g1, g2, metacell_types = get_mc_data(datase
 
     df <- df %>%
         mutate(
-            expr_text1 = scales::scientific(!!sym(g1)),
-            expr_text2 = scales::scientific(!!sym(g2)),
+            expr_text1 = expr_number(!!sym(g1)),
+            expr_text2 = expr_number(!!sym(g2)),
             Metacell = paste(
                 glue("{metacell}"),
                 glue("{g1} expression: {expr_text1}"),
@@ -93,8 +93,8 @@ plot_gg_over_mc <- function(dataset, g1, g2, metacell_types = get_mc_data(datase
 
     p <- ggplot(data = df, aes(x = !!sym(g1), y = !!sym(g2), fill = `Cell type`, label = metacell, customdata = metacell, tooltip_text = Metacell)) +
         geom_point(size = point_size, shape = 21, stroke = stroke) +
-        scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = x_breaks, labels = scales::scientific(x_breaks)) +
-        scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = y_breaks, labels = scales::scientific(y_breaks)) +
+        scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = x_breaks, labels = expr_number(x_breaks)) +
+        scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = y_breaks, labels = expr_number(y_breaks)) +
         scale_fill_manual(values = col_to_ct) +
         xlab(glue("{g1} Expression")) +
         ylab(glue("{g2} Expression"))

@@ -53,7 +53,7 @@ plot_gene_trajectory <- function(dataset, genes, metacell, anchor_genes = NULL) 
 
     df <- df %>%
         mutate(
-            expr_text = scales::scientific(expr),
+            expr_text = expr_number(expr),
             Gene = paste(
                 glue("{gene}"),
                 glue("MC #{metacell} expression: {expr_text}"),
@@ -69,7 +69,7 @@ plot_gene_trajectory <- function(dataset, genes, metacell, anchor_genes = NULL) 
             limits = c(ylims[ymin], ylims[ymax]),
             trans = "log2",
             breaks = ylims[ymin:ymax],
-            labels = scales::scientific(ylims[ymin:ymax])
+            labels = expr_number(ylims[ymin:ymax])
         ) +
         xlab("Time (E[t])") +
         ylab(glue("Gene expression levels")) +

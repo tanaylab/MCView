@@ -21,29 +21,103 @@ plot_mc_mc_gene <- function(df, metacell1, metacell2, highlight = NULL, label_pr
     }
 
     # hover texts (see the hovertemplate in render_mc_mc_gene_plotly)
+    if (!has_name(df, "lateral")) {
+        df$lateral <- FALSE
+    }
     df <- df %>%
         arrange(col) %>%
         mutate(
             gene_name_suffix = substring(gene_name, nchar(gene) + 1),
-            expr_text1 = scales::scientific(!!sym(metacell1)),
-            expr_text2 = scales::scientific(!!sym(metacell2)),
-            diff_text = round(diff, digits = 3),
+            expr_text1 = expr_number(!!sym(metacell1)),
+            expr_text2 = expr_number(!!sym(metacell2)),
+            # e.g. 3 (8x)
+            diff_text = paste0(round(diff, digits = 3), " (", signif(2^abs(diff), digits = 2), "x)"),
+            hollow = lateral & col != "gray",
             pval_text = ifelse(is.na(pval), "Not computed", scales::scientific(pval, digits = 2))
         )
 
+    x_breaks <- thin_log_breaks(xylims[xmin:xmax])
+    y_breaks <- thin_log_breaks(xylims[ymin:ymax])
+
     p <- df %>%
         ggplot(aes(x = !!sym(metacell1), y = !!sym(metacell2), label = gene, customdata = gene, col = col)) +
-        geom_point(size = 1, alpha = 1) +
-        scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = xylims[xmin:xmax], labels = scales::scientific(xylims[xmin:xmax])) +
-        scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = xylims[ymin:ymax], labels = scales::scientific(xylims[ymin:ymax])) +
+        # the least difference of a colored gene (diff_thresh of calc_diff_expr())
+        geom_abline(intercept = c(-1.5, 1.5), linetype = "dashed", color = "darkgray") +
+        geom_point(aes(shape = hollow), size = 1, alpha = 1) +
+        scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 1)) +
+        scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = x_breaks, labels = expr_number(x_breaks)) +
+        scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = y_breaks, labels = expr_number(y_breaks)) +
         xlab(glue("Expression in {label_prefix}{metacell1}{x_label_suffix}")) +
         ylab(glue("Expression in {label_prefix}{metacell2}")) +
         # a manual scale (rather than scale_color_identity) makes ggplotly draw a trace per
         # color, instead of sending the color of each of the ~30K genes (the legend is hidden)
         scale_color_manual(values = rlang::set_names(levels(df$col))) +
-        theme(axis.text.x = element_text(angle = 30, vjust = 0.5, hjust = 1))
+        ggtitle(paste0("Colored: 2.8x or more, p \u2264 0.01", if (any(df$hollow)) ". Hollow: lateral")) +
+        theme(plot.title = element_text(size = 8))
+
+    # for the names of the genes
+    attr(p, "limits") <- list(x = log2(xylims[c(xmin, xmax)]), y = log2(xylims[c(ymin, ymax)]))
 
     return(p)
+}
+
+# The names in the diff. expression scatter: the genes that differ the most on each side, up to n, without lateral genes
+# and without those whose name would be drawn over another name or over more than two points. x and y are log2 of the
+# expression, as in the figure.
+diff_expr_names <- function(df, x_var, y_var, limits, n = 10) {
+    df <- df %>%
+        mutate(x = log2(!!sym(x_var)), y = log2(!!sym(y_var)))
+    points <- df
+    df <- df %>%
+        filter(col %in% c("darkred", "darkblue"), !lateral) %>%
+        arrange(desc(abs(diff)))
+    # the size of the names, in units of the axes, in a plot of about 380 x 300 pixels (the smallest usual one)
+    width <- (nchar(df$gene) * 7 + 8) * diff(limits$x) / 380
+    height <- 13 * diff(limits$y) / 300
+    df$left <- rep(FALSE, nrow(df))
+    from <- df$x
+
+    # the points that a name from x0 to x0 + width covers, other than its own
+    n_covered <- function(i, x0) {
+        if (x0 < limits$x[1] || x0 + width[i] > limits$x[2]) {
+            return(Inf)
+        }
+        sum(abs(points$y - df$y[i]) < height / 2 & points$x > x0 & points$x < x0 + width[i] & points$gene != df$gene[i])
+    }
+
+    shown <- integer(0)
+    for (i in seq_len(nrow(df))) {
+        if (sum(df$col[shown] == df$col[i]) >= n) {
+            next
+        }
+        covered <- c(n_covered(i, df$x[i]), n_covered(i, df$x[i] - width[i])) # on the right and on the left of the point
+        if (min(covered) > 2) {
+            next
+        }
+        df$left[i] <- covered[2] < covered[1]
+        from[i] <- if (df$left[i]) df$x[i] - width[i] else df$x[i]
+        overlaps <- abs(df$y[shown] - df$y[i]) < height & from[shown] < from[i] + width[i] & from[i] < from[shown] + width[shown]
+        if (!any(overlaps)) {
+            shown <- c(shown, i)
+        }
+    }
+    df[shown, ]
+}
+
+diff_expr_names_trace <- function(df) {
+    list(
+        type = "scatter",
+        mode = "text",
+        x = as.list(df$x),
+        y = as.list(df$y),
+        text = as.list(paste0("\u00a0", df$gene, "\u00a0")), # (a gap from the point)
+        textposition = as.list(ifelse(df$left, "middle left", "middle right")),
+        textfont = list(size = 11, color = as.list(as.character(df$col))),
+        cliponaxis = FALSE,
+        hoverinfo = "skip", # hover and clicks go to the genes' points
+        showlegend = FALSE,
+        name = "names"
+    )
 }
 
 # The axes and the plotly source of the diff. expression scatter in each comparison mode (req()s the
@@ -273,7 +347,7 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
         df <- diff_expr_plot_df(mc_mc_gene_scatter_df(), input, dataset, mode, metacell_types, group)
 
         df <- df %>%
-            mutate(gene_name = gene_label(gene, dataset(), gene_modules()))
+            mutate(gene_name = gene_label(gene, dataset(), gene_modules()), lateral = gene %in% get_mc_data(dataset(), "lateral_genes"))
 
         p <- plot_mc_mc_gene(
             df,
@@ -308,7 +382,7 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
                 plotly::layout(dragmode = dragmode)
         }
 
-        fig$x$data <- c(list(diff_expr_highlight_trace()), fig$x$data)
+        fig$x$data <- c(list(diff_expr_highlight_trace()), fig$x$data, list(diff_expr_names_trace(diff_expr_names(p$data, xlab, ylab, attr(p, "limits")))))
 
         return(notify_plotly_render(fig))
     }) %>% bindCache(
@@ -329,7 +403,8 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
         globals$plotly_format,
         globals$plotly_width,
         globals$plotly_height,
-        globals$plotly_scale
+        globals$plotly_scale,
+        globals$expr_percent
     )
 }
 

@@ -70,6 +70,7 @@ app_ui <- function(request) {
             ),
             shinydashboardPlus::controlbarItem(
                 "Options",
+                checkboxInput("expr_percent", "Expression in %", value = FALSE),
                 helpText("For the images that the camera button of the plots downloads (it appears at the top of each plot). An empty width or height is the size on the screen."),
                 selectInput("plotly_format", label = "Download format", choices = c("png", "svg", "jpeg", "webp"), selected = "svg"),
                 numericInput("plotly_width", label = "Download width (px)", value = NULL, min = 700, max = 10000, step = 100),

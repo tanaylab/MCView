@@ -47,3 +47,18 @@ plot_size_policy <- function(dims) {
 col2hex <- function(x) {
     grDevices::rgb(t(grDevices::col2rgb(x) / 255))
 }
+
+# Expression (the fraction of a metacell's UMIs) as it is written in axes and hover texts: 1e-03, or 0.1% when the user
+# chose "Expression in %" in the settings. The cache keys of the plots that use it need globals$expr_percent.
+expr_number <- function(x, percent = expr_in_percent()) {
+    if (percent) {
+        paste0(vapply(100 * x, format, "", digits = 2, scientific = FALSE, drop0trailing = TRUE), "%")
+    } else {
+        scales::scientific(x)
+    }
+}
+
+expr_in_percent <- function() {
+    session <- shiny::getDefaultReactiveDomain()
+    !is.null(session) && isTRUE(session$rootScope()$input$expr_percent)
+}
