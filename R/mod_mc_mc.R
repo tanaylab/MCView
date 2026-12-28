@@ -43,6 +43,7 @@ mod_mc_mc_ui <- function(id) {
                         )
                     ),
                     comparison_controls(ns),
+                    uiOutput(ns("groups_note")),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
