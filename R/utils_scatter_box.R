@@ -194,6 +194,9 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
                 plotly::layout(dragmode = dragmode)
         }
 
+        # (small enough for the correlation not to reach the buttons of the plot)
+        if (is_new_look()) fig$x$layout$title$font$size <- 15
+
         fig <- keep_zoom(fig, dataset(), atlas, input$x_axis_type, input$x_axis_var, input$y_axis_type, input$y_axis_var, input$use_atlas_limits, input$gene_gene_fixed_limits, input$use_corrected)
 
         # The legend is below the plot: on its right it took ~40% of the plot's width with long cell
