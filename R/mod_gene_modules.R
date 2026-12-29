@@ -15,7 +15,7 @@ mod_gene_modules_ui <- function(id) {
             generic_column(
                 width = 9,
                 style = previous_style("padding-right:0px;"),
-                heatmap_box(ns("gene_modules_heatmap"), "Gene modules Heatmap", legend_width = 2),
+                heatmap_box(ns("gene_modules_heatmap"), "Gene modules Heatmap", legend_width = 2, find_gene = FALSE),
                 fluidRow(
                     generic_column(
                         width = 6,

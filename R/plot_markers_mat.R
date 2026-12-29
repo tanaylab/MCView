@@ -121,6 +121,7 @@ plot_markers_mat <- function(mat,
                              col_names = FALSE,
                              interleave = TRUE,
                              vertial_gridlines = FALSE,
+                             marked_genes = NULL,
                              separate_gtable = FALSE,
                              values_title = "") {
     min_lfp <- min_lfp %||% -3
@@ -143,6 +144,12 @@ plot_markers_mat <- function(mat,
 
     if (vertial_gridlines) {
         p_mat <- p_mat + geom_hline(yintercept = 1:nrow(mat) - 0.5, color = "gray", size = 0.1)
+    }
+
+    # lines above and below the rows of these genes, since the color of a name is hard to notice among 100 names
+    marked <- match(marked_genes, rownames(mat))
+    if (length(marked) > 0) {
+        p_mat <- p_mat + geom_hline(yintercept = c(marked - 0.5, marked + 0.5), color = "black", size = 0.4)
     }
 
     cell_type_colors <- cell_type_colors %>% select(cell_type, color)

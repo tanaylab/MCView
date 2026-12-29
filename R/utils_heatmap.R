@@ -10,7 +10,8 @@ heatmap_box <- function(id,
                         gene_select_label = "Select on double-click (gene)",
                         gene_select_choices = c("X axis", "Y axis"),
                         legend_width = 2,
-                        height = "80vh") {
+                        height = heatmap_height(),
+                        find_gene = TRUE) {
     ns <- NS(id)
     tagList(
         # Setup clipboard functionality
@@ -126,6 +127,13 @@ heatmap_box <- function(id,
                             title = "What dragging over the heatmap does: 'Zoom' shows only these metacells, and 'Select' selects them, to copy them to the clipboard.",
                             shinyWidgets::radioGroupButtons(ns("brush_action"), "Drag to", choices = c("Zoom", "Select"), selected = "Zoom")
                         ),
+                        if (find_gene) {
+                            div(
+                                class = "mcv-control",
+                                title = "Marks the row of a gene. A gene that is not in the heatmap can be added to it.",
+                                div(class = "mcv-find-gene", shinyWidgets::virtualSelectInput(ns("find_gene"), "Find a gene", choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", dropboxWrapper = "body"))
+                            )
+                        },
                         uiOutput(ns("mat_value_ui"), class = "mcv-control")
                     )
                 },
@@ -589,7 +597,40 @@ heatmap_changes_pending <- function(choices, params, cell_types) {
     pending
 }
 
-heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_type_colors, globals, markers, lfp_range, mode, genes = NULL, highlighted_genes = NULL, height = "80vh") {
+# As high as the window leaves with the header, the title and the controls above it, so that the names of the genes, the
+# heatmap and the bar of the cell types below it are seen together
+heatmap_height <- function() {
+    if (is_new_look()) "calc(max(480px, 100vh - 217px))" else "80vh"
+}
+
+# "Find a gene", above the heatmap: highlights the row of a gene, and offers to add a gene that is not in the heatmap
+find_gene_reactives <- function(input, session, dataset, markers, highlighted_genes, can_add) {
+    observe(update_gene_select(session, "find_gene", dataset(), plain_names = TRUE))
+    observeEvent(input$find_gene, ignoreNULL = FALSE, ignoreInit = TRUE, {
+        gene <- input$find_gene
+        removeNotification(session$ns("gene_not_shown"))
+        if (!isTruthy(gene)) {
+            highlighted_genes(NULL)
+        } else if (gene %in% markers()) {
+            highlighted_genes(gene)
+        } else {
+            highlighted_genes(NULL)
+            showNotification(
+                glue("{gene} is not in the heatmap."),
+                action = if (can_add) actionLink(session$ns("add_found_gene"), "Add it"),
+                id = session$ns("gene_not_shown"), type = "warning", duration = 10
+            )
+        }
+    })
+    observeEvent(input$add_found_gene, {
+        gene <- req(input$find_gene)
+        removeNotification(session$ns("gene_not_shown"))
+        markers(sort(unique(c(markers(), gene))))
+        highlighted_genes(gene)
+    })
+}
+
+heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_type_colors, globals, markers, lfp_range, mode, genes = NULL, highlighted_genes = NULL, height = heatmap_height()) {
     moduleServer(
         id,
         function(input, output, session) {
@@ -988,6 +1029,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             observeEvent(input$copy_metacells_title, copy_metacells())
             if (!is_new_look()) previous_heatmap_sidebar_reactives(input, output, ns, metacell_filter, selected_metacells, copy_metacells)
 
+            # (the rows of the heatmap of the gene modules are modules, and of the other ones genes that have folds)
+            if (is_new_look() && mode != "Gene modules") find_gene_reactives(input, session, dataset, markers, highlighted_genes, can_add = mode == "Markers")
+
             observeEvent(input$highlight_genes, {
                 req(genes_are_selected(input$selected_marker_genes))
                 highlighted_genes(input$selected_marker_genes)
@@ -1137,6 +1181,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         top_cell_type_bar = ncol(m) <= 100,
                         interleave = nrow(m) > 80,
                         vertial_gridlines = mode %in% c("Inner", "Proj", "Stdev"),
+                        marked_genes = if (is_new_look() && mode != "Gene modules") intersect(highlighted_genes(), rownames(m)),
                         separate_gtable = TRUE,
                         values_title = heatmap_values_title(mode)
                     )

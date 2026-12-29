@@ -94,6 +94,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         h4("Interacting With The Heatmap"),
         tags$ul(
             tags$li(strong("Hover"), " - See details about genes and metacells"),
+            if (is_new_look() && mode != "Gene modules") tags$li(strong("Find a gene"), " (above the heatmap) - Mark the row of a gene"),
             tags$li(strong("Double-click"), " - Select the gene and the metacell for the other tabs (Genes, Diff. Expression)"),
             tags$li(strong("Drag"), if (is_new_look()) {
                 " - Zoom into a range of metacells, or select them when 'Drag to' above the heatmap is 'Select'. 'Reset zoom' is in the title of the heatmap."
