@@ -94,12 +94,15 @@ test_that("the expression of a gene and of metacells, observed, corrected or pro
     colnames(corrected) <- c("M1", "M2", "M3")
     local_expression_dataset(projected_mat = projected, projected_mat_sum = c(4, 9, 4), mc_mat_corrected = corrected)
 
-    expect_identical(get_gene_egc("b", "toy"), hand_egc["b", ])
+    # with corrected UMIs, mc_sum has the UMIs of the genes that the atlas also has, and the observed expression is the
+    # fraction of all the UMIs
+    observed_egc <- t(t(mc_data$toy$mc_mat) / colSums(mc_data$toy$mc_mat))
+    expect_equal(get_gene_egc("b", "toy"), observed_egc["b", ])
     expect_identical(get_gene_egc("b", "toy", projected = TRUE), c(M1 = 0 / 4, M2 = 6 / 9, M3 = 1 / 4))
     expect_identical(get_gene_egc("b", "toy", corrected = TRUE), c(M1 = 2 / 8, M2 = 3 / 16, M3 = 0 / 10))
-    expect_identical(get_gene_fp("a", "toy"), (hand_egc["a", ] + 1e-5) / (1 / 8 + 1e-5))
+    expect_equal(get_gene_fp("a", "toy"), (observed_egc["a", ] + 1e-5) / (median(observed_egc["a", ]) + 1e-5))
 
-    expect_identical(get_metacells_egc(c("M3", "M1"), "toy"), hand_egc[, c("M3", "M1")])
+    expect_equal(get_metacells_egc(c("M3", "M1"), "toy"), observed_egc[, c("M3", "M1")])
     expect_identical(get_metacells_egc(c("M2", "M3"), "toy", projected = TRUE), t(t(projected[, c("M2", "M3")]) / c(9, 4)))
     expect_identical(as.vector(get_metacells_egc("M2", "toy", corrected = TRUE)), c(1 / 16, 3 / 16, 4 / 16, 0 / 16))
 

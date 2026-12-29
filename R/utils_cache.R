@@ -712,8 +712,8 @@ get_gg_mc_top_cor_index <- function(dataset, atlas = FALSE) {
 # A dataset that was projected on an atlas has in "mc_sum" only the UMIs of the genes that the atlas also has: these are
 # the sums of the corrected counts, but mc_mat has the UMIs of all the genes.
 get_mc_sum <- function(dataset, atlas = FALSE, corrected = FALSE) {
-    if (!corrected && has_mc_data(dataset, "mc_mat_corrected", atlas = atlas)) {
-        env <- if (atlas) mc_data[[dataset]]$atlas else mc_data[[dataset]]
+    env <- if (atlas) mc_data[[dataset]]$atlas else mc_data[[dataset]]
+    if (!corrected && is.environment(env) && exists("mc_mat_corrected", envir = env, inherits = FALSE)) {
         if (!exists("mc_mat_sum", envir = env, inherits = FALSE)) {
             assign("mc_mat_sum", unname(Matrix::colSums(get_mc_data(dataset, "mc_mat", atlas = atlas))), envir = env)
         }
