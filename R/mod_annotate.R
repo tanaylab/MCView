@@ -145,7 +145,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             # gene selectors
             values <- reactiveValues(file_status = NULL)
             top_correlated_selectors(input, output, session, dataset, metacell_types, ns, gene_modules = gene_modules, selected_cell_types = selected_cell_types)
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
 
             observeEvent(input$metacell_types_fn, {
                 values$file_status <- "uploaded"
@@ -891,7 +891,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observer_mc_select_event("gene_time_mc_plot2_annot", input, cell_type_colors, metacell_types, selected_metacell_types)
 
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
 
             # Projection plots
             output$plot_gene_proj_2d <- render_2d_plotly(

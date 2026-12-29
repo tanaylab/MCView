@@ -137,7 +137,7 @@ cell_type_plot_min_height <- function(x_names = NULL, y_names = NULL, panels = l
 }
 
 # The plotly figure of a plot of cell_type_gene_boxplot(), cell_type_metadata_boxplot() or cell_type_metadata_confusion()
-cell_type_plotly <- function(p, source = "cell_type_boxplot") {
+cell_type_plotly <- function(p, source = "cell_type_boxplot", point_size = 1) {
     info <- attr(p, "cell_type_plot")
     min_height <- info$min_height
     # (the size is for the distances between the panels. The plot has the size of its box, and at least min_height)
@@ -170,7 +170,8 @@ cell_type_plotly <- function(p, source = "cell_type_boxplot") {
 
     fig$x$data <- purrr::discard(fig$x$data, ~ is.null(.x$type)) # (of geom_blank())
     has_points <- any(purrr::map_lgl(fig$x$data, ~ !is.null(.x$customdata)))
-    point_size <- if (nrow(p$data) > 5000) 4 else 5
+    # in pixels, and smaller than in the scatter plots, as each cell type has a narrow column
+    point_size <- max(if (nrow(p$data) > 5000) 4 else 5, round(2.65 * point_size, 1))
     fig$x$data <- purrr::map(fig$x$data, function(tr) {
         if (identical(tr$type, "box")) {
             # (its hover would show the values in the units of the axis: their log2, when the axis is logarithmic)

@@ -141,7 +141,7 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                         left_join(metacell_types(), by = "metacell") %>%
                         ggplot(aes(x = x, y = y, fill = cell_type)) +
                         geom_segment(data = graph, inherit.aes = FALSE, aes(x = x_mc1, y = y_mc1, xend = x_mc2, yend = y_mc2), color = "black", size = 0.1) +
-                        geom_point(size = initial_proj_point_size(dataset()), shape = 21, color = "black", stroke = 0.1) +
+                        geom_point(size = initial_proj_point_size(dataset(), 900, 700), shape = 21, color = "black", stroke = 0.1) +
                         scale_fill_manual(values = ct) +
                         theme_void() +
                         theme(legend.position = "none") +

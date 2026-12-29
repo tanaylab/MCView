@@ -324,15 +324,13 @@ axis_vars_ok <- function(dataset, input, md_id, gene_modules, axes = c("x_axis",
     return(all(vars_ok))
 }
 
-scatter_selectors <- function(ns, dataset, output, globals, prefix = "gene_gene") {
+scatter_selectors <- function(ns, dataset, input, output, session, prefix = "gene_gene", plot_id = "plot_gene_gene_mc", atlas = FALSE) {
     output[[glue("{prefix}_log_labels_ui")]] <- renderUI({
         checkboxInput(ns("log_labels"), "Log2", value = default_scatters_log_labels(dataset()))
     })
 
-    output[[glue("{prefix}_point_size_ui")]] <- renderUI({
-        req(globals$screen_width)
-        req(globals$screen_height)
-        numericInput(ns(glue("{prefix}_point_size")), label = "Point size", value = initial_scatters_point_size(dataset(), globals$screen_width, globals$screen_height), min = 0.05, max = 3, step = 0.1)
+    output[[glue("{prefix}_point_size_ui")]] <- point_size_input(input, session, dataset, glue("{prefix}_point_size"), plot_id, function(width, height) {
+        initial_scatters_point_size(dataset(), width, height, atlas = atlas)
     })
 
     output[[glue("{prefix}_stroke_ui")]] <- renderUI({

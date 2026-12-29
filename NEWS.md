@@ -17,6 +17,7 @@
 
 ## New in both looks
 
+* Points of metacells are larger, and their size follows the size of the plot and the number of metacells. A size that is set in the config (`scatters_point_size`, `projection_point_size`) or by the user is kept.
 * Diff. Expression: "Metadata" compares the metacells of two categories of a metadata field (e.g. treated and control), or of one and all the others, optionally only within chosen cell types.
 * Diff. Expression: the plot names the genes that differ the most, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
 * Query: metacells can be selected in the type predictions by dragging or by cell type, compared with the atlas, copied and zoomed into (#124).
@@ -26,6 +27,7 @@
 
 ## Fixed
 
+* The text of the heatmaps' legend is sharper.
 * Inner-fold and Outliers: genes with a high fold in some metacells were missing when their folds sum to a negative number (e.g. GNLY and NKG7 in PBMC).
 * Query: the red line of the correction factor was in the wrong place. Metacells whose cell type has no color in the atlas are shown, in gray. "Use corrected" says when a gene is not in the atlas, instead of showing zero.
 * A cell type with two rows in the file of colors counted its metacells twice.

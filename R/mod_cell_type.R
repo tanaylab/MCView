@@ -385,6 +385,9 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
                 validate(need(input[[id]], glue("Select at least one {what} on the left.")))
             }
 
+            point_size <- plot_point_size(session, dataset, "cell_type_boxplot", function(width, height) {
+                adaptive_point_size(length(get_mc_data(dataset(), "mc_sum")), width, height)
+            })
             output$cell_type_boxplot <- plotly::renderPlotly({
                 req(input$boxplot_axis_type)
                 req(dataset())
@@ -553,14 +556,14 @@ mod_cell_type_server <- function(id, dataset, metacell_types, cell_type_colors, 
 
                 validate(need(p, "No metacells are in both the selected cell types and the selected categories."))
 
-                fig <- cell_type_plotly(p) %>%
+                fig <- cell_type_plotly(p, point_size = point_size()) %>%
                     points_to_WebGL() %>%
                     sanitize_plotly_buttons() %>%
                     sanitize_plotly_download(globals)
 
                 return(fig)
             }) %>% bindCache(
-                dataset(), metacell_types(), cell_type_colors(), chosen_cell_types(), input$boxplot_axis_type, input$boxplot_axis_var,
+                req(point_size()), dataset(), metacell_types(), cell_type_colors(), chosen_cell_types(), input$boxplot_axis_type, input$boxplot_axis_var,
                 # (bindCache caches the messages and req() failures too: see need_selected())
                 if (length(chosen_cell_types()) == 0) list(shown$boxplot_cell_types, shown$cell_type_filter),
                 if (isTRUE(input$x_axis_type == "metadata") && length(input$x_axis_categories) == 0) isTRUE(shown$x_axis_categories),

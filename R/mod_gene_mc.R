@@ -75,7 +75,7 @@ mod_gene_mc_server <- function(id, dataset, metacell_types, cell_type_colors, ge
             mod_gene_mc_plotly_observers(input, session)
             mod_gene_mc_globals_observers(input, session, globals, dataset)
 
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
 
             clipboard_changed <- clipboard_changed_2d_reactive(input, globals)
@@ -219,7 +219,7 @@ atlas_gene_gene <- function(input, output, session, dataset, metacell_types, cel
         return(mods)
     })
 
-    scatter_selectors(ns, dataset, output, globals, prefix = "atlas_gene_gene")
+    scatter_selectors(ns, dataset, input, output, session, prefix = "atlas_gene_gene", plot_id = "atlas_plot_gene_gene_mc", atlas = TRUE)
 
     # Metadata/Metadata plots
     render_axis_select_ui("atlas_x_axis", "X axis", "atlas_x_axis_select", md_choices = dataset_metadata_fields_numeric(dataset(), atlas = TRUE), md_selected = dataset_metadata_fields_numeric(dataset(), atlas = TRUE)[1], selected_gene = default_gene1, input = input, output = output, ns = ns, dataset = dataset, gene_modules = gene_modules, session = session, atlas = TRUE)

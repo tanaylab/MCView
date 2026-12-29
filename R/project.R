@@ -202,9 +202,9 @@ create_project_config_file <- function(project_dir,
     # Append default commented parameters if they're not in other_params
     default_params <- c(
         "min_d: 0.3 # default minimal edge distance to show in projection plots",
-        "projection_point_size: 1 # Default size for projection points",
+        "projection_point_size: 1 # Size of the projection points. By default it follows the size of the plot",
         "projection_stroke: 0.1 # Default line stroke for projection points",
-        "scatters_point_size: 2 # Default size for scatter plot (such as gene gene plots)",
+        "scatters_point_size: 2 # Size of the points in scatter plots (such as gene gene plots). By default it follows the size of the plot",
         "scatters_stroke_size: 0.1 # Default line stroke for scatter plot (such as gene gene plots)",
         "scatters_log_labels: false # Logarithmic scale for scatter plot labels",
         paste0(heatmap_metadata_option, ": [\"age\", \"sex\"] # Metadata fields that the heatmaps show at the start")

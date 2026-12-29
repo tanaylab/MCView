@@ -1118,8 +1118,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             # The genes legend above the cell types legend, laid out to fit the plot (see heatmap_legend_grob()).
-            # The legend is drawn at the exact size of the output rather than at a size of plot_size_policy that
-            # the browser scales down, so that its text keeps its size and it fills the height of the heatmap.
+            # The legend is drawn at the proportions of the output rather than at a size of plot_size_policy, so that its text
+            # keeps its size and it fills the height of the heatmap. It has twice the pixels of the output (and res), as the
+            # letters of such small text are uneven otherwise.
             output$markers_legend <- renderPlot(
                 {
                     req(cell_type_colors())
@@ -1138,8 +1139,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     size <- grDevices::dev.size("in")
                     cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2], metadata = legend_metadata()))
                 },
-                res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, legend_metadata(), is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
+                res = 2 * 96
+            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, legend_metadata(), is_new_look(), sizePolicy = function(dims) pmax(2 * round(dims), 1))
 
             # We use this reactive in order to invalidate the cache only when input$filter_by_clipboard is TRUE
             clipboard_changed <- reactive({

@@ -75,20 +75,53 @@ connect_gene_plots <- function(input, output, session, ns, source) {
     })
 }
 
-initial_scatters_point_size <- function(dataset, screen_width = NULL, screen_height = NULL, weight = 2, atlas = FALSE) {
+# width, height: of the plot, in pixels
+initial_scatters_point_size <- function(dataset, width = 600, height = 450, atlas = FALSE) {
     if (!is.null(config$datasets[[dataset]]$scatters_point_size)) {
         return(config$datasets[[dataset]]$scatters_point_size)
     } else if (!is.null(config$scatters_point_size)) {
         return(config$scatters_point_size)
     }
-    n_metacells <- length(get_mc_data(dataset, "mc_sum", atlas = atlas))
-    screen_width <- screen_width %||% 1920
-    screen_height <- screen_height %||% 1080
-    desired_area <- screen_width * screen_height / (n_metacells * 2000) * weight
-    size_pixels <- sqrt(desired_area / pi)
+    adaptive_point_size(length(get_mc_data(dataset, "mc_sum", atlas = atlas)), width, height)
+}
 
+# The size of points (of ggplot2) that grows with the plot and shrinks with the number of points: 2 for 2,000 metacells in a
+# plot of 660 x 505 pixels
+adaptive_point_size <- function(n_points, width, height) {
+    size <- 0.1535 * sqrt(width * height / n_points)
     # rounded: the size is in the cache key of the plots and shown in the point size input
-    return(round(max(1, min(2, size_pixels * 2)) * 4) / 4)
+    round(max(1, min(2.5, size)) * 4) / 4
+}
+
+# A point size that follows the size of a plot (output_id). initial_size: a function of the width and the height of the plot.
+# changed_by_user: whether to keep the current size (a function of it), unless the dataset changes.
+plot_point_size <- function(session, dataset, output_id, initial_size, changed_by_user = function(size) FALSE) {
+    size <- reactiveVal()
+    size_dataset <- NULL
+    observe({
+        output <- paste0("output_", session$ns(output_id))
+        width <- req(session$clientData[[paste0(output, "_width")]])
+        height <- req(session$clientData[[paste0(output, "_height")]])
+        req(width > 0, height > 0)
+        new_size <- initial_size(width, height)
+        if (identical(size_dataset, dataset())) {
+            # small changes don't draw the plot again
+            req(!isolate(changed_by_user(size())), abs(new_size - isolate(size())) >= 0.5)
+        }
+        size_dataset <<- dataset()
+        size(new_size)
+    })
+    size
+}
+
+# The input of the point size, whose default follows the size of the plot until the user changes it
+point_size_input <- function(input, session, dataset, input_id, output_id, initial_size) {
+    size <- plot_point_size(session, dataset, output_id, initial_size, function(size) {
+        !is.null(input[[input_id]]) && !isTRUE(all.equal(input[[input_id]], size))
+    })
+    renderUI({
+        numericInput(session$ns(input_id), label = "Point size", value = req(size()), min = 0.05, max = 5, step = 0.1)
+    })
 }
 
 initial_scatters_stroke <- function(dataset) {

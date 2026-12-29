@@ -291,13 +291,38 @@ test_that("order_mc_by_most_var_genes orders all the metacells when some have to
     expect_setequal(tail(ord, 2), c(4, 17))
 })
 
-test_that("initial point sizes take a few values", {
-    sizes <- c(
-        purrr::map_dbl(c(1280, 1440, 1920, 2560, 3840), ~ initial_proj_point_size_value(588, .x, .x * 9 / 16, weight = 0.6)),
-        purrr::map_dbl(c(1280, 1440, 1920, 2560, 3840), ~ initial_proj_point_size_value(5320, .x, .x * 9 / 16))
-    )
-    expect_true(all(sizes * 4 == round(sizes * 4)))
-    expect_true(all(sizes >= 1 & sizes <= 3))
+test_that("the size of points follows the size of the plot and the number of points", {
+    expect_equal(adaptive_point_size(1961, 660, 505), 2)
+    expect_gt(adaptive_point_size(1961, 900, 700), 2)
+    expect_lt(adaptive_point_size(5000, 660, 505), 2)
+    sizes <- purrr::map2_dbl(c(100, 588, 5320, 25000), c(300, 600, 900, 1800), ~ adaptive_point_size(.x, .y, .y * 0.7))
+    expect_true(all(sizes * 4 == round(sizes * 4))) # a few values, as they are in the cache keys
+    expect_true(all(sizes >= 1 & sizes <= 2.5))
+})
+
+test_that("the default point size follows the plot until the user changes it", {
+    clientData <- shiny::reactiveValues(output_plot_width = 660, output_plot_height = 505)
+    dataset <- shiny::reactiveVal("a")
+    shiny::testServer(function(input, output, session) {
+        fake_session <- list(clientData = clientData, ns = identity)
+        size <- plot_point_size(fake_session, dataset, "plot", function(w, h) adaptive_point_size(1961, w, h), function(size) !is.null(input$size) && input$size != size)
+    }, {
+        session$flushReact()
+        expect_equal(size(), 2)
+        clientData$output_plot_width <- 700 # a small change
+        session$flushReact()
+        expect_equal(size(), 2)
+        clientData$output_plot_width <- 1200
+        session$flushReact()
+        expect_equal(size(), 2.5)
+        session$setInputs(size = 1.3)
+        clientData$output_plot_width <- 300
+        session$flushReact()
+        expect_equal(size(), 2.5)
+        dataset("b")
+        session$flushReact()
+        expect_equal(size(), 1.25)
+    })
 })
 
 test_that("sum_columns_by_group matches summing the columns of each group", {

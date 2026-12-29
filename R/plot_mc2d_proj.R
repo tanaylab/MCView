@@ -535,24 +535,15 @@ proj_color_var <- function(input) {
     )
 }
 
-initial_proj_point_size <- function(dataset, screen_width = NULL, screen_height = NULL, weight = 1, atlas = FALSE) {
+# width, height: of the plot, in pixels. weight: of the size that is set in the config.
+initial_proj_point_size <- function(dataset, width = 600, height = 450, weight = 1, atlas = FALSE) {
     if (!is.null(config$datasets[[dataset]]$projection_point_size)) {
         return(config$datasets[[dataset]]$projection_point_size * weight)
     } else if (!is.null(config$projection_point_size)) {
         return(config$projection_point_size * weight)
     }
-    n_metacells <- length(get_mc_data(dataset, "mc_sum", atlas = atlas))
-    initial_proj_point_size_value(n_metacells, screen_width, screen_height, weight)
-}
-
-initial_proj_point_size_value <- function(n_metacells, screen_width = NULL, screen_height = NULL, weight = 1) {
-    screen_width <- screen_width %||% 1920
-    screen_height <- screen_height %||% 1080
-    desired_area <- (screen_width * screen_height) / (n_metacells * 100) * weight
-    size_pixels <- sqrt(desired_area / pi)
-
-    # rounded: the size is in the cache key of the plots and shown in the point size input
-    return(round(max(1, min(3, size_pixels)) * 4) / 4)
+    # (smaller than in the scatter plots, as the metacells are close to each other. A wide plot has empty sides.)
+    adaptive_point_size(length(get_mc_data(dataset, "mc_sum", atlas = atlas)) * 1.5, min(width, 1.3 * height), height)
 }
 
 initial_proj_stroke <- function(dataset) {

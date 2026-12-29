@@ -140,7 +140,7 @@ plot_box_sidebar_css <- function() {
     )))))
 }
 
-projection_selectors <- function(ns, dataset, output, input, gene_modules, globals, session, weight = 1, atlas = FALSE) {
+projection_selectors <- function(ns, dataset, output, input, gene_modules, globals, session, weight = 1, atlas = FALSE, plot_id = "plot_gene_proj_2d") {
     observe({
         update_gene_select(session, "color_proj_gene", dataset(), selected = default_gene1, atlas = atlas)
 
@@ -213,11 +213,8 @@ projection_selectors <- function(ns, dataset, output, input, gene_modules, globa
     })
 
     # Point size selectors
-    output$point_size_ui <- renderUI({
-        req(globals$screen_height)
-        req(globals$screen_width)
-        req(dataset())
-        numericInput(ns("point_size"), label = "Point size", value = initial_proj_point_size(dataset(), globals$screen_width, globals$screen_height, weight = weight, atlas = atlas), min = 0.1, max = 3, step = 0.1)
+    output$point_size_ui <- point_size_input(input, session, dataset, "point_size", plot_id, function(width, height) {
+        initial_proj_point_size(dataset(), width, height, weight = weight, atlas = atlas)
     })
 
     output$stroke_ui <- renderUI({
