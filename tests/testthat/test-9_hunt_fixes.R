@@ -58,3 +58,20 @@ test_that("a second click acts only after another selection", {
         expect_true(new_rows())
     })
 })
+
+test_that("the functions that the package calls exist", {
+    skip_if_not_installed("codetools")
+    ns <- asNamespace("MCView")
+    missing <- purrr::map(ls(ns), function(name) {
+        f <- get(name, ns)
+        # (rv is a copy of shiny::reactiveValues)
+        if (!is.function(f) || !identical(environment(f), ns) || name == "rv") {
+            return(NULL)
+        }
+        purrr::discard(codetools::findGlobals(f, merge = FALSE)$functions, exists, envir = ns, mode = "function")
+    }) %>%
+        unlist() %>%
+        unique()
+    # := is of rlang, and the others of the metacell package, which import_dataset_metacell1() loads
+    expect_equal(grep("^(:=|scdb_.*|mctnetwork_.*)$", missing, value = TRUE, invert = TRUE), character(0))
+})

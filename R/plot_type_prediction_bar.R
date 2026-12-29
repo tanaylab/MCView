@@ -62,6 +62,22 @@ plot_type_predictions <- function(fracs_mat, atlas_colors, metacell_types, cell_
     structure(list(p = p_fracs, build = build, gtable = gtable), class = "gt_custom")
 }
 
+# The plot of all the metacells, without selecting (Projection QC)
+plot_type_predictions_bar <- function(dataset, metacell_types, cell_type_colors) {
+    renderPlot(
+        {
+            req(has_atlas(dataset()))
+            plot_type_predictions(
+                type_predictions_mat(dataset()),
+                get_mc_data(dataset(), "cell_type_colors", atlas = TRUE) %>% select(cell_type, color) %>% deframe(),
+                metacell_types(),
+                cell_type_colors() %>% select(cell_type, color) %>% deframe()
+            )
+        },
+        res = 92
+    ) %>% bindCache(req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
+}
+
 type_predictions_controls <- function(ns) {
     tagList(
         div(

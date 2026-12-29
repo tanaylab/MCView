@@ -276,7 +276,7 @@ test_that("the correlation heatmap uses the chosen metacells and masks low corre
     plot <- function(...) plot_correlation_heatmap(cors, genes[1:2], "toy", ...)
     ht <- plot(metacells = metacells)
     egc <- t(data$mc_mat[genes, metacells]) / data$mc_sum[metacells]
-    expect_equal(ht@matrix[genes, genes], stats::cor(egc))
+    expect_equal(ht@matrix[genes, genes], stats::cor(log2(egc + 1e-5)))
 
     colors <- function(ht, x) substr(ht@matrix_color_mapping@col_fun(x), 1, 7)
     expect_true(all(colors(ht, c(-0.2, 0.2)) != "#FFFFFF"))
