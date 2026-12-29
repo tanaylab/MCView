@@ -138,7 +138,7 @@ calc_obs_exp_type_df <- function(dataset, cell_type, metacell_types, diff_thresh
 }
 
 
-mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA = NULL, groupB = NULL) {
+mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA = NULL, groupB = NULL, metadata_groups = NULL) {
     reactive({
         req(input$mode)
         if (!is.null(input$filter_by_clipboard) && input$filter_by_clipboard && length(globals$clipboard) > 0) {
@@ -195,6 +195,13 @@ mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, meta
             }
 
             calc_ct_ct_gene_df(dataset(), "Group A", "Group B", group_types_df)
+        } else if (input$mode == "Metadata") {
+            req(metadata_groups)
+            groups <- metadata_groups()
+            calc_ct_ct_gene_df(dataset(), "Group A", "Group B", bind_rows(
+                tibble(metacell = groups$a, cell_type = "Group A"),
+                tibble(metacell = groups$b, cell_type = "Group B")
+            ))
         }
     }) %>% bindCache(
         # the comparison of two cell types or groups of a large dataset takes seconds
@@ -203,6 +210,7 @@ mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, meta
         if (isTRUE(input$mode == "MCs")) list(input$metacell1, input$metacell2),
         if (isTRUE(input$mode == "Types")) list(input$metacell1, input$metacell2, cell_type_colors()$cell_type, metacell_types()),
         if (isTRUE(input$mode == "Groups")) list(if (!is.null(groupA)) groupA(), if (!is.null(groupB)) groupB(), is_new_look()),
+        if (isTRUE(input$mode == "Metadata") && !is.null(metadata_groups)) metadata_groups()[c("a", "b")],
         # the metacells (all the modes check that the compared ones exist)
         metacell_types()$metacell,
         if (isTRUE(input$filter_by_clipboard)) list(TRUE, globals$clipboard)

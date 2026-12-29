@@ -72,7 +72,7 @@ clicked_gene_links <- function(input, output, session, dataset, mc_mc_gene_scatt
 
     # (the source of the plot is by the mode, see diff_expr_plot_axes())
     clicked_point <- reactive({
-        sources <- c("MCs" = "mc_mc_plot", "Types" = "ct_ct_plot", "Groups" = "grp_grp_plot")
+        sources <- c("MCs" = "mc_mc_plot", "Types" = "ct_ct_plot", "Groups" = "grp_grp_plot", "Metadata" = "grp_grp_plot")
         plotly::event_data("plotly_click", source = sources[[req(input$mode)]], priority = "event")
     })
     observeEvent(clicked_point(), clicked_gene(plotly_event_ids(clicked_point())[1]))

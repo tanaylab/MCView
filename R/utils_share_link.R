@@ -8,7 +8,8 @@ link_tab <- function(url_search, dataset) {
 # What the link says about an input of the tab, or NULL
 link_param <- function(session, id) {
     params <- parseQueryString(isolate(session$clientData$url_search) %||% "")
-    if (identical(session$ns(id), paste0(params$tab, "-", id))) params[[id]]
+    # (several values are given as several parameters of this name)
+    if (identical(session$ns(id), paste0(params$tab, "-", id))) unlist(params[names(params) == id], use.names = FALSE)
 }
 
 # The value that the link gives to an input of the tab that is rendered with its choices, or default when it gives none or it
@@ -23,11 +24,9 @@ link_value <- function(session, id, choices, default) {
     # (rendered again before the browser sent its value, or in another mode: tell only the first time)
     first <- !(id %in% session$userData$link_values)
     session$userData$link_values <- union(session$userData$link_values, id)
-    if (value %in% choices) {
-        return(value)
+    missing <- setdiff(value, choices)
+    if (first && length(missing) > 0) {
+        showNotification(glue("\"{paste(missing, collapse = '\", \"')}\", which is in the link, is not in this app"), type = "warning", duration = 8)
     }
-    if (first) {
-        showNotification(glue("\"{value}\", which is in the link, is not in this app"), type = "warning", duration = 8)
-    }
-    default
+    if (length(missing) < length(value)) intersect(value, choices) else default
 }
