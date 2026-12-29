@@ -16,6 +16,21 @@ get_md_attribute <- function(dataset, md, attr, default, atlas = FALSE) {
 }
 
 
+# The categories of a categorical metadata field in the order to show them: the order of its colors, when the project has
+# colors for it, and otherwise natural order (day 1, 2, 10). Colors in the order of sort() (1, 10, 2) don't say that
+# somebody chose an order, so they are replaced by the natural order, as in cell_types_display_order().
+# Without missing and empty values.
+metadata_category_order <- function(dataset, field) {
+    categories <- unique(as.character(get_mc_data(dataset, "metadata")[[field]]))
+    categories <- categories[!is.na(categories) & categories != ""]
+    categories <- categories[natural_order_cell_types(categories, decimals = TRUE)]
+    with_color <- intersect(as.character(names(get_md_attribute(dataset, field, NULL, NULL))), categories)
+    if (!is.unsorted(order(with_color))) {
+        return(categories)
+    }
+    c(with_color, setdiff(categories, with_color))
+}
+
 # chameleon::distinct_colors(n) depends only on n, and takes ~0.03 s for 100 colors and ~0.25 s for 1000. Fields without
 # stored colors get their colors on every coloring by them, in every session: keep the colors of each n in the process.
 distinct_colors_cache <- new.env(parent = emptyenv())

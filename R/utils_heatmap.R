@@ -272,7 +272,7 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
                 shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
             ),
             div(
-                title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values. ",
+                title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values, which are then shown below the heatmap. Metacells of the same category are ordered by the clustering. With 'Force cell type', this is the order within each cell type.",
                 style = "cursor: help;",
                 shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
             )
@@ -335,7 +335,9 @@ heatmap_matrix_reactives <- function(ns, input, output, session, dataset, metace
     })
 
     observe({
-        shinyWidgets::updateVirtualSelect(session = session, inputId = "metadata_order_var", choices = c("Hierarchical-Clustering", dataset_metadata_fields_numeric(dataset())), selected = "Hierarchical-Clustering")
+        # (the columns of the Outliers heatmap are cells, which have no metadata)
+        categorical_fields <- if (mode != "Outliers") dataset_metadata_fields_categorical(dataset())
+        shinyWidgets::updateVirtualSelect(session = session, inputId = "metadata_order_var", choices = c("Hierarchical-Clustering", dataset_metadata_fields_numeric(dataset()), categorical_fields), selected = "Hierarchical-Clustering")
         shinyWidgets::updateVirtualSelect(session = session, inputId = "metadata_order_cell_type_var", choices = c("Hierarchical-Clustering", "Colors table", dataset_metadata_fields_numeric(dataset())), selected = "Hierarchical-Clustering")
     })
 
@@ -671,6 +673,12 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 applied_params()[c("selected_cell_types", "force_cell_type", "metadata_order_cell_type_var", "metadata_order_var", "enable_categorical_filter", "categorical_filter_field", "categorical_filter_values")]
             }
 
+            # The metadata fields of the annotation bars: the chosen ones, and the one that orders the metacells
+            shown_metadata <- function() {
+                order_field <- if (mode != "Outliers") intersect(applied_params()$metadata_order_var, dataset_metadata_fields(dataset()))
+                union(applied_params()$selected_md, order_field)
+            }
+
             # A clustering of many metacells is computed in a background process: until it is done mat() stops with a
             # "clustering_running" condition, which leaves the heatmap as being recalculated. This one is then invalidated: it
             # is in the keys of the cached mat() and heatmap, which react only to them, and doesn't change the keys.
@@ -774,7 +782,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         m <- m[, intersect(colnames(m), metacell_filter()), drop = FALSE]
                     }
                     if (input$include_metadata) {
-                        metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
+                        metadata <- get_markers_metadata(dataset, shown_metadata(), metacell_types, globals)
                         ct_m <- metacell_types() %>%
                             select(metacell, cell_type) %>%
                             deframe()
@@ -1145,7 +1153,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     m <- filter_heatmap_by_metacell(m, metacell_filter())
                     # (all that the message depends on is in the key of the cache)
                     validate(need(ncol(m) > 0, no_metacells_message(metacell_types(), cell_type_colors(), shown_filters())))
-                    metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
+                    metadata <- get_markers_metadata(dataset, shown_metadata(), metacell_types, globals)
 
                     req(nrow(m) > 0)
                     gene_colors <- get_gene_colors(
@@ -1296,7 +1304,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         mc_age
                     )
 
-                    metadata <- get_markers_metadata(dataset, applied_params()$selected_md, metacell_types, globals)
+                    metadata <- get_markers_metadata(dataset, shown_metadata(), metacell_types, globals)
                     if (!is.null(metadata)) {
                         mc_md <- metadata %>%
                             filter(metacell == !!metacell) %>%
@@ -1386,7 +1394,7 @@ get_metacell_by_heatmap_coord <- function(m, coord) {
 }
 
 get_markers_metadata <- function(dataset, selected_md, metacell_types, globals) {
-    if (!is.null(selected_md)) {
+    if (length(selected_md) > 0) {
         metadata <- get_mc_data(dataset(), "metadata")
         if (is.null(metadata)) {
             metadata <- metacell_types() %>% select(metacell)
