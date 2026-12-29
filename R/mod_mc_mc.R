@@ -15,7 +15,7 @@ mod_mc_mc_ui <- function(id) {
     tagList(
         fluidRow(
             generic_column(
-                width = 5,
+                width = 6,
                 generic_box(
                     title = title_with_help("Diff. Expression", ns, "diff_expr"),
                     status = "primary",
@@ -57,7 +57,7 @@ mod_mc_mc_ui <- function(id) {
                 )
             ),
             generic_column(
-                width = 7,
+                width = 6,
                 generic_box(
                     id = ns("metacell_projection"),
                     title = "2D Projection",

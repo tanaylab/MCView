@@ -382,6 +382,11 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
                 plotly::layout(dragmode = dragmode)
         }
 
+        # what the colors mean, as large as the tick labels, and from the left end, which a narrow plot doesn't cut
+        if (is_new_look()) {
+            fig$x$layout$title[c("font", "x", "xref", "xanchor")] <- list(list(size = 12, color = "#1f2a33"), 0, "container", "left")
+        }
+
         fig$x$data <- c(list(diff_expr_highlight_trace()), fig$x$data, list(diff_expr_names_trace(diff_expr_names(p$data, xlab, ylab, attr(p, "limits")))))
 
         return(notify_plotly_render(fig))
@@ -404,7 +409,8 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
         globals$plotly_width,
         globals$plotly_height,
         globals$plotly_scale,
-        globals$expr_percent
+        globals$expr_percent,
+        is_new_look()
     )
 }
 
