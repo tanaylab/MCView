@@ -32,6 +32,7 @@ scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_sele
         ),
         plot_controls(
             axis_selector("x_axis", "X axis", x_selected, ns),
+            actionButton(ns("swap_axes"), NULL, icon = icon("right-left"), class = "mcv-swap", title = "Swap the X and Y axes", `aria-label` = "Swap the X and Y axes"),
             axis_selector("y_axis", "Y axis", y_selected, ns),
             axis_selector("color_by", "Color", color_selected, ns)
         ),
@@ -59,6 +60,14 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
             showNotification("Cell type selection updated", type = "message")
         })
     }
+
+    observeEvent(input$swap_axes, {
+        axis <- function(axis) list(type = req(input[[glue("{axis}_type")]]), var = req(input[[glue("{axis}_var")]]))
+        x <- axis("x_axis")
+        y <- axis("y_axis")
+        select_axis_gene(session, input, "x_axis", y$var, y$type)
+        select_axis_gene(session, input, "y_axis", x$var, x$type)
+    })
 
     observeEvent(input$filter_by_clipboard_scatter, {
         if (input$filter_by_clipboard_scatter && length(globals$clipboard) == 0) {
@@ -334,24 +343,24 @@ render_axis_select_ui <- function(axis, title, output_id, md_choices, md_selecte
     cell_types <- rlang::enquo(cell_types)
     observe({
         req(input[[glue("{axis}_type")]])
+        # what was chosen for the axis from elsewhere, e.g. from a list of correlated genes (see select_axis_gene())
+        chosen <- session$userData$axis_genes[[session$ns(axis)]]
+        session$userData$axis_genes[[session$ns(axis)]] <- NULL
         if (input[[glue("{axis}_type")]] == "Metadata") {
             shinyWidgets::updateVirtualSelect(
                 session = session,
                 inputId = glue("{axis}_var"),
                 # (NULL would leave the previous choices, e.g. the genes)
                 choices = rlang::eval_tidy(md_choices) %||% character(0),
-                selected = rlang::eval_tidy(md_selected),
+                selected = chosen %||% rlang::eval_tidy(md_selected),
                 label = title
             )
         } else if (input[[glue("{axis}_type")]] == "Gene") {
-            # a gene that was chosen for the axis from a list of correlated genes (see select_axis_gene())
-            chosen <- session$userData$axis_genes[[session$ns(axis)]]
-            session$userData$axis_genes[[session$ns(axis)]] <- NULL
             update_gene_select(session, glue("{axis}_var"), dataset(), selected = chosen %||% selected_gene, label = title, atlas = atlas)
         } else if (input[[glue("{axis}_type")]] == "Gene module") {
             # keep the chosen module when the modules are edited
             modules <- levels(gene_modules()$module)
-            current <- isolate(input[[glue("{axis}_var")]])
+            current <- chosen %||% isolate(input[[glue("{axis}_var")]])
             shinyWidgets::updateVirtualSelect(
                 session = session,
                 inputId = glue("{axis}_var"),

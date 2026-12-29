@@ -271,8 +271,9 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
     )
 }
 
-# Show a gene on an axis, also when the axis shows metadata or a gene module ("color_proj": the color of the 2D projection)
-select_axis_gene <- function(session, input, axis, gene) {
+# Show a gene on an axis, also when the axis shows metadata or a gene module ("color_proj": the color of the 2D projection).
+# type: what `gene` is, when it is not a gene, as in the buttons of the axis
+select_axis_gene <- function(session, input, axis, gene, type = "Gene") {
     req(gene)
     if (axis == "color_proj") {
         shinyWidgets::updateVirtualSelect(session = session, inputId = "color_proj_gene", selected = gene)
@@ -280,12 +281,12 @@ select_axis_gene <- function(session, input, axis, gene) {
         return(invisible(NULL))
     }
     type_id <- glue("{axis}_type")
-    if (identical(input[[type_id]], "Gene")) {
+    if (identical(input[[type_id]], type)) {
         shinyWidgets::updateVirtualSelect(session = session, inputId = glue("{axis}_var"), selected = gene)
     } else {
-        # render_axis_select_ui() selects the gene when it fills the axis with the genes
+        # render_axis_select_ui() selects it when it fills the axis with the choices of the type
         session$userData$axis_genes[[session$ns(axis)]] <- gene
-        shinyWidgets::updatePrettyRadioButtons(session, type_id, selected = "Gene")
+        shinyWidgets::updatePrettyRadioButtons(session, type_id, selected = type)
     }
 }
 

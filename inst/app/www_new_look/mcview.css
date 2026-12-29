@@ -1396,6 +1396,32 @@ pre {
     flex: 0 0 auto;
 }
 
+/* the button that swaps the axes, in line with their labels: it takes no width from their buttons */
+.mcv-swap {
+    flex: none;
+    width: 28px;
+    height: 24px;
+    margin: -5px -8px 0 -32px;
+    padding: 0;
+    z-index: 1;
+}
+
+/* "Find a gene": the label is beside the selector */
+.mcv-find-gene .shiny-input-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mcv-find-gene .control-label {
+    flex: none;
+    margin: 0;
+}
+
+.mcv-find-gene .vscomp-wrapper {
+    width: 170px;
+}
+
 /* The two metacells or cell types of a comparison, with the button that swaps them between them */
 .mcv-comparison {
     flex: 1 1 100%;
