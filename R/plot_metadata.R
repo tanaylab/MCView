@@ -108,6 +108,12 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
         colors <- colors %||% get_metadata_colors(dataset, md, metadata = metadata)
     }
 
+    # plotly draws no trace for metacells without a value
+    if (md != "Cell type" && anyNA(mc2d_df$value) && !all(is.na(mc2d_df$value))) {
+        mc2d_df <- mc2d_df %>% mutate(value = forcats::fct_na_value_to_level(factor(value), "no value"))
+        colors <- c(unlist(colors), "no value" = no_value_color)
+    }
+
     mc2d_df <- mc2d_df %>%
         arrange(desc(value))
 
@@ -204,6 +210,14 @@ mc2d_fill_group_traces <- function(fig, df) {
     fig
 }
 
+# The metacells that a metadata field has no value for, in the plots that are colored by the field
+no_value_color <- "#BEBEBE" # ("gray" of R. In the browser "gray" is darker)
+
+# The title of the color bar of a numeric metadata field. no_value: whether each of the shown metacells has no value
+numeric_legend_title <- function(title, no_value) {
+    if (any(no_value)) paste0(title, "\n(gray: no value)") else title
+}
+
 mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
                                            graph,
                                            dataset,
@@ -233,11 +247,12 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
         arrange(desc(value)) %>%
         mutate(value = scales::squish(value, color_limits))
 
-    legend_title <- wrap_legend_title(md)
+    no_value <- is.na(mc2d_df$value)
+    legend_title <- numeric_legend_title(wrap_legend_title(md), no_value)
 
     add_scatter_layer <- function(x, showlegend = FALSE) {
         plotly::add_trace(x,
-            data = mc2d_df,
+            data = mc2d_df[!no_value, ],
             x = ~x,
             y = ~y,
             color = ~value,
@@ -274,6 +289,21 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
                     width = graph_width * 5
                 ),
                 hoverinfo = "skip",
+                showlegend = FALSE
+            )
+    }
+
+    # (plotly gives points without a value a dark color, as of the highest values)
+    if (any(no_value)) {
+        fig <- fig %>%
+            plotly::add_trace(
+                data = mc2d_df[no_value, ],
+                x = ~x,
+                y = ~y,
+                customdata = ~id,
+                type = "scatter",
+                mode = "markers",
+                marker = list(size = point_size * 4, color = no_value_color, line = list(color = "black", width = stroke %||% 0.2)),
                 showlegend = FALSE
             )
     }
@@ -433,9 +463,10 @@ plot_mc_scatter <- function(dataset,
         md_colors <- get_metadata_colors(dataset, color_var, colors = colors, color_breaks = color_breaks, metadata = metadata)
         if (is_numeric_field(metadata, color_var)) {
             palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
-            df$color <- palette(df$color_value)
+            df$color <- coalesce(palette(df$color_value), no_value_color)
             df$color_values <- df$color_value
             df <- df %>%
+                arrange(!is.na(color_value)) %>% # (those without a value are drawn below the others)
                 mutate(color_text = round(color_value, digits = 3))
             color_hover <- paste0(color_name, ": ", hover_value("color_text"), "<br />Cell type: ", hover_value("Cell type"))
         } else {
@@ -518,7 +549,7 @@ plot_mc_scatter <- function(dataset,
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black")
 
         p <- p +
-            scale_color_gradientn(name = scatter_colorbar_title(color_var, color_type), colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish) +
+            scale_color_gradientn(name = numeric_legend_title(scatter_colorbar_title(color_var, color_type), is.na(df$color_values)), colors = md_colors$colors, values = scales::rescale(md_colors$breaks), limits = range(md_colors$breaks), oob = scales::squish, na.value = no_value_color) +
             scale_fill_identity()
     }
 
