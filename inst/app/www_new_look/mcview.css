@@ -489,6 +489,28 @@ a:focus {
     vertical-align: baseline;
 }
 
+/* the settings of a box, by their name: the icon of the gears alone is easy to miss */
+.box-tools > .btn[id$="_sidebar"]::before {
+    content: "Settings";
+    margin-right: 6px;
+    font-size: var(--mcv-size-small);
+}
+
+.box.box-solid.direct-chat-contacts-open[class*="box-"] > .box-header .btn[id$="_sidebar"] {
+    color: var(--mcv-accent-strong);
+    background: var(--mcv-accent-soft);
+}
+
+.jqui-resizable > .box > .box-header {
+    container-type: inline-size;
+}
+
+@container (max-width: 340px) {
+    .box-tools > .btn[id$="_sidebar"]::before {
+        content: none;
+    }
+}
+
 /* the links in the title of a heatmap ("Reset zoom", "Copy metacells") */
 .box .box-title a.heatmap-title-link {
     margin-left: var(--mcv-space-2);
@@ -944,6 +966,17 @@ table.dataTable caption {
     color: var(--mcv-text) !important;
     background: var(--mcv-page);
     border-color: var(--mcv-line);
+}
+
+/* the selected rows (white on blue, their links could not be read): the library's variables, here --mcv-accent-soft */
+.dataTables_wrapper table.dataTable tbody tr.selected {
+    --dt-row-selected: 227, 237, 244;
+    --dt-row-selected-text: 31, 42, 51;
+    --dt-row-selected-link: 31, 42, 51;
+}
+
+.dataTables_wrapper table.dataTable tbody tr.selected > :first-child {
+    font-weight: 600;
 }
 
 /* ==== Dialogs, notifications and messages ==== */
@@ -1515,6 +1548,48 @@ pre {
     display: none;
 }
 
+/* (joined, as in the boxes: "X", "Y", "Color" and "2D" are in one row) */
+.main-sidebar .btn-group-sm {
+    margin: 6px 15px;
+}
+
+.main-sidebar .btn-group-sm > .btn:not(.dropdown-toggle):not(.btn-file) {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* in the sidebar: a gene, and the buttons that show it elsewhere */
+.mcv-side-gene {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin: var(--mcv-space-2) 15px;
+}
+
+.mcv-side-gene > strong {
+    flex: 1 1 100%;
+    overflow-wrap: anywhere;
+}
+
+.main-sidebar .mcv-side-gene .btn.btn {
+    margin: 0;
+}
+
+/* in the sidebar: what a filter leaves out, and whether it is applied */
+.mcv-side-note {
+    margin: 0 15px var(--mcv-space-3);
+    color: var(--mcv-side-text);
+}
+
+.main-sidebar .sidebar .mcv-side-note a {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* ==== Folded parts of the sidebar ====
    The parts that are folded (see sidebar_section() in R), in line with the inputs above them */
 .mcv-section {
@@ -1571,12 +1646,43 @@ pre {
 
 /* The buttons of the header fit in one row with the menu button, and a narrower header grows with its rows */
 @media (max-width: 767px) {
+    /* The menu button is in the row of the name. (AdminLTE limits the header to two rows, and what is below it started
+       under the third) */
+    .main-header {
+        max-height: none;
+    }
+
     .main-header .logo {
-        text-align: center;
+        padding-right: 50px;
+    }
+
+    /* (it is 400px wide) */
+    .control-sidebar {
+        max-width: 100%;
     }
 
     .main-header .navbar {
         display: flow-root;
+    }
+
+    .main-header .sidebar-toggle {
+        position: absolute;
+        top: -50px;
+        right: 0;
+    }
+
+    .main-header .navbar-custom-menu,
+    .main-header .navbar-custom-menu > .navbar-nav {
+        float: none;
+    }
+
+    .main-header .navbar-custom-menu > .navbar-nav {
+        display: flex;
+        margin: 0;
+    }
+
+    .main-header .navbar-custom-menu > .navbar-nav > li:last-child {
+        margin-left: auto;
     }
 
     .main-header .navbar .btn {

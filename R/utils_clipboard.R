@@ -135,7 +135,9 @@ clipboard_copy_button_ui <- function(ns, id, data_reactive, label = "Copy to Cli
                 label = label,
                 clipText = clip_text,
                 icon = icon("copy"),
-                tooltip = tooltip,
+                # (the tooltip of the browser: that of the package threw an error when the button was rendered again)
+                tooltip = if (!is_new_look()) tooltip,
+                title = if (is_new_look()) tooltip,
                 placement = "top",
                 style = style
             )

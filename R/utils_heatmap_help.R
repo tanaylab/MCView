@@ -32,7 +32,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         p("When 'Hierarchical clustering' is enabled, the metacells are clustered by the genes of the heatmap. The branches are then ordered by two genes: the one that is high in the largest number of metacells, and the one that is high in the most metacells where the first one is low. Metacells that are next to each other can be of different branches."),
         p("When 'Force cell type' is enabled, metacells from the same cell type are grouped together. The order of cell types is determined by the 'Order cell types by' setting."),
         h4("Updating the Heatmap"),
-        p("To apply any filtering or display changes, click the", strong("'🔄 Update Heatmap'"), "button at the top of the left sidebar. Changes to filters and settings are batched and only applied when this button is clicked."),
+        p("To apply any filtering or display changes, click the", strong(if (is_new_look()) "\"Update Heatmap\"" else "'🔄 Update Heatmap'"), "button at the top of the left sidebar. Changes to filters and settings are batched and only applied when this button is clicked."),
         h4("Filtering Options"),
         tags$ul(
             tags$li(strong("Cell Type Filtering"), " - Select specific cell types from the 'Cell types' dropdown"),

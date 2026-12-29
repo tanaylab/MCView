@@ -207,13 +207,11 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
     output[[glue("top_correlated_select_{id}")]] <- renderUI({
         gene_buttons <- if (identical(input[[type_id]], "Gene")) {
             gene <- input[[gene_id]]
-            tagList(
-                if (is_new_look()) gene_tab_links(gene, ns, function(tab) glue("{tab}: {gene}")),
-                shiny::actionButton(
-                    inputId = ns(glue("genecards_{id}")), label = glue("GeneCards: {gene}"),
-                    size = "sm", onclick = glue("window.open('{genecards_url(gene)}')")
-                )
+            genecards <- shiny::actionButton(
+                inputId = ns(glue("genecards_{id}")), label = if (is_new_look()) "GeneCards" else glue("GeneCards: {gene}"),
+                size = "sm", onclick = glue("window.open('{genecards_url(gene)}')")
             )
+            if (is_new_look()) div(class = "mcv-side-gene", strong(gene), gene_tab_links(gene, ns), genecards) else genecards
         }
         if (!is.null(input$show_correlations) && !input$show_correlations) {
             if (input[[type_id]] == "Gene") {

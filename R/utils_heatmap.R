@@ -910,7 +910,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 tagList(
                     actionButton(
                         ns("apply_heatmap_changes"),
-                        "🔄 Update Heatmap",
+                        if (is_new_look()) "Update Heatmap" else "🔄 Update Heatmap",
                         class = "btn-primary",
                         style = "font-weight: bold; margin-bottom: 5px; width: 85%;",
                         title = "Click to apply all filtering and display changes from the sidebar."
