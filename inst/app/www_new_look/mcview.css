@@ -1648,6 +1648,45 @@ pre {
     margin: 8px 0;
 }
 
+/* "Update Heatmap" stays in view, below the header, while there are changes that it should apply (it has btn-warning then) */
+.main-sidebar .shiny-html-output[id$="apply_heatmap_changes_ui"]:has(.btn-warning) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 1px 0;
+}
+
+/* (its background is the one of the sidebar, which depends on the theme) */
+.main-sidebar .shiny-html-output[id$="apply_heatmap_changes_ui"]:has(.btn-warning),
+.main-sidebar *:has(.shiny-html-output[id$="apply_heatmap_changes_ui"] .btn-warning) {
+    background: inherit;
+}
+
+/* (the padding of the buttons and the list are those of the inputs above them) */
+.main-sidebar .mcv-section .btn-group-sm {
+    margin: 0;
+}
+
+.main-sidebar .mcv-section select[multiple] {
+    height: 200px;
+}
+
+/* the two buttons of a picker with several choices fit in the sidebar */
+.main-sidebar .bs-actionsbox {
+    width: 100%;
+    padding: 4px 8px;
+}
+
+.main-sidebar .bs-actionsbox .btn-group.btn-group {
+    margin: 0;
+}
+
+.main-sidebar .bs-actionsbox .btn-group > .btn.btn {
+    margin: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
 /* ==== Phones ==== */
 
 /* The buttons of the header fit in one row with the menu button, and a narrower header grows with its rows */

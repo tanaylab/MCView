@@ -6,7 +6,7 @@ heatmap_box <- function(id,
                         low_color = "blue",
                         mid_color = "white",
                         high_color = "red",
-                        highlight_color = "#fba236",
+                        highlight_color = if (is_new_look()) "#b45309" else "#fba236", # (on white, 5:1 in the new look)
                         gene_select_label = "Select on double-click (gene)",
                         gene_select_choices = c("X axis", "Y axis"),
                         legend_width = 2,
@@ -911,7 +911,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     actionButton(
                         ns("apply_heatmap_changes"),
                         if (is_new_look()) "Update Heatmap" else "🔄 Update Heatmap",
-                        class = "btn-primary",
+                        class = if (!is_new_look()) "btn-primary", # (in the new look it stands out when there are changes to apply)
                         style = "font-weight: bold; margin-bottom: 5px; width: 85%;",
                         title = "Click to apply all filtering and display changes from the sidebar."
                     ),
@@ -935,7 +935,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             observe({
                 req(applied_params())
                 pending <- heatmap_changes_pending(sidebar_params(), applied_params(), metacell_types()$cell_type)
-                shinyjs::toggleClass(id = "apply_heatmap_changes", class = "btn-warning", condition = pending)
+                shinyjs::toggleClass(id = "apply_heatmap_changes", class = if (is_new_look()) "btn-primary btn-warning" else "btn-warning", condition = pending)
                 shinyjs::toggle(id = "pending_changes", condition = pending)
             })
 

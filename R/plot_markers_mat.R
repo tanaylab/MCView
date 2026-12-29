@@ -77,14 +77,15 @@ map_fill_colors <- function(values, fill_scale, n = 1024) {
 # The labels of the genes, each in its color. Plain text elements with a vector of colors: ggplot2 warns that
 # vectors are not officially supported, but ggtext::element_markdown(), which was used for it, took ~1 s per
 # render of 100 genes (it parses every label as markdown) and is still used when the plain elements fail.
-gene_labels_theme <- function(gene_colors, interleave, element = element_text) {
+gene_labels_theme <- function(gene_colors, interleave, element = element_text, marked = NULL) {
+    face <- replace(rep("plain", length(gene_colors)), marked, "bold")
     if (interleave) {
         theme(
-            axis.text.y.right = element(color = gene_colors[seq(2, length(gene_colors), 2)]),
-            axis.text.y.left = element(color = gene_colors[seq(1, length(gene_colors), 2)])
+            axis.text.y.right = element(color = gene_colors[seq(2, length(gene_colors), 2)], face = face[seq(2, length(gene_colors), 2)]),
+            axis.text.y.left = element(color = gene_colors[seq(1, length(gene_colors), 2)], face = face[seq(1, length(gene_colors), 2)])
         )
     } else {
-        theme(axis.text.y = element(color = gene_colors))
+        theme(axis.text.y = element(color = gene_colors, face = face))
     }
 }
 
@@ -165,14 +166,14 @@ plot_markers_mat <- function(mat,
     # build the heatmap once: the gtable is made from it and print.gt_custom reuses it for the plot coordinates
     built <- tryCatch(
         suppressWarnings({
-            p_mat <- p_plain + gene_labels_theme(gene_colors, interleave)
+            p_mat <- p_plain + gene_labels_theme(gene_colors, interleave, marked = marked)
             p_build <- ggplot_build(p_mat)
             list(p = p_mat, build = p_build, gtable = ggplot_gtable(p_build))
         }),
         error = function(e) NULL
     )
     if (is.null(built)) {
-        p_mat <- p_plain + gene_labels_theme(gene_colors, interleave, element = ggtext::element_markdown)
+        p_mat <- p_plain + gene_labels_theme(gene_colors, interleave, element = ggtext::element_markdown, marked = marked)
         p_build <- ggplot_build(p_mat)
         built <- list(p = p_mat, build = p_build, gtable = ggplot_gtable(p_build))
     }
