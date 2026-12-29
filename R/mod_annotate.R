@@ -763,6 +763,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$submit_new_color, {
                 rows <- input$cell_type_table_rows_selected
+                req(rows, input$selected_new_color) # the color is "" when its field was cleared
                 new_data <- cell_type_colors()
                 new_data$color[rows] <- input$selected_new_color
                 cell_type_colors(new_data)
@@ -956,7 +957,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 # types have several colors. Cell types that are in current_order keep that order, the others follow, sorted.
 file_cell_type_colors <- function(metacell_types, current_order) {
     colors <- metacell_types %>%
-        mutate(color = as.character(color)) %>%
+        mutate(color = replace(as.character(color), invalid_colors(color), NA)) %>%
         distinct(cell_type, color) %>%
         filter(cell_type != "(Missing)") %>%
         arrange(is.na(color))

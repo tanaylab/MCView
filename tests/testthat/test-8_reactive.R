@@ -290,3 +290,16 @@ test_that("editing the cell types keeps their order when their file is not sorte
         expect_identical((cell_type_colors() %>% arrange(order))$cell_type, c("B", "T", "NK"))
     })
 })
+
+test_that("an empty or invalid color doesn't get into the annotation", {
+    app <- local_toy_app()
+    colors <- isolate(app$cell_type_colors())$color
+    test_annotate(app, {
+        session$setInputs(cell_type_table_rows_selected = 1, selected_new_color = "", submit_new_color = 1)
+        expect_identical(app$cell_type_colors()$color, colors)
+        session$setInputs(selected_new_color = "#123456", submit_new_color = 2)
+        expect_identical(app$cell_type_colors()$color, c("#123456", colors[-1]))
+    })
+    file <- tibble(metacell = c("a", "b", "c", "d"), cell_type = c("A", "B", "C", "C"), color = c("red", "", "no color", "#00FF00"))
+    expect_identical(file_cell_type_colors(file, c("A", "B", "C"))$colors$color, c("red", NA, "#00FF00"))
+})

@@ -161,8 +161,13 @@ parse_cell_type_colors <- function(cell_type_colors) {
     return(cell_type_colors)
 }
 
+# (also "", which a file has for a cell type without a color)
+invalid_colors <- function(colors) {
+    purrr::map_lgl(as.character(colors), ~ inherits(try(grDevices::col2rgb(.x), silent = TRUE), "try-error"))
+}
+
 verify_colors <- function(colors, names) {
-    invalid <- !purrr::map_lgl(colors, ~ !inherits(try(grDevices::col2rgb(.x), silent = TRUE), "try-error"))
+    invalid <- invalid_colors(colors)
     if (any(invalid)) {
         bad <- paste0(names[invalid], ": ", colors[invalid])
         cli_abort("These colors are not valid: {.val {bad}}. Use a code that starts with # (e.g. #FF0000), or the name of an R color.")

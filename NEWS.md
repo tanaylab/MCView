@@ -47,6 +47,7 @@
 * Bundles include the data file, so "Download data" also works on another server. Before, they had only a link to it. They are larger by the size of this file.
 * "Run locally" failed when the data file was a link to a file that doesn't exist on the server.
 * "Download data", "Run locally" and bundles don't show the login name and working directory of whoever imported the project.
+* Annotate: "Change color" with an empty color, or a file with an empty or invalid color, broke the tab.
 * Annotate and Gene modules: a double click on "OK", "Remove" or "Move" changed also the next cell type or gene.
 * Changes of the annotation don't reset the filters of the cell types in the other tabs.
 * Samples: cell types that were renamed can be chosen.
