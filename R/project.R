@@ -379,7 +379,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         cli::cli_alert("Creating a self-contained bundle")
         code_dir <- fs::path(bundle_dir, "code")
         if (!is.null(branch) && branch == "latest_release") {
-            gert::git_clone("git@github.com:tanaylab/MCView", path = code_dir, ...)
+            gert::git_clone("https://github.com/tanaylab/MCView", path = code_dir, ...)
             tag_list <- gert::git_tag_list(repo = code_dir)
             latest_tag <- latest_version_tag(tag_list)
             gert::git_branch_create(
@@ -390,7 +390,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
             )
             cli::cli_alert_info("Using latest release: {.file {latest_tag$name}}")
         } else {
-            gert::git_clone("git@github.com:tanaylab/MCView", path = code_dir, branch = branch, ...)
+            gert::git_clone("https://github.com/tanaylab/MCView", path = code_dir, branch = branch, ...)
         }
     }
 
@@ -398,6 +398,12 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
 
     fs::dir_copy(fs::path(project, "config"), fs::path(bundle_dir, "config"))
     fs::dir_copy(fs::path(project, "cache"), fs::path(bundle_dir, "cache"))
+    # atlases (copy_atlas = FALSE) and datasets that are links: the bundle can be moved to a server that doesn't have them
+    for (link in fs::dir_ls(fs::path(bundle_dir, "cache"), recurse = 1, type = "symlink")) {
+        target <- fs::path_real(link)
+        fs::link_delete(link)
+        fs::dir_copy(target, link)
+    }
 
     if (light_version) {
         add_to_config(project_config_file(bundle_dir), light_version = TRUE, excluded_tabs = excluded_tabs)
@@ -423,7 +429,9 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         if (!is.character(permissions)) {
             cli::cli_abort("{.field permissions} must be a character string.")
         }
-        fs::file_chmod(c(bundle_dir, fs::dir_ls(bundle_dir, recurse = TRUE)), mode = permissions)
+        files <- fs::dir_ls(bundle_dir, all = TRUE, recurse = TRUE)
+        # not the source h5ad file, which config/metacells.h5ad links to
+        fs::file_chmod(c(bundle_dir, files[!fs::link_exists(files)]), mode = permissions)
         cli::cli_li("Changing permissions to {.field {permissions}}")
     }
 

@@ -103,7 +103,7 @@ mod_qc_server <- function(id, dataset, metacell_types, cell_type_colors, gene_mo
                 num_outliers <- get_mc_data(dataset(), "qc_stats")$n_outliers
                 req(num_cells)
                 req(num_outliers)
-                p_outliers <- num_outliers / num_cells
+                p_outliers <- num_outliers / (num_cells + num_outliers)
                 if (p_outliers >= 0.2) {
                     color <- "red"
                 } else {

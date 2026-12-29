@@ -108,7 +108,7 @@ menu_selection <- function(menu) {
 
 test_that("the app opens on the About tab, and stays in the current tab when the menu changes", {
     local_genes_dataset()
-    local_first_view_globals(tab_defs = NULL, config = list(tabs = c("QC", "Genes", "About", "Annotate"), selected_gene1 = "g1", selected_gene2 = "g3"))
+    local_first_view_globals(tab_defs = NULL, config = list(tabs = c("QC", "Genes", "About", "Annotate"), selected_gene1 = "g1", selected_gene2 = "g3"), default_gene1 = "g1", default_gene2 = "g3")
     init_tab_defs()
     local_mocked_bindings(dataset_ls = function(...) "ds")
     testServer(app_server, {

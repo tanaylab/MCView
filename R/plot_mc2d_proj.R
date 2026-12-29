@@ -559,9 +559,9 @@ initial_proj_stroke <- function(dataset) {
     if (!is.null(config$datasets[[dataset]]$projection_stroke)) {
         return(config$datasets[[dataset]]$projection_stroke)
     }
-    return(0.2)
+    return(config$projection_stroke %||% 0.2)
 }
 
 min_edge_length <- function(dataset) {
-    config$datasets[[dataset]]$min_d %||% 0.025
+    config$datasets[[dataset]]$min_d %||% config$min_d %||% 0.025
 }

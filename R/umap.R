@@ -37,6 +37,8 @@ compute_umap <- function(mc_egc, anchors, min_dist = 0.96, n_neighbors = 10, n_e
         config$n_neighbors <- n_neighbors
         config$n_epochs <- n_epoch
         config$random_state <- random_seed
+    } else if (!inherits(config, "umap.config")) {
+        config <- utils::modifyList(umap::umap.defaults, config)
     }
 
 

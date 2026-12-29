@@ -551,7 +551,7 @@ plot_mc_scatter <- function(dataset,
             labels <- expr_number(breaks)
         }
 
-        if (corrected) {
+        if (corrected && x_type == "Gene") {
             lab <- glue("{lab} (corrected)")
         }
         p <- p +
@@ -572,7 +572,7 @@ plot_mc_scatter <- function(dataset,
             labels <- expr_number(breaks)
         }
 
-        if (corrected) {
+        if (corrected && y_type == "Gene") {
             lab <- glue("{lab} (corrected)")
         }
 
@@ -687,7 +687,7 @@ plot_sample_scatter <- function(dataset,
             res <- metadata %>%
                 select(samp_id, value = !!var) %>%
                 group_by(samp_id) %>%
-                summarise(value = mean(value))
+                summarise(value = mean(value, na.rm = TRUE))
         }
         return(res)
     }
@@ -1054,9 +1054,9 @@ plot_obs_proj_scatter <- function(dataset,
         ylab(y_var) +
         geom_abline(linetype = "dashed")
 
-    if (!is.null(correction_factor)) {
+    if (isTRUE(correction_factor > 0)) { # 0: not in the atlas
         p <- p +
-            geom_abline(intercept = -correction_factor, slope = 1, linetype = "dotted", color = "red")
+            geom_abline(intercept = -log2(correction_factor), slope = 1, linetype = "dotted", color = "red")
     }
 
     # set color plotting

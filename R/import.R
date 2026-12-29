@@ -134,6 +134,14 @@ import_dataset <- function(project,
 
     verbose <- !is.null(getOption("MCView.verbose")) && getOption("MCView.verbose")
     # overwrite is about the dataset: an existing project is not recreated, which would delete its other datasets
+    if (...length() > 0 && fs::file_exists(project_config_file(project))) {
+        unknown <- setdiff(...names(), names(formals(create_project)))
+        if (length(unknown) > 0) {
+            cli_abort("Unknown {cli::qty(unknown)}argument{?s}: {.field {unknown}}. Maybe there is a typo?")
+        }
+        ignored <- ...names()
+        cli_warn("{.field {ignored}} {?is/are} ignored, since the project already exists. To change it, edit {.file {project_config_file(project)}}.")
+    }
     project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
 
     if (missing(dataset)) {
@@ -222,6 +230,10 @@ import_dataset <- function(project,
     mc_mat <- t(adata$X * mc_sum)
     mc_mat <- as.matrix(mc_mat)
     rownames(mc_mat) <- modify_gene_names(rownames(mc_mat), gene_names)
+    if (anyDuplicated(rownames(mc_mat)) > 0) {
+        repeated <- unique(rownames(mc_mat)[duplicated(rownames(mc_mat))])
+        cli_abort("Some names in {.field gene_names} are given to more than one gene: {.val {repeated}}. Please make them unique (e.g. using {.code make.unique()}).")
+    }
     # Here and below: free the python arrays of the matrices that were read from adata. They are as large as the matrices,
     # but R doesn't count their size, so it can take long until it collects them.
     gc()
@@ -366,6 +378,7 @@ import_dataset <- function(project,
         group_by(metacell) %>%
         slice(1:2) %>%
         ungroup() %>%
+        mutate(fp = fp - 0.1) %>% # fold_change_reg of calc_marker_genes()
         pivot_wider(names_from = "rank", values_from = c("gene", "fp"))
 
     colnames(mc_genes_top2) <- c("metacell", "top1_gene", "top2_gene", "top1_lfp", "top2_lfp")
@@ -375,7 +388,7 @@ import_dataset <- function(project,
             cli_alert_warning("{.field cell_type_field} was ignored since {.field metacell_types_file} was set.")
         }
         cli_alert_info("Loading metacell type annotations from {.file {metacell_types_file}}")
-        metacell_types <- fread_ids(metacell_types_file)
+        metacell_types <- fread_ids(metacell_types_file, c("metacell", "cell_type", "cluster"))
         if (has_name(metacell_types, "color")) {
             if (is.null(cell_type_colors_file)) {
                 cli_alert_info("Loading cell type colors from the 'color' field at {.file {metacell_types_file}}")
@@ -431,7 +444,7 @@ import_dataset <- function(project,
                 mutate(cell_type = as.character(cell_type))
 
             cell_type_colors <- bind_rows(
-                cell_type_colors %>% mutate(cell_type = as.character(cell_type)),
+                cell_type_colors %>% arrange(as.numeric(order)) %>% mutate(cell_type = as.character(cell_type)),
                 new_cell_type_colors
             ) %>%
                 distinct(cell_type, color) %>%
@@ -446,11 +459,11 @@ import_dataset <- function(project,
                 ) %>%
                 distinct(cell_type, .keep_all = TRUE)
             # if we are using the atlas cell types - use their colors
-            if (all(metacell_types$cell_type %in% atlas_colors$cell_type)) {
+            if (all(metacell_types$cell_type %in% c(atlas_colors$cell_type, "(Missing)"))) {
                 cli_alert_info("Loading cell type color annotations from {.field atlas}")
                 cell_type_colors <- atlas_colors
             } else {
-                types_without_colors <- setdiff(unique(metacell_types$cell_type), atlas_colors$cell_type)
+                types_without_colors <- setdiff(unique(metacell_types$cell_type), c(atlas_colors$cell_type, "(Missing)"))
                 types_without_colors <- paste(types_without_colors, collapse = ", ")
                 cli_abort("The following cell types do not have colors at the atlas: {.field {types_without_colors}}. To fix it either provide {.code cell_type_colors_file} or add the cell type(s) to the atlas colors.")
             }
@@ -690,6 +703,9 @@ import_dataset <- function(project,
     }
 
     verify_qs2_files(import_dir)
+    if (!is.null(atlas_project)) { # a project that was created without an atlas doesn't have them
+        purrr::walk(setdiff(c("Projection QC", "Query", "Atlas", "Projected-fold"), yaml::read_yaml(project_config_file(project))$tabs), add_tab, project)
+    }
     replace_dataset_dir(import_dir, dataset_dir, overwrite = overwrite)
     dataset <- dataset_name
 
@@ -713,6 +729,10 @@ import_dataset <- function(project,
 
     if (inherits(anndata_file, "AnnDataR6")) {
         if (copy_source_file) {
+            # a link of a previous import: writing through it would overwrite the file it is linked to
+            if (fs::link_exists(source_metacells_file_path(project))) {
+                fs::link_delete(source_metacells_file_path(project))
+            }
             anndata::write_h5ad(adata, source_metacells_file_path(project))
             cli::cli_alert_info("Copying the source anndata file to the project directory: {.file {source_metacells_file_path(project)}}")
         }

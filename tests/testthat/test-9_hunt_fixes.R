@@ -1,0 +1,24 @@
+test_that("a color that is not valid is refused", {
+    expect_error(parse_cell_type_colors(tibble::tibble(cell_type = c("a", "b"), color = c("FF0000", "red"))), "not valid")
+})
+
+test_that("categories that look like numbers stay different cell types, also when read from a file", {
+    file <- withr::local_tempfile(fileext = ".csv")
+    writeLines(c("cell_type,color", "1.1,red", "1.10,blue", "01,green"), file)
+    expect_equal(parse_cell_type_colors(file)$cell_type, c("1.1", "1.10", "01"))
+})
+
+test_that("metacells that the file of cell types lacks are imported without a cell type", {
+    expect_warning(types <- parse_metacell_types(tibble::tibble(metacell = "a", cell_type = "T"), metacells = c("a", "b")), "missing from metacell types")
+    expect_equal(types$metacell, c("a", "b"))
+})
+
+test_that("metadata with two rows for a metacell is refused", {
+    expect_error(parse_metadata(data.frame(metacell = c("a", "a"), age = 1:2), c("a")), "more than once")
+})
+
+test_that("a cell without a value doesn't remove the value of its metacell", {
+    cells <- data.frame(cell_id = c("x", "y", "z"), age = c(1, NA, NA))
+    metadata <- cell_metadata_to_metacell(cells, data.frame(cell_id = c("x", "y", "z"), metacell = c("a", "a", "b")))
+    expect_equal(metadata$age, c(1, NA))
+})

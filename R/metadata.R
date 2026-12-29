@@ -381,7 +381,7 @@ cell_metadata_to_metacell <- function(cell_metadata, cell_to_metacell, func = me
         metadata_numeric <- cell_metadata %>%
             select(-cell_id) %>%
             group_by(metacell) %>%
-            summarise_at(vars(numerical_vars), func) %>%
+            summarise_at(vars(numerical_vars), ~ if (all(is.na(.x))) NA_real_ else func(.x[!is.na(.x)])) %>%
             ungroup()
 
         metadata <- metadata %>%
@@ -539,6 +539,11 @@ parse_metadata <- function(metadata, metacells) {
         cli_warn("Some metacells are missing from metadata: {.field {mcs}}")
     }
 
+    repeated <- unique(metadata$metacell[duplicated(metadata$metacell) & metadata$metacell %in% metacells])
+    if (length(repeated) > 0) {
+        cli_abort("Some metacells appear more than once in the metadata: {.val {repeated}}. Please keep one row for each metacell.")
+    }
+
     # cells without a metacell are sometimes summarised as metacell -1
     metadata <- metadata %>% filter(metacell %in% metacells)
 
@@ -569,6 +574,9 @@ parse_metadata_colors <- function(metadata_colors, metadata) {
         }
 
         if (is_numeric_field(metadata, .y) && !is_category_colors(.x)) {
+            if (!is.list(.x)) { # only the colors, e.g. [blue, white, red] in a yaml file
+                .x <- list(.x)
+            }
             if (length(.x[[1]]) == 0) {
                 cli_abort("{.field {.y}} in {.code metadata_colors} does not contain any colors.")
             }

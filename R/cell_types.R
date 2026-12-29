@@ -38,7 +38,7 @@ update_metacell_types <- function(project, dataset, metacell_types_file) {
     prev_metacell_types <- prev_metacell_types %>%
         mutate(metacell = as.character(metacell))
 
-    raw_df <- fread_ids(metacell_types_file)
+    raw_df <- fread_ids(metacell_types_file, c("metacell", "cell_type", "cluster"))
     metacell_types <- parse_metacell_types(raw_df)
 
     rows <- match(prev_metacell_types$metacell, metacell_types$metacell)
@@ -55,7 +55,17 @@ update_metacell_types <- function(project, dataset, metacell_types_file) {
 
     if (has_name(raw_df, "color")) {
         cli_alert_info("File has a field named 'color', updating also cell type colors.")
-        update_cell_type_colors(project, dataset, raw_df)
+        # the file has a row for each metacell: keep the order of the cell types, and the colors of those that are not in it
+        colors <- bind_rows(
+            parse_cell_type_colors(load_shiny_data("cell_type_colors", dataset, project_cache_dir(project))) %>% arrange(order),
+            parse_cell_type_colors(raw_df)
+        ) %>%
+            filter(cell_type %in% metacell_types$cell_type) %>%
+            group_by(cell_type) %>%
+            summarise(first = min(cur_group_rows()), color = last(color)) %>%
+            arrange(first) %>%
+            select(cell_type, color)
+        update_cell_type_colors(project, dataset, colors)
     }
 }
 
@@ -93,7 +103,7 @@ update_metacell_types <- function(project, dataset, metacell_types_file) {
 update_cell_type_colors <- function(project, dataset, cell_type_colors_file) {
     # an old bundle has the project in a "project" subdirectory
     project <- init_project_dir(project)
-    verify_app_cache(project)
+    verify_app_cache(project, datasets = dataset)
 
     cell_type_colors <- parse_cell_type_colors(cell_type_colors_file)
 
@@ -105,7 +115,7 @@ update_cell_type_colors <- function(project, dataset, cell_type_colors_file) {
 parse_cell_type_colors <- function(cell_type_colors) {
     if (is.character(cell_type_colors)) {
         file <- cell_type_colors
-        cell_type_colors <- fread(cell_type_colors) %>% as_tibble()
+        cell_type_colors <- fread_ids(cell_type_colors, c("cell_type", "cluster"))
     } else {
         file <- "cell_type_colors"
     }
@@ -124,7 +134,8 @@ parse_cell_type_colors <- function(cell_type_colors) {
     }
 
     cell_type_colors <- cell_type_colors %>%
-        filter(!is.na(cell_type), !is.na(color)) %>%
+        mutate(cell_type = as.character(cell_type)) %>%
+        filter(!is.na(cell_type), !is.na(color), color != "") %>%
         filter(cell_type != "(Missing)")
 
     repeated <- cell_type_colors %>%
@@ -137,6 +148,8 @@ parse_cell_type_colors <- function(cell_type_colors) {
     }
     cell_type_colors <- cell_type_colors %>% distinct(cell_type, .keep_all = TRUE)
 
+    verify_colors(cell_type_colors$color, cell_type_colors$cell_type)
+
     if (!has_name(cell_type_colors, "order")) {
         cell_type_colors <- cell_type_colors %>% mutate(order = 1:n())
     }
@@ -148,10 +161,17 @@ parse_cell_type_colors <- function(cell_type_colors) {
     return(cell_type_colors)
 }
 
+verify_colors <- function(colors, names) {
+    invalid <- !purrr::map_lgl(colors, ~ !inherits(try(grDevices::col2rgb(.x), silent = TRUE), "try-error"))
+    if (any(invalid)) {
+        bad <- paste0(names[invalid], ": ", colors[invalid])
+        cli_abort("These colors are not valid: {.val {bad}}. Use a code that starts with # (e.g. #FF0000), or the name of an R color.")
+    }
+}
 
 parse_metacell_types <- function(metacell_types, metacells = NULL) {
     if (is.character(metacell_types)) {
-        metacell_types <- fread_ids(metacell_types)
+        metacell_types <- fread_ids(metacell_types, c("metacell", "cell_type", "cluster"))
     }
 
     if (!has_name(metacell_types, "metacell")) {
@@ -193,7 +213,10 @@ parse_metacell_types <- function(metacell_types, metacells = NULL) {
         missing_metacells <- metacells[!(metacells %in% metacell_types$metacell)]
         if (length(missing_metacells) > 0) {
             mcs <- paste(missing_metacells, collapse = ", ")
-            cli_warn("Some metacells are missing from metacell types: {.field {mcs}}")
+            cli_warn("Some metacells are missing from metacell types: {.field {mcs}}. They are imported without a cell type.")
+            metacell_types <- metacell_types %>%
+                mutate(cell_type = as.character(cell_type)) %>%
+                bind_rows(tibble(metacell = missing_metacells, cell_type = NA_character_))
         }
     }
 

@@ -22,7 +22,7 @@
 update_gene_modules <- function(project, dataset, gene_modules_file) {
     # an old bundle has the project in a "project" subdirectory
     project <- init_project_dir(project)
-    verify_app_cache(project)
+    verify_app_cache(project, datasets = dataset)
 
     gene_modules <- parse_gene_modules_file(gene_modules_file)
 
@@ -55,7 +55,7 @@ verify_gene_modules <- function(gene_modules) {
         pull(gene)
 
     if (length(bad_genes) > 0) {
-        cli_abort("The following genes appear in more than one module: {genes}", genes = paste(bad_genes, collapse = ", "))
+        cli_abort("The following genes appear in more than one row of the gene modules: {.val {bad_genes}}")
     }
 }
 

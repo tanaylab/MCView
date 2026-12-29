@@ -224,6 +224,7 @@ calc_individual_correlations <- function(dataset, genes, n_top = 30, cell_type_f
     # with an absolute value of at least threshold, ordered by absolute value. Ties keep the order of the genes in
     # mc_mat. A gene without counts has only NaN correlations: as 0, which neither direction keeps.
     all_cors[is.na(all_cors)] <- 0
+    all_cors[cbind(valid_genes, colnames(all_cors))] <- 0 # the gene itself
     n_top <- max(0L, as.integer(n_top))
     # only the correlations from the n_top-th highest (lowest) up (down) need to be ordered
     if (n_top > 0 && n_top < nrow(all_cors)) {
