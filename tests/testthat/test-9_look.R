@@ -125,11 +125,12 @@ run_look_js <- function(steps, env = parent.frame()) {
         };
         global.location = { assign: function(url) { opened = url; }, reload: function() { opened = "reload"; } };
         global.setTimeout = function(f) { later = f; };
-        global.Shiny = { shinyapp: { $inputValues: { tab_sidebar: "gene_mc" } }, notifications: { show: function() { notes++; } } };
+        global.Shiny = { shinyapp: { $inputValues: { tab_sidebar: "gene_mc" } } };
         global.mcviewLink = function() { return "?tab=gene_mc"; };
         global.$ = function(x) {
             if (typeof x === "function") return ready.push(x);
-            return { attr: function() { return look; }, on: function(event, id, f) { click = f; }, one: function(event, f) { connect = f; } };
+            return { attr: function() { return look; }, on: function(event, id, f) { if (f) click = f; },
+                append: function() { return this; }, prependTo: function() { notes++; }, one: function(event, f) { connect = f; } };
         };',
         readLines(app_sys("app/www/look.js")),
         steps,

@@ -30,12 +30,10 @@
         if (pageLook() !== "new" || hasCookie("mcview_look") || hasCookie("mcview_look_notice")) return;
         writeCookie("mcview_look_notice", "1");
         if (!hasCookie("mcview_look_notice")) return;
-        window.Shiny.notifications.show({
-            id: "look_notice",
-            html: "MCView has a new look. To go back, click \"Previous look\" at the top of the page.",
-            duration: null, // until it is closed
-            type: "message"
-        });
+        // (a line above the boxes and not a notification, which covers a corner of the plots until it is closed)
+        $("<div id='look_notice' role='status'>MCView has a new look. To go back, click \"Previous look\" at the top of the page.</div>")
+            .append($("<button type='button' class='btn btn-default btn-sm'>OK</button>").on("click", function() { $("#look_notice").remove(); }))
+            .prependTo(".content");
     });
 
     // Open the same tab with the same choices. Changes that were not downloaded are kept by unsaved_changes.js, which also

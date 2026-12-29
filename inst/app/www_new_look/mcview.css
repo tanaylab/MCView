@@ -1002,6 +1002,18 @@ pre {
     box-shadow: var(--mcv-shadow);
 }
 
+/* Which look this is, once above the boxes (see look.js) */
+#look_notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mcv-space-3);
+    margin-bottom: var(--mcv-space-3);
+    padding: var(--mcv-space-1) var(--mcv-space-1) var(--mcv-space-1) var(--mcv-space-3);
+    background: var(--mcv-accent-soft);
+    border-radius: var(--mcv-radius);
+}
+
 .shiny-notification-warning {
     background-color: var(--mcv-warning-soft);
     border-left-color: var(--mcv-warning-line);
