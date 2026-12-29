@@ -104,7 +104,7 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
                 scatter_metadata(dataset(), metacell_types(), globals$clipboard),
                 scatter_metacell_filter(input, globals, metacell_types(), selected_cell_types)
             )
-            categorical <- n_categories <= scatter_max_legend_categories
+            categorical <- is_new_look() || n_categories <= scatter_max_legend_categories
         }
         shinyjs::toggle(id = "show_legend_scatter", condition = categorical)
     })
@@ -194,8 +194,13 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
         # would take most of the plot's height instead, so there is no legend (nor a "Show legend"
         # checkbox in the settings, see above): the hover text of the points has their cell type / value.
         n_categories <- scatter_legend_categories(input$color_by_type, input$color_by_var, metacell_types(), metadata, metacell_filter)
-        if (is.null(input$show_legend_scatter) || !input$show_legend_scatter || n_categories > scatter_max_legend_categories) {
+        many_categories <- n_categories > scatter_max_legend_categories
+        if (is.null(input$show_legend_scatter) || !input$show_legend_scatter || (many_categories && !is_new_look())) {
             fig <- plotly::hide_legend(fig)
+        } else if (many_categories) {
+            # in the new look the page shows the legend when the plot is large enough for it (see legend_orientation.js)
+            fig <- plotly::layout(fig, legend = list(itemsizing = "constant", tracegroupgap = 0))
+            fig$x$autoLegend <- "optional"
         } else {
             fig <- fig %>% plotly::layout(legend = scatter_legend_below)
         }
@@ -210,10 +215,11 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
         }
 
         return(fig)
-    }) %>% bindCache(plotly_source, dataset(), input$x_axis_var, input$x_axis_type, input$y_axis_var, input$y_axis_type, input$color_by_type, input$color_by_var, metacell_types(), cell_type_colors(), if ("Gene module" %in% c(input$x_axis_type, input$y_axis_type, input$color_by_type)) gene_modules(), input$gene_gene_point_size, input$gene_gene_stroke, input$use_atlas_limits, input$gene_gene_fixed_limits, input$gene_gene_xyline, dragmode, plotly_buttons, clipboard_changed(), input$show_legend_scatter, selected_cell_types(), input$show_correlation, input$log_labels, input$correlation_type, input$use_corrected, globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale, globals$expr_percent)
+    }) %>% bindCache(plotly_source, dataset(), input$x_axis_var, input$x_axis_type, input$y_axis_var, input$y_axis_type, input$color_by_type, input$color_by_var, metacell_types(), cell_type_colors(), if ("Gene module" %in% c(input$x_axis_type, input$y_axis_type, input$color_by_type)) gene_modules(), input$gene_gene_point_size, input$gene_gene_stroke, input$use_atlas_limits, input$gene_gene_fixed_limits, input$gene_gene_xyline, dragmode, plotly_buttons, clipboard_changed(), input$show_legend_scatter, selected_cell_types(), input$show_correlation, input$log_labels, input$correlation_type, input$use_corrected, globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale, globals$expr_percent, is_new_look())
 }
 
-# The gene/gene scatter shows no legend for a coloring with more categories than this
+# The gene/gene scatter shows no legend for a coloring with more categories than this, unless there is room for it in the
+# new look
 scatter_max_legend_categories <- 10
 
 # The legend of the gene/gene scatter: a row (or rows) below the plot, under the x axis title

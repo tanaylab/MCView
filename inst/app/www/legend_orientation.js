@@ -1,6 +1,7 @@
 // The legend of a 2D projection whose "Legend orientation" is "Automatic" (x.autoLegend, see set_legend_orientation()
 // in R): right of the plot when all of it fits there and it leaves most of the width to the plot, otherwise below the plot, if all of it fits there and leaves enough
-// room for the plot. Chosen here, by the size of the plot in the page, and again when that size changes.
+// room for the plot. When neither fits, it is at the right, with a scrollbar, or, when x.autoLegend is "optional", hidden.
+// Chosen here, by the size of the plot in the page, and again when that size changes.
 (function() {
     // as plotly draws a legend: rows of 19 px, 5 px around it, and 40 px for the symbol of an entry and its spaces
     var ROW = 19, PAD = 5, SYMBOL = 40;
@@ -19,7 +20,8 @@
             seen[group] = true;
             names.push(trace.name);
         });
-        if (layout.showlegend === false || names.length === 0) return "v";
+        var optional = x.autoLegend === "optional";
+        if ((layout.showlegend === false && !optional) || names.length === 0) return "v";
 
         canvas.font = '12px "Open Sans", verdana, arial, sans-serif';
         var widths = names.map(function(name) { return textWidth(name) + SYMBOL; });
@@ -40,7 +42,7 @@
         });
         var below = (rows + 1) * ROW + 2 * PAD;
         // plotly cuts a legend that takes more than half of the height, and leaves above it 10% of the plot's height
-        return below <= height / 2 && (plotHeight - below) / 1.1 >= MIN_PLOT_HEIGHT ? "h" : "v";
+        return below <= height / 2 && (plotHeight - below) / 1.1 >= MIN_PLOT_HEIGHT ? "h" : optional ? null : "v";
     }
 
     var observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(function(entries) {
@@ -57,6 +59,14 @@
         if (!x || el.offsetWidth === 0 || el.offsetHeight === 0) return;
         var orientation = choose(x, el.offsetWidth, el.offsetHeight);
         var legend = x.layout.legend || (x.layout.legend = {});
+        if (x.autoLegend === "optional" && (x.layout.showlegend !== false) !== (orientation !== null)) {
+            if (el.layout === x.layout && el._fullLayout && window.Plotly) {
+                window.Plotly.relayout(el, { showlegend: orientation !== null });
+            } else {
+                x.layout.showlegend = orientation !== null;
+            }
+        }
+        if (orientation === null) return;
         if ((legend.orientation || "v") === orientation) return;
         var side = orientation === "h" ? "top" : null;
         if (el.layout === x.layout && el._fullLayout && window.Plotly) {
