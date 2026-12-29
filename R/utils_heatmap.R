@@ -1113,11 +1113,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     if (isTRUE(input$plot_genes_legend)) {
                         gene_colors <- heatmap_gene_label_colors(mode, input$highlight_color)
                     }
+                    if (is_new_look()) {
+                        return(cowplot::ggdraw(heatmap_legend(colors$cell_type, colors$color, gene_colors)))
+                    }
                     size <- grDevices::dev.size("in")
                     cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2]))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, sizePolicy = function(dims) pmax(round(dims), 1))
+            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
 
             # We use this reactive in order to invalidate the cache only when input$filter_by_clipboard is TRUE
             clipboard_changed <- reactive({
