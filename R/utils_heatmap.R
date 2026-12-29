@@ -846,10 +846,11 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             output$metadata_list <- renderUI({
+                selected <- default_heatmap_metadata(dataset(), mode)
                 div(
                     title = "Select which metadata fields to display as annotations in the heatmap. Selected metadata will appear as colored bars below the heatmap.",
                     style = "cursor: help;",
-                    metadata_selector(dataset, ns, id = "selected_md", label = "Metadata", metadata_id = "metadata", additional_fields = "Clipboard")
+                    metadata_selector(dataset, ns, id = "selected_md", label = "Metadata", metadata_id = "metadata", selected = selected, additional_fields = "Clipboard")
                 )
             })
 
@@ -880,7 +881,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     all_types <- present_cell_types()
                     applied_params(list(
                         selected_cell_types = all_types,
-                        selected_md = NULL,
+                        selected_md = default_heatmap_metadata(dataset(), mode),
                         force_cell_type = TRUE,
                         metadata_order_cell_type_var = "Hierarchical-Clustering",
                         metadata_order_var = "Hierarchical-Clustering",
@@ -928,9 +929,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             })
 
             sidebar_params <- reactive({
+                selected_md <- input$selected_md
+                # NULL both when no field is chosen and before the selector is shown
+                if (is.null(selected_md) && !("selected_md" %in% isolate(names(input)))) {
+                    selected_md <- default_heatmap_metadata(dataset(), mode)
+                }
                 list(
                     selected_cell_types = input$selected_cell_types,
-                    selected_md = input$selected_md,
+                    selected_md = selected_md,
                     force_cell_type = input$force_cell_type %||% TRUE,
                     metadata_order_cell_type_var = input$metadata_order_cell_type_var,
                     metadata_order_var = if (isTruthy(input$metadata_order_var)) input$metadata_order_var else "Hierarchical-Clustering",
@@ -1391,6 +1397,28 @@ get_metacell_by_heatmap_coord <- function(m, coord) {
     x_coord <- round(coord)
     req(x_coord > 0 & x_coord <= ncol(m))
     return(colnames(m)[x_coord])
+}
+
+# The name of the option of config.yaml with the metadata fields that the heatmaps show at the start
+heatmap_metadata_option <- "heatmap_metadata"
+
+# The fields of that option (of the dataset, or of all the datasets) which the dataset has, or NULL
+default_heatmap_metadata <- function(dataset, mode = "Markers") {
+    fields <- config$datasets[[dataset]][[heatmap_metadata_option]] %||% config[[heatmap_metadata_option]]
+    if (length(fields) == 0 || mode == "Outliers") { # the columns of the Outliers heatmap are cells, which have no metadata
+        return(NULL)
+    }
+    fields <- unique(as.character(unlist(fields)))
+    metadata <- get_mc_data(dataset, "metadata")
+    unknown <- setdiff(fields, c("Clipboard", colnames(metadata)[-1])) # the choices of metadata_selector()
+    if (length(unknown) > 0) {
+        cli_inform(
+            c("!" = "{.field {heatmap_metadata_option}} in config.yaml: dataset {.field {dataset}} has no metadata field{?s} {.val {unknown}}. {?It is/They are} ignored."),
+            .frequency = "once", .frequency_id = paste(c("heatmap_metadata", dataset, unknown), collapse = " ")
+        )
+    }
+    fields <- setdiff(fields, unknown)
+    if (length(fields) > 0) fields
 }
 
 get_markers_metadata <- function(dataset, selected_md, metacell_types, globals) {

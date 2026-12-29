@@ -1,4 +1,4 @@
-# Ordering the heatmaps by categorical metadata
+# Ordering the heatmaps by categorical metadata, and the metadata that they show at the start
 
 # 40 metacells of 4 cell types, on 4 days
 day_data <- function() {
@@ -125,4 +125,38 @@ test_that("the order by a category waits for a clustering in the background", {
         cluster_in_background = function(...) stop(structure(class = c("clustering_running", "error", "condition"), list(message = "", call = NULL)))
     )
     expect_error(get_marker_matrix("toy", paste0("g", 1:60), NULL, data$metacell_types, data$cell_type_colors, force_cell_type = FALSE, metadata_order = "day", on_clustered = identity), class = "clustering_running")
+})
+
+test_that("the heatmaps start with the metadata of the config", {
+    data <- day_data()
+    start <- function(options, mode = "Markers") {
+        local_day_dataset(data, options)
+        default_heatmap_metadata("toy", mode)
+    }
+    option <- function(...) stats::setNames(list(...), heatmap_metadata_option)
+    expect_null(start(list()))
+    expect_equal(start(option("day")), "day")
+    expect_equal(start(option(c("score", "day"))), c("score", "day"))
+    expect_equal(start(option("day"), "Inner"), "day")
+    expect_null(start(option("day"), "Outliers"))
+    # the option of the dataset overrides the one of the project
+    expect_equal(start(c(option("day"), list(datasets = list(toy = option("score"))))), "score")
+    expect_null(start(c(option("day"), list(datasets = list(toy = option(list()))))))
+    expect_equal(start(c(option("day"), list(datasets = list(other = option("score"))))), "day")
+
+    expect_message(fields <- start(option(c("missing", "day"))), "missing")
+    expect_equal(fields, "day")
+    expect_no_message(start(option(c("missing", "day")))) # once per process
+    expect_message(expect_null(start(option("nothing"))), "nothing")
+
+    local_day_dataset(data, option("day"))
+    day_heatmap_server(data, {
+        session$flushReact()
+        expect_equal(applied_params()$selected_md, "day")
+        # before the selector is shown its value is the one of the heatmap, and then NULL is no field
+        expect_equal(sidebar_params()$selected_md, "day")
+        session$setInputs(selected_md = "day")
+        session$setInputs(selected_md = NULL)
+        expect_null(sidebar_params()$selected_md)
+    })
 })
