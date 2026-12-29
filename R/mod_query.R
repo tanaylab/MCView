@@ -66,7 +66,8 @@ mod_query_ui <- function(id) {
                     width = 12,
                     shinycssloaders::withSpinner(
                         plotOutput(ns("plot_mc_stacked_type"))
-                    )
+                    ),
+                    type_projections_table_ui(ns)
                 )
             ),
             generic_column(
@@ -387,6 +388,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             })
 
             output$plot_mc_stacked_type <- plot_type_predictions_bar(dataset, metacell_types, cell_type_colors)
+            output$type_projections_table <- type_projections_table(input, dataset, metacell_types)
 
             output$gene_metadata_cell_type_selector <- cell_type_selector(dataset, ns, id = "gene_metadata_cell_type", label = "Cell types", selected = "all", cell_type_colors = cell_type_colors, metacell_types = metacell_types)
 

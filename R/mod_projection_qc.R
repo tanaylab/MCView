@@ -41,7 +41,8 @@ mod_projection_qc_ui <- function(id) {
                     width = 12,
                     shinycssloaders::withSpinner(
                         plotOutput(ns("plot_mc_stacked_type"))
-                    )
+                    ),
+                    type_projections_table_ui(ns)
                 ),
                 qc_stat_box(ns, id, "Projected correlation per metacell", "plot_projected_correlation")
             ),
@@ -187,6 +188,7 @@ mod_projection_qc_server <- function(id, dataset, metacell_types, cell_type_colo
             output$gene_correction_factor_table <- gene_correction_factor_table(dataset, input)
 
             output$plot_mc_stacked_type <- plot_type_predictions_bar(dataset, metacell_types, cell_type_colors)
+            output$type_projections_table <- type_projections_table(input, dataset, metacell_types)
 
             output$plot_fitted_genes_per_cell_type <- fitted_genes_per_cell_type_plot(dataset, input, globals)
             output$fitted_genes_per_cell_type_table <- fitted_genes_per_cell_type_table(dataset, input)

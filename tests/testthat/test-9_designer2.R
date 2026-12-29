@@ -23,6 +23,18 @@ test_that("the chosen cell types are shown when the menu of the picker is closed
     })
 })
 
+test_that("the atlas cell types of the query cell types are the mean fractions of their metacells", {
+    fracs <- tidyr::expand_grid(metacell = c("m1", "m2", "m3"), type = c("x", "y", "z")) %>%
+        mutate(fraction = c(0.9, 0.1, 0, 0.5, 0.46, 0.04, 0, 0, 1))
+    types <- tibble(metacell = c("m1", "m2", "m3"), cell_type = c("A", "A", NA))
+    res <- type_projections_summary(fracs, types)
+    expect_equal(res$query_type, c("(Missing)", "A"))
+    expect_equal(res$n, c(1, 2))
+    expect_equal(as.character(res$atlas_types), c("z (100%)", "x (70%), y (28%)"))
+    # also when no atlas type reaches the threshold
+    expect_equal(as.character(type_projections_summary(fracs, types, min_fraction = 2)$atlas_types), c("z (100%)", "x (70%)"))
+})
+
 test_that("genes of other modules are offered to be moved, and genes of the module can be added again", {
     withr::local_options(mcview_new_look = TRUE)
     modules <- reactiveVal(tibble(gene = c("g1", "g2"), module = factor(c("m1", "m2"))))
