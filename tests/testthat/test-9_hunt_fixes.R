@@ -30,3 +30,31 @@ test_that("categories of numbers are read back as categories", {
     serialize_shiny_data(metadata, "metadata", dataset = "ds", cache_dir = dir, flat = TRUE)
     expect_equal(as.data.frame(fread_ids(fs::path(dir, "ds", "metadata.tsv"))), as.data.frame(metadata))
 })
+
+test_that("the filter of the cell types is kept when the annotation changes, with the new cell types", {
+    colors <- shiny::reactiveVal(tibble::tibble(cell_type = c("a", "b", "c"), color = "red"))
+    dataset <- shiny::reactiveVal("d1")
+    selected <- shiny::reactiveVal(NULL)
+    shiny::testServer(function(input, output, session) follow_cell_types(selected, colors, dataset), {
+        session$flushReact()
+        expect_true(all(c("a", "b", "c") %in% selected()))
+        selected(c("a", "b"))
+        colors(tibble::tibble(cell_type = c("a", "c", "new"), color = "blue"))
+        session$flushReact()
+        expect_setequal(setdiff(selected(), "(Missing)"), c("a", "new"))
+        dataset("d2")
+        session$flushReact()
+        expect_true("c" %in% selected())
+    })
+})
+
+test_that("a second click acts only after another selection", {
+    shiny::testServer(function(input, output, session) new_rows <- once_per_selection(input, "rows"), {
+        session$setInputs(rows = 2)
+        expect_true(new_rows())
+        expect_false(new_rows())
+        session$setInputs(rows = NULL)
+        session$setInputs(rows = 2)
+        expect_true(new_rows())
+    })
+})

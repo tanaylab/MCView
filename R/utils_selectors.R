@@ -1,4 +1,6 @@
 cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = "Cell types", selected = NULL, cell_type_colors = NULL, metacell_types = NULL, apply_button = FALSE, apply_button_label = "Change cell types") {
+    known <- NULL # the cell types of the last picker, and its dataset
+    known_dataset <- NULL
     renderUI({
         if (is.null(cell_type_colors)) {
             colors <- NULL
@@ -24,6 +26,14 @@ cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = 
             cell_types_hex <- c(cell_types_hex[cell_types != "(Missing)"], cell_types_hex[cell_types == "(Missing)"])
             cell_types <- c(cell_types[cell_types != "(Missing)"], "(Missing)")
         }
+
+        # keep the filter when the annotation changes
+        before <- isolate(getDefaultReactiveDomain()$input[[id]])
+        if (!is.null(before) && identical(known_dataset, dataset())) {
+            selected <- cell_types[cell_types %in% before | !(cell_types %in% known)]
+        }
+        known <<- cell_types
+        known_dataset <<- dataset()
 
         picker <- cell_type_picker(ns(id), label, cell_types, cell_types_hex, selected = selected)
 
@@ -326,4 +336,30 @@ top_correlated_selectors <- function(input, output, session, dataset, metacell_t
     top_correlated_selector("y_axis_var", "y_axis", "y_axis_type", input, output, session, dataset, ns, button_labels = button_labels, gene_modules = gene_modules, metacell_types = metacell_types, selected_cell_types = selected_cell_types)
     top_correlated_selector("color_by_var", "color_by", "color_by_type", input, output, session, dataset, ns, button_labels = button_labels, gene_modules = gene_modules, metacell_types = metacell_types, selected_cell_types = selected_cell_types)
     top_correlated_selector("color_proj_gene", "color_proj", "color_proj", input, output, session, dataset, ns, button_labels = button_labels, gene_modules = gene_modules, metacell_types = metacell_types, selected_cell_types = selected_cell_types)
+}
+
+# Follow annotation edits: drop cell types that no longer exist from the filter, and add the new ones
+follow_cell_types <- function(selected_cell_types, cell_type_colors, dataset) {
+    known <- NULL
+    known_dataset <- NULL
+    observe({
+        req(cell_type_colors())
+        current <- all_cell_types(cell_type_colors())
+        kept <- intersect(isolate(selected_cell_types()), current)
+        selected_cell_types(if (length(kept) == 0 || !identical(known_dataset, dataset())) current else c(kept, setdiff(current, known)))
+        known <<- current
+        known_dataset <<- dataset()
+    })
+}
+
+# TRUE once for each selection of rows in a table: a second click that comes before the table is drawn again would act on
+# the rows that moved to the place of the selected ones
+once_per_selection <- function(input, id) {
+    used <- FALSE
+    observeEvent(input[[id]], used <<- FALSE, ignoreNULL = FALSE, priority = 1)
+    function() {
+        first <- !used
+        used <<- TRUE
+        first
+    }
 }

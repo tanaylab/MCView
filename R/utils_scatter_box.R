@@ -315,7 +315,7 @@ axis_vars_ok <- function(dataset, input, md_id, gene_modules, axes = c("x_axis",
             return(TRUE)
         } else if (type == "Gene module" && var %in% levels(gene_modules()$module)) {
             return(TRUE)
-        } else if (type == "Cell type" && (var %in% names(get_cell_type_colors(dataset)))) {
+        } else if (type == "Cell type") {
             return(TRUE)
         } else {
             return(FALSE)
@@ -388,7 +388,7 @@ render_axis_select_ui <- function(axis, title, output_id, md_choices, md_selecte
                 session = session,
                 inputId = glue("{axis}_var"),
                 choices = types,
-                selected = cell_type_selected %||% types[1],
+                selected = keep_selected(isolate(input[[glue("{axis}_var")]]), types, cell_type_selected %||% types[1]),
                 label = title
             )
         }

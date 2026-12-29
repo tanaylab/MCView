@@ -1285,7 +1285,7 @@ previous_heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
 
 # About: the expression of two genes, which needs the expression matrix. That takes seconds to read for a large project (the
 # app usually opens on this tab, before it is read), so it is drawn after the 2D projection is shown.
-previous_about_scatter_plot <- function(output, session, dataset, metacell_types, cell_type_colors) {
+previous_about_scatter_plot <- function(output, session, dataset, metacell_types, cell_type_colors, globals) {
     projection_shown <- reactiveVal(FALSE)
     observe({
         req(session$clientData[[paste0("output_", session$ns("about_2d_plot"), "_width")]] > 0)
@@ -1301,7 +1301,7 @@ previous_about_scatter_plot <- function(output, session, dataset, metacell_types
                 guides(color = "none")
         },
         res = 96
-    ) %>% bindCache(req(projection_shown()), req_plot_size(), dataset(), metacell_types(), cell_type_colors(), sizePolicy = plot_size_policy)
+    ) %>% bindCache(req(projection_shown()), req_plot_size(), dataset(), metacell_types(), cell_type_colors(), globals$expr_percent, sizePolicy = plot_size_policy)
 }
 
 # Cell types: checkboxes, where the new look has pickers

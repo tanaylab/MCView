@@ -178,7 +178,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 }
 
                 missing_metacells <- metacells[!(metacells %in% new_metacell_types$metacell)]
-                if (length(missing_metacells) > 0) {
+                if (input_ok && length(missing_metacells) > 0) {
                     mcs <- paste(utils::head(missing_metacells, 10), collapse = ", ")
                     more <- if (length(missing_metacells) > 10) ", ..." else ""
                     showNotification(glue("{length(missing_metacells)} metacells are not in the file, their cell type is now (Missing). Press Undo to go back. The metacells: {mcs}{more}"), type = "warning", duration = 10)
@@ -587,12 +587,14 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 })
             })
 
+            new_rows <- once_per_selection(input, "cell_type_table_rows_selected")
             observeEvent(input$merge_cell_types, {
                 rows <- input$cell_type_table_rows_selected
                 req(rows)
                 cell_types <- cell_type_colors()$cell_type[input$cell_type_table_rows_selected]
                 req(new_cell_type_name_ok(input$new_merged_cell_type_name, cell_type_colors()$cell_type[-rows]))
                 req(input$new_merged_cell_type_color)
+                req(new_rows())
 
                 new_cell_type_colors <- cell_type_colors() %>%
                     filter(!(cell_type %in% cell_types)) %>%
@@ -631,7 +633,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observeEvent(input$delete_cell_type_colors, {
                 rows <- input$cell_type_table_rows_selected
 
-                if (!is.null(rows) && length(rows) > 0) {
+                if (!is.null(rows) && length(rows) > 0 && new_rows()) {
                     to_delete <- cell_type_colors()[rows, ]
                     cell_type_colors(cell_type_colors()[-rows, ] %>% mutate(order = seq_len(n())))
                     metacell_types(
@@ -774,7 +776,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 selected_rows <- sort(input$cell_type_table_rows_selected)
 
                 # Can't move up if the first selected row is already at the top
-                if (min(selected_rows) > 1) {
+                if (min(selected_rows) > 1 && new_rows()) {
                     new_data <- cell_type_colors()
 
                     # Find the minimum order value of the selection
@@ -831,7 +833,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                 total_rows <- nrow(new_data)
 
                 # Can't move down if the last selected row is already at the bottom
-                if (max(selected_rows) < total_rows) {
+                if (max(selected_rows) < total_rows && new_rows()) {
                     # Find the maximum order value of the selection
                     max_order <- max(new_data$order[selected_rows])
 

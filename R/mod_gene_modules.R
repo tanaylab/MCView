@@ -203,10 +203,7 @@ mod_gene_modules_server <- function(id, dataset, metacell_types, cell_type_color
             # Scatter plot
             selected_cell_types <- reactiveVal(NULL)
             # Keep the selected cell types list consistent with the current cell_type_colors()
-            observe({
-                req(cell_type_colors())
-                selected_cell_types(all_cell_types(cell_type_colors()))
-            })
+            follow_cell_types(selected_cell_types, cell_type_colors, dataset)
             scatter_box_outputs(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, ns, selected_cell_types = selected_cell_types, plotly_source = "gene_modules_md_md_plot")
 
             # Diff. expression
@@ -522,10 +519,12 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     })
 
     # remove genes
+    new_rows <- once_per_selection(input, "genes_table_rows_selected")
     observeEvent(input$remove_genes, {
         rows <- input$genes_table_rows_selected
         req(!is.null(rows) && length(rows) > 0)
         req(genes())
+        req(new_rows())
         genes_to_remove <- genes()[rows]
         new_genes <- genes()[!(genes() %in% genes_to_remove)]
         genes(new_genes)
@@ -592,6 +591,7 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
         req(!is.null(rows) && length(rows) > 0)
         req(genes())
 
+        req(new_rows())
         modules <- levels(gene_modules()$module)
 
         # get the genes to move

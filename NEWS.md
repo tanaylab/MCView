@@ -3,7 +3,7 @@
 ## Before you update
 
 * New look, which each user can turn on or off: "New look" at the top of the screen switches to it, and "Previous look" goes back. The choice is kept in the browser, for all the apps of a server. `MCVIEW_NEW_LOOK=true` in the environment makes it the default of a server.
-* Projects with an atlas: the uncorrected expression is lower than before, because it is now the fraction of all the UMIs of a metacell, and not only of the genes that the atlas also has. All the genes of a metacell change by the same factor (a median of up to 32% in the projects that were checked). Projects don't have to be imported again.
+* Projects with an atlas: the uncorrected expression is lower than before, because it is now the fraction of all the UMIs of a metacell, and not only of the genes that the atlas also has. All the genes of a metacell change by the same factor. In most of the projects that were checked the change was below 10%, and in the most affected one about 25%. Projects don't have to be imported again.
 * All the correlations between genes are now of the log2 expression, as in the plots. Before, some were of the expression itself, so the same genes could have different correlations in different places. The lists of correlated genes change in many projects.
 
 ## The new look
@@ -35,6 +35,9 @@
 * `update_metacell_types()` with a file from Annotate keeps the order of the cell types, and the colors of those that are not in the file. The update functions refuse a dataset that doesn't exist.
 * `import_dataset()` keeps metacells that the file of cell types lacks, refuses invalid colors, repeated metacells and repeated gene names, and warns about arguments that an existing project ignores.
 * Bundles include a linked atlas, and self-contained bundles don't need a GitHub key.
+* Annotate and Gene modules: a double click on "OK", "Remove" or "Move" changed also the next cell type or gene.
+* Changes of the annotation don't reset the filters of the cell types in the other tabs.
+* Samples: cell types that were renamed can be chosen.
 * Long names of metadata don't squeeze the plots.
 * Corrected help texts and documentation, e.g. what a metacell is and what the 2D projection can't show.
 

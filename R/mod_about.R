@@ -155,7 +155,7 @@ mod_about_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             if (is_new_look()) {
                 about_start_reactives(input, output, session, dataset, metacell_types, cell_type_colors, globals)
             } else {
-                previous_about_scatter_plot(output, session, dataset, metacell_types, cell_type_colors)
+                previous_about_scatter_plot(output, session, dataset, metacell_types, cell_type_colors, globals)
             }
         }
     )

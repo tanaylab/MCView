@@ -2,6 +2,7 @@ plot_sample_stacked_types <- function(dataset, globals, metacell_types, cell_typ
     plotly::renderPlotly({
         # wait for the "Order by" choices (set by the server)
         req(input$sample_types_ordering)
+        validate(need(has_samples(dataset()), "This dataset has no samples."))
         samp_mc_count <- get_samp_mc_count(dataset())
         mc_types <- metacell_types() %>%
             select(metacell, cell_type) %>%
