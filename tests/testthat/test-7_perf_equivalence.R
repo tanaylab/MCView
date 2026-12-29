@@ -116,7 +116,8 @@ old_calc_individual_correlations <- function(dataset, genes, n_top = 30, cell_ty
     all_cors <- cor_log_egc(dataset, x, rownames(mc_mat), metacells, atlas = atlas)
 
     purrr::map_dfr(valid_genes, function(gene) {
-        cors <- old_select_top_cors(all_cors[, gene], "both") %>%
+        # (now without the gene itself)
+        cors <- old_select_top_cors(replace(all_cors[, gene], gene, 0), "both") %>%
             filter(abs(cor) >= threshold)
         pos_cors <- cors %>%
             filter(cor > 0) %>%
@@ -172,6 +173,7 @@ test_that("calc_individual_correlations matches the dplyr implementation, and n_
     expect_identical(dplyr::semi_join(new, old, by = c("input_gene", "gene2")) %>% select(-rank), old %>% select(-rank))
     # the 50 highest and lowest of all the correlations
     all_cors <- suppressWarnings(cor(log2(t(mat) / colSums(mat) + 1e-5)))[, "g1"]
+    all_cors <- all_cors[names(all_cors) != "g1"]
     g1 <- new[new$input_gene == "g1", ]
     expect_equal(sort(g1$cor[g1$cor > 0], decreasing = TRUE), unname(head(sort(all_cors, decreasing = TRUE), 50)))
     expect_equal(sort(g1$cor[g1$cor < 0]), unname(head(sort(all_cors), 50)))

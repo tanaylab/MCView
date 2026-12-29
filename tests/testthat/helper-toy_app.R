@@ -13,7 +13,7 @@ local_toy_app <- function(env = parent.frame()) {
         gg_mc_top_cor = tibble(gene1 = "g1", gene2 = "g2", cor = 1, type = "pos"),
         metadata = tibble(metacell = colnames(mat), score = unname(mat["g5", ]))
     ))
-    new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, project = tempdir(), config = list(tabs = c("Genes", "Annotate")), tab_defs = list())
+    new <- list(mc_data = list(toy = toy), egc_epsilon = 1e-5, default_gene1 = "g1", default_gene2 = "g2", project = tempdir(), config = list(tabs = c("Genes", "Annotate")), tab_defs = list())
     prev <- mget(names(new), envir = globalenv(), ifnotfound = list(NULL))
     existed <- names(new)[purrr::map_lgl(names(new), exists, envir = globalenv(), inherits = FALSE)]
     withr::defer(

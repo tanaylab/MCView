@@ -93,7 +93,7 @@ cell_type_picker <- function(input_id, label, cell_types, hex, selected = NULL) 
 update_gene_select <- function(session, inputId, dataset, selected = NULL, label = NULL, atlas = FALSE, plain_names = FALSE) {
     # a gene of the config, or a default gene of the first dataset, that this dataset doesn't have
     if (length(selected) == 1 && !(selected %in% gene_names(dataset, atlas = atlas))) {
-        selected <- choose_default_genes(dataset)[if (identical(selected, default_gene2)) 2 else 1]
+        selected <- choose_default_genes(dataset)[if (grepl("^y_axis", inputId)) 2 else 1]
     }
     key <- paste0(dataset, if (atlas) "_atlas")
     user_data <- session$userData
