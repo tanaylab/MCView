@@ -58,6 +58,7 @@
         var x = el.mcviewLegend;
         if (!x || el.offsetWidth === 0 || el.offsetHeight === 0) return;
         var orientation = choose(x, el.offsetWidth, el.offsetHeight);
+        el.classList.toggle("mcv-legend-left-out", orientation === null);
         var legend = x.layout.legend || (x.layout.legend = {});
         if (x.autoLegend === "optional" && (x.layout.showlegend !== false) !== (orientation !== null)) {
             if (el.layout === x.layout && el._fullLayout && window.Plotly) {
@@ -79,7 +80,10 @@
 
     window.mcviewSetLegend = function(el, x) {
         el.mcviewLegend = x.autoLegend && x.layout ? x : null;
-        if (!el.mcviewLegend) return;
+        if (!el.mcviewLegend) {
+            el.classList.remove("mcv-legend-left-out");
+            return;
+        }
         update(el);
         if (observer) observer.observe(el);
     };

@@ -39,7 +39,8 @@ scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_sele
         uiOutput(ns("use_corrected_ui")),
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns("plot_gene_gene_mc"))
-        )
+        ),
+        p(class = "mcv-legend-note", "The legend doesn't fit here: put the mouse on a point to see what its color is, or drag the corner of the box to enlarge it.")
     )
 }
 

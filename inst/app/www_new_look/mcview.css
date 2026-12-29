@@ -1921,3 +1921,20 @@ input[type="checkbox"]:focus-visible,
     display: block;
     margin: 6px 5px 6px 15px;
 }
+
+/* ---- Following a task from one tab to another ---- */
+
+.mcv-groups-note a {
+    text-decoration: underline;
+}
+
+/* Shown when the legend of the plot above it doesn't fit in the box (see legend_orientation.js) */
+.mcv-legend-note {
+    display: none;
+    margin: 4px 0 0;
+    color: var(--mcv-text-2);
+}
+
+.box-body:has(.mcv-legend-left-out) .mcv-legend-note {
+    display: block;
+}
