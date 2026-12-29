@@ -927,6 +927,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                     if (isTRUE(input$color_proj %in% c("Gene module", "Scatter Axis"))) gene_modules(),
                     if (isTRUE(input$color_proj == "Metadata") && isTRUE(input$color_proj_metadata == "Clipboard")) globals$clipboard,
                     selected_cell_types(), # only their metacells are shown
+                    is_new_look(),
                     if (isTRUE(input$color_proj == "Selected")) selected_metacell_types(),
                     globals$mc2d,
                     globals$plotly_format,

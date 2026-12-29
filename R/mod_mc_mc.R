@@ -207,6 +207,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     # the groups, shown when coloring by "Selected" in the Groups mode
                     if (isTRUE(input$color_proj == "Selected")) list(input$mode, groupA(), groupB()),
                     proj_group_mode(),
+                    is_new_look(),
                     globals$mc2d,
                     globals$plotly_format,
                     globals$plotly_width,

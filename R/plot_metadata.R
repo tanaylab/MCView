@@ -67,6 +67,8 @@ mc2d_plot_metadata_ggp <- function(dataset,
     if (!is.null(selected_cell_types)) {
         mc2d_df <- mc2d_df %>%
             filter(cell_type_or_missing(`Cell type`) %in% selected_cell_types())
+        # (without the edges of the metacells that are not shown)
+        if (is_new_look()) graph <- graph %>% filter(mc1 %in% mc2d_df$metacell, mc2 %in% mc2d_df$metacell)
     }
 
     if (is_numeric_field(mc2d_df, "value")) {
