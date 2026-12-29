@@ -40,6 +40,10 @@ mc2d_plot_metadata_ggp <- function(dataset,
 
     if (md == "Cell type") {
         if (!is.null(colors)) {
+            # cell types without a color (e.g. a type of the query that the atlas doesn't have) are gray: plotly doesn't draw
+            # the metacells of a type that isn't in the colors
+            no_color <- setdiff(as.character(mc2d_df$value), c(names(colors), NA))
+            colors[no_color] <- "gray"
             mc2d_df <- mc2d_df %>%
                 mutate(value = factor(value, levels = natural_sort_cell_types(names(colors))))
         }
@@ -105,7 +109,7 @@ mc2d_plot_metadata_ggp_categorical <- function(mc2d_df,
     mc2d_df <- mc2d_df %>%
         arrange(desc(value))
 
-    legend_title <- md
+    legend_title <- wrap_legend_title(md)
 
     add_scatter_layer <- function(x, showlegend = FALSE, data = mc2d_df) {
         plotly::add_trace(x,
@@ -227,7 +231,7 @@ mc2d_plot_metadata_ggp_numeric <- function(mc2d_df,
         arrange(desc(value)) %>%
         mutate(value = scales::squish(value, color_limits))
 
-    legend_title <- md
+    legend_title <- wrap_legend_title(md)
 
     add_scatter_layer <- function(x, showlegend = FALSE) {
         plotly::add_trace(x,
@@ -357,6 +361,13 @@ plot_mc_scatter <- function(dataset,
 
     # The plotted values are in columns named x_value, y_value and color_value: the names of the variables can be the same
     # (e.g. a metadata field with the name of a gene) or that of another column.
+
+    if (corrected) {
+        # their corrected expression is 0 in all the metacells
+        genes <- c(if (x_type == "Gene") x_var, if (y_type == "Gene") y_var, if (identical(color_type, "Gene")) color_var)
+        no_atlas <- intersect(genes, get_mc_data(dataset, "disjoined_genes_no_atlas"))
+        validate(need(length(no_atlas) == 0, glue("No corrected expression for {paste(no_atlas, collapse = ' and ')}: not in the atlas.\nTurn off \"Use corrected\" to see the expression in your data.")))
+    }
 
     # set x variable
     x_name <- x_var
@@ -494,7 +505,7 @@ plot_mc_scatter <- function(dataset,
     } else if (categorical_md) {
         p <- p +
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black") +
-            scale_fill_manual(name = color_var, values = md_colors) +
+            scale_fill_manual(name = wrap_legend_title(color_var), values = md_colors) +
             guides(color = "none")
     } else {
         # no guides(fill = "none") here: ggplotly splits traces by aesthetics whose guide is "none",
@@ -579,7 +590,27 @@ plot_mc_scatter <- function(dataset,
 
 # The title of a scatter's color bar: the same as in the 2D projections for expression
 scatter_colorbar_title <- function(var, type) {
-    if (isTRUE(type %in% c("Gene", "Gene module"))) paste0(var, "\nExpression\n(log2)") else var
+    if (isTRUE(type %in% c("Gene", "Gene module"))) paste0(var, "\nExpression\n(log2)") else wrap_legend_title(var)
+}
+
+# The name of a metadata field in lines of up to `width` characters, broken after spaces and _ . - (or anywhere in a longer
+# word): plotly gives a long title as much room as it needs, and the plot gets what is left.
+wrap_legend_title <- function(x, width = 18) {
+    if (length(x) != 1 || is.na(x) || nchar(x) <= width) {
+        return(x)
+    }
+    words <- strsplit(as.character(x), "(?<=[ _.-])", perl = TRUE)[[1]]
+    words <- unlist(purrr::map(words, ~ substring(.x, seq(1, nchar(.x), width), pmin(seq(width, nchar(.x) + width - 1, width), nchar(.x)))))
+    lines <- purrr::reduce(words, function(lines, word) {
+        last <- length(lines)
+        if (nchar(lines[last]) + nchar(trimws(word, "right")) <= width) {
+            lines[last] <- paste0(lines[last], word)
+            lines
+        } else {
+            c(lines, word)
+        }
+    })
+    paste(trimws(lines, "right"), collapse = "\n")
 }
 
 # Breaks for coloring by expression: n, from the lowest to the highest finite value, widened when those are equal
@@ -1036,7 +1067,7 @@ plot_obs_proj_scatter <- function(dataset,
     } else if (categorical_md) {
         p <- p +
             geom_point(size = point_size, shape = 21, stroke = stroke, color = "black") +
-            scale_fill_manual(name = color_var, values = md_colors) +
+            scale_fill_manual(name = wrap_legend_title(color_var), values = md_colors) +
             guides(color = "none")
     } else {
         # no guides(fill = "none") here: ggplotly splits traces by aesthetics whose guide is "none",

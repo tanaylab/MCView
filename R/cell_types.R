@@ -125,8 +125,17 @@ parse_cell_type_colors <- function(cell_type_colors) {
 
     cell_type_colors <- cell_type_colors %>%
         filter(!is.na(cell_type), !is.na(color)) %>%
-        filter(cell_type != "(Missing)") %>%
-        distinct(cell_type, .keep_all = TRUE)
+        filter(cell_type != "(Missing)")
+
+    repeated <- cell_type_colors %>%
+        distinct(cell_type, color) %>%
+        filter(duplicated(cell_type)) %>%
+        pull(cell_type) %>%
+        unique()
+    if (length(repeated) > 0) {
+        cli_warn("Some cell types have more than one color in {.field {file}}: {.val {repeated}}. The first color of each is used.")
+    }
+    cell_type_colors <- cell_type_colors %>% distinct(cell_type, .keep_all = TRUE)
 
     if (!has_name(cell_type_colors, "order")) {
         cell_type_colors <- cell_type_colors %>% mutate(order = 1:n())
@@ -135,14 +144,6 @@ parse_cell_type_colors <- function(cell_type_colors) {
     cell_type_colors <- cell_type_colors %>%
         distinct(cell_type, color, order) %>%
         select(cell_type, color, order)
-
-    n_colors <- cell_type_colors %>%
-        count(cell_type) %>%
-        pull(n)
-
-    if (any(n_colors > 1)) {
-        cli_abort("Some cell types appear more than once with different colors.")
-    }
 
     return(cell_type_colors)
 }

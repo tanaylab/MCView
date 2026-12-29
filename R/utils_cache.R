@@ -357,7 +357,9 @@ get_cell_type_data <- function(dataset, atlas = FALSE) {
 
     cell_type_colors <- cell_type_colors %>%
         filter(!is.na(cell_type)) %>%
-        mutate(cell_type = as.character(cell_type))
+        mutate(cell_type = as.character(cell_type)) %>%
+        # a cell type with two colors (e.g. "Doublet" of the atlas) would duplicate its metacells when they are joined
+        distinct(cell_type, .keep_all = TRUE)
 
     # the rows of an imported file can be in another order than its order field
     if (rlang::has_name(cell_type_colors, "order")) {
@@ -706,8 +708,19 @@ get_gg_mc_top_cor_index <- function(dataset, atlas = FALSE) {
     return(index)
 }
 
-get_mc_sum <- function(dataset, atlas = FALSE) {
-    mc_sum <- get_mc_data(dataset, "mc_sum", atlas = atlas)
+# The UMIs of each metacell, which its counts in mc_mat are divided by (corrected: in mc_mat_corrected).
+# A dataset that was projected on an atlas has in "mc_sum" only the UMIs of the genes that the atlas also has: these are
+# the sums of the corrected counts, but mc_mat has the UMIs of all the genes.
+get_mc_sum <- function(dataset, atlas = FALSE, corrected = FALSE) {
+    if (!corrected && has_mc_data(dataset, "mc_mat_corrected", atlas = atlas)) {
+        env <- if (atlas) mc_data[[dataset]]$atlas else mc_data[[dataset]]
+        if (!exists("mc_mat_sum", envir = env, inherits = FALSE)) {
+            assign("mc_mat_sum", unname(Matrix::colSums(get_mc_data(dataset, "mc_mat", atlas = atlas))), envir = env)
+        }
+        mc_sum <- env$mc_mat_sum
+    } else {
+        mc_sum <- get_mc_data(dataset, "mc_sum", atlas = atlas)
+    }
     names(mc_sum) <- dataset_metacell_names(dataset, atlas = atlas)
 
     return(mc_sum)

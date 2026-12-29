@@ -78,7 +78,7 @@ get_gene_egc <- function(gene, dataset, projected = FALSE, atlas = FALSE, correc
         if (is.null(mc_mat)) { # for older versions of MCView
             mc_mat <- get_mc_data(dataset, "mc_mat", atlas = atlas)
         }
-        mc_sum <- get_mc_sum(dataset, atlas = atlas)
+        mc_sum <- get_mc_sum(dataset, atlas = atlas, corrected = TRUE)
         names(mc_sum) <- colnames(mc_mat)
     } else {
         mc_mat <- get_mc_data(dataset, "mc_mat", atlas = atlas)
@@ -107,7 +107,7 @@ get_metacells_egc <- function(metacells, dataset, projected = FALSE, atlas = FAL
         if (is.null(mc_mat)) { # for older versions of MCView
             mc_mat <- get_mc_data(dataset, "mc_mat", atlas = atlas)
         }
-        mc_sum <- get_mc_sum(dataset, atlas = atlas)
+        mc_sum <- get_mc_sum(dataset, atlas = atlas, corrected = TRUE)
         names(mc_sum) <- colnames(mc_mat)
     } else {
         mc_mat <- get_mc_data(dataset, "mc_mat", atlas = atlas)

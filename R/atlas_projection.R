@@ -52,7 +52,8 @@ import_atlas <- function(query, atlas_project, atlas_dataset, projection_weights
     serialize_shiny_data(disjoined_genes_no_atlas, "disjoined_genes_no_atlas", dataset = dataset, cache_dir = cache_dir)
     serialize_shiny_data(disjoined_genes_no_query, "disjoined_genes_no_query", dataset = dataset, cache_dir = cache_dir)
 
-    # change the UMI matrix to use the corrected UMI counts
+    # The corrected counts are of the genes that the atlas also has, and so are these sums. The sums of all the genes are
+    # those of mc_mat (see get_mc_sum)
     mc_sum <- query$obs$total_atlas_umis
     serialize_shiny_data(mc_sum, "mc_sum", dataset = dataset, cache_dir = cache_dir)
 

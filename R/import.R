@@ -444,7 +444,7 @@ import_dataset <- function(project,
                 bind_rows(
                     tibble(cell_type = c("Dissimilar", "Mixture", "Doublet"), color = c("gray", "darkgray", "black"), order = max(atlas_colors$order) + 1:3)
                 ) %>%
-                distinct(cell_type, color, .keep_all = TRUE)
+                distinct(cell_type, .keep_all = TRUE)
             # if we are using the atlas cell types - use their colors
             if (all(metacell_types$cell_type %in% atlas_colors$cell_type)) {
                 cli_alert_info("Loading cell type color annotations from {.field atlas}")
