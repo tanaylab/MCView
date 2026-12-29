@@ -1068,7 +1068,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     ns("heatmap"),
                     height = height,
                     dblclick = dblclickOpts(ns("heatmap_dblclick"), clip = TRUE),
-                    hover = hoverOpts(ns("heatmap_hover"), delay = 250, delayType = "debounce"),
+                    # (clip: the new look also shows the cell type of the bar below the heatmap, see controls.js)
+                    hover = hoverOpts(ns("heatmap_hover"), delay = 250, delayType = "debounce", clip = !is_new_look(), nullOutside = !is_new_look()),
                     brush = brushOpts(
                         id = ns("heatmap_brush"),
                         direction = "x",
@@ -1278,7 +1279,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
                 hover <- input$heatmap_hover
                 m <- filter_heatmap_by_metacell(m, metacell_filter())
-                gene <- get_gene_by_heatmap_coord(m, hover$y)
+                req(hover$x)
+                on_bar <- isTRUE(hover$bar) # a bar of the cell types or of metadata, and not a gene
+                gene <- if (on_bar) rownames(m)[1] else get_gene_by_heatmap_coord(m, hover$y)
                 metacell <- get_metacell_by_heatmap_coord(m, hover$x)
                 value <- m[gene, metacell]
 
@@ -1336,6 +1339,11 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         mcell_tooltip <- c(mcell_tooltip, purrr::map_chr(colnames(mc_md), ~
                             htmltools::htmlEscape(glue("{.x}: {format(mc_md[[.x]][1], digits = 4)}"))))
                     }
+                }
+
+                if (on_bar) {
+                    # without the gene (the first line) and its value (the third)
+                    mcell_tooltip <- mcell_tooltip[-c(1, 3)]
                 }
 
                 wellPanel(

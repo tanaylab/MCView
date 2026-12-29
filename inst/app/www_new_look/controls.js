@@ -34,3 +34,27 @@ $(function() {
     });
     document.querySelectorAll(".mcv-controls").forEach(function(controls) { observer.observe(controls); });
 });
+
+// The bars of a heatmap (cell types, metadata) are out of its panel, where shiny gives the place of the mouse only in
+// pixels: add the column, so that the hover text can say which metacell and cell type it is (`bar` in output$hover_info in
+// utils_heatmap.R). Elsewhere out of the panel there is no hover text.
+$(document).on("shiny:value", function(e) {
+    if (/-heatmap$/.test(e.name) && e.value && e.value.coordmap) e.target.mcvPanel = e.value.coordmap.panels[0];
+});
+$(document).on("shiny:inputchanged", function(e) {
+    var hover = e.value;
+    if (!/-heatmap_hover$/.test(e.name) || !hover || hover.x !== undefined) return;
+    var plot = document.getElementById(e.name.replace(/_hover$/, "")), panel = plot && plot.mcvPanel;
+    var range = panel && panel.range, x = hover.coords_img.x, y = hover.coords_img.y;
+    if (!range || x < range.left || x > range.right || y < range.bottom) {
+        e.value = null;
+        return;
+    }
+    hover.x = panel.domain.left + (x - range.left) / (range.right - range.left) * (panel.domain.right - panel.domain.left);
+    hover.bar = true;
+});
+// (shiny keeps the last place when the mouse leaves such a plot. After the delay of the hover, see heatmap_box())
+$(document).on("mouseleave", ".shiny-plot-output[id$='-heatmap']", function() {
+    var id = this.id + "_hover";
+    setTimeout(function() { Shiny.setInputValue(id, null); }, 300);
+});
