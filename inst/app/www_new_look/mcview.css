@@ -1178,10 +1178,19 @@ pre {
 }
 
 #shiny-tab-about .box-body h1,
-#shiny-tab-about .box-body h2,
-#shiny-tab-about .box-body h4[id$="dataset_summary"] {
+#shiny-tab-about .box-body h2 {
     font-size: var(--mcv-size-page);
     font-weight: 600;
+}
+
+#shiny-tab-about .box-body > h4:first-child,
+#shiny-tab-about .box-body h1:first-child {
+    margin-top: 0;
+}
+
+/* (its box is not stretched to the end of the text next to it) */
+#shiny-tab-about .jqui-resizable.jqui-resizable {
+    flex: none;
 }
 
 #shiny-tab-about .box-body h4 {
@@ -1605,11 +1614,38 @@ input[type="checkbox"]:focus-visible,
     margin: 0;
 }
 
-.mcv-start-note {
+/* the two features that are used the most */
+.mcv-start-main {
+    margin: 0 calc(-1 * var(--mcv-space-3));
+    padding: 12px var(--mcv-space-3);
+    background: var(--mcv-accent-soft);
+    border: 0;
+}
+
+.mcv-start-main:not(.mcv-start-main + *) {
+    border-radius: var(--mcv-radius) var(--mcv-radius) 0 0;
+}
+
+.mcv-start-main + .mcv-start-main {
+    padding-top: 0;
+    border-radius: 0 0 var(--mcv-radius) var(--mcv-radius);
+}
+
+.mcv-start-main .mcv-start-question {
+    font-size: var(--mcv-size-title);
+}
+
+/* (without a selector: the button is beside the text) */
+.mcv-start-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mcv-start-row .mcv-start-question {
     margin: 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--mcv-line);
-    color: var(--mcv-text-2);
 }
 
 /* Diff. Expression: what groups A and B are, when they were chosen by a cell type */

@@ -4,8 +4,8 @@
 gene_tab_axes <- c("Genes" = "gene_mc-x_axis", "Cell types" = "cell_type-boxplot_axis")
 
 # Functions in globals, which open a tab from anywhere in the app:
-# open_tab(tab), show_gene(gene, tab) and compare_types(type, other), where tab is a name in tab_defs and other is NULL
-# for all the other metacells. loaded_tabs() returns the module names of the tabs that were started.
+# open_tab(tab), show_gene(gene, tab, axis) and compare_types(type, other), where tab is a name in tab_defs, axis is
+# another axis than the one in gene_tab_axes, and other is NULL for all the other metacells. loaded_tabs() returns the module names of the tabs that were started.
 tab_links_reactives <- function(input, session, dataset, globals, loaded_tabs) {
     globals$open_tab <- function(tab) {
         if (!(tab %in% isolate(globals$active_tabs))) {
@@ -16,8 +16,8 @@ tab_links_reactives <- function(input, session, dataset, globals, loaded_tabs) {
         shinyjs::runjs("window.scrollTo(0, 0);")
     }
 
-    globals$show_gene <- function(gene, tab) {
-        axis <- gene_tab_axes[tab]
+    globals$show_gene <- function(gene, tab, axis = NULL) {
+        axis <- if (is.null(axis)) gene_tab_axes[tab] else NS(tab_defs[[tab]]$module_name, axis)
         req(!is.na(axis), gene %in% gene_names(dataset()))
         if (tab_defs[[tab]]$module_name %in% loaded_tabs()) {
             select_axis_gene(session, input, unname(axis), gene)

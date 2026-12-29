@@ -49,46 +49,59 @@ mod_about_ui <- function(id) {
                 closable = FALSE,
                 width = 12,
                 p("Each point is a metacell: a group of cells whose gene expression should differ only by sampling variance. The color is its cell type. The 2D layout is only a rough map: distances in it can mislead, so check similarity in the genes themselves."),
+                if ("Manifold" %in% config$tabs) actionButton(ns("open_manifold"), "Show the names of the cell types", title = "Open the tab \"Manifold\"", class = "btn-sm"),
                 plotOutput(ns("about_2d_plot"), height = "450px")
             )
         )
     )
 }
 
-# The questions that the app answers, each with what to choose and the buttons that open its tabs. Only those of the tabs
-# that the app has.
+# What the app is used for, each with what to choose and the buttons that open its tabs: first the two that are used the
+# most, and then questions that it answers. Only those of the tabs that the app has.
 about_start_ui <- function(ns) {
     has_tab <- function(...) any(c(...) %in% config$tabs)
-    tab_button <- function(id, tab, label) {
-        if (has_tab(tab)) actionButton(ns(id), label, title = glue("Open the tab \"{tab_defs[[tab]]$title}\""))
+    tab_button <- function(id, tab, label, ...) {
+        if (has_tab(tab)) actionButton(ns(id), label, title = glue("Open the tab \"{tab_defs[[tab]]$title}\""), ...)
     }
-    question <- function(text, ...) div(class = "mcv-start", div(class = "mcv-start-question", text), div(class = "mcv-start-answer", ...))
+    question <- function(text, ..., class = NULL) div(class = c("mcv-start", class), div(class = "mcv-start-question", text), div(class = "mcv-start-answer", ...))
+
+    gene_picker <- function(id, label) {
+        shinyWidgets::virtualSelectInput(ns(id), NULL, choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", ariaLabelText = label)
+    }
 
     tagList(
-        if (has_tab("Cell types", "Genes")) {
+        if (has_tab("Genes")) {
+            question(
+                "Plot two genes against each other",
+                gene_picker("gene_x", "Gene of the X axis"),
+                span("and"),
+                gene_picker("gene_y", "Gene of the Y axis"),
+                tab_button("gene_gene", "Genes", "Plot", class = "btn-primary"),
+                class = "mcv-start-main"
+            )
+        },
+        if (has_tab("Markers")) {
+            question(
+                "Marker genes across all the metacells",
+                tab_button("open_markers", "Markers", "Show the heatmap", class = "btn-primary"),
+                class = "mcv-start-main mcv-start-row"
+            )
+        },
+        if (has_tab("Cell types")) {
             question(
                 "Where is a gene expressed?",
-                shinyWidgets::virtualSelectInput(ns("gene"), NULL, choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", ariaLabelText = "Gene"),
-                tab_button("gene_cell_types", "Cell types", "In each cell type"),
-                tab_button("gene_metacells", "Genes", "In each metacell")
+                gene_picker("gene", "Gene"),
+                tab_button("gene_cell_types", "Cell types", "In each cell type")
             )
         },
         if (has_tab("Diff. Expression")) uiOutput(ns("compare_types")),
-        if (has_tab("Manifold", "Markers")) {
-            question(
-                "What are the cell types?",
-                tab_button("open_manifold", "Manifold", "Names on the 2D projection"),
-                tab_button("open_markers", "Markers", "Heatmap of marker genes")
-            )
-        },
         if (has_tab("Query", "Projection QC")) {
             question(
                 "How well do the cells match the atlas?",
                 tab_button("open_projection_qc", "Projection QC", "Summary"),
                 tab_button("open_query", "Query", "By cell type and gene")
             )
-        },
-        p(class = "mcv-start-note", strong("Copy link"), " at the top of the screen copies a link to what you see. The camera at the top right of a plot saves it as an image.")
+        }
     )
 }
 
@@ -152,12 +165,41 @@ about_start_reactives <- function(input, output, session, dataset, metacell_type
     ns <- session$ns
 
     observe(update_gene_select(session, "gene", dataset(), plain_names = TRUE))
-    purrr::iwalk(c(gene_cell_types = "Cell types", gene_metacells = "Genes"), ~ observeEvent(input[[.y]], {
+    observeEvent(input$gene_cell_types, {
         if (!isTruthy(input$gene)) {
             showNotification("Choose a gene first.", type = "warning")
         }
-        globals$show_gene(req(input$gene), .x)
-    }))
+        globals$show_gene(req(input$gene), "Cell types")
+    })
+
+    # The default genes are not chosen yet when it needs the expression matrix (see init_defs()), which takes seconds to
+    # read for a large project: the pickers get them after app_server() read it, and until then the button opens the tab,
+    # which has them
+    waited <- FALSE
+    # (after the outputs of the page: the browser takes ~20 ms to fill each picker)
+    page_sent <- reactiveVal(FALSE)
+    session$onFlushed(function() page_sent(TRUE))
+    observe({
+        req(page_sent())
+        known <- waited || (!is.null(config$selected_gene1) && !is.null(config$selected_gene2)) || !is.null(stored_default_genes(dataset_ls(project)[1]))
+        waited <<- TRUE
+        if (!known) invalidateLater(6000)
+        update <- function(id, default) {
+            current <- isolate(input[[id]])
+            update_gene_select(session, id, dataset(), selected = if (isTruthy(current)) current else if (known) default, plain_names = TRUE)
+        }
+        update("gene_x", default_gene1)
+        update("gene_y", default_gene2)
+    })
+    observeEvent(input$gene_gene, {
+        genes <- purrr::keep(list(x_axis = input$gene_x, y_axis = input$gene_y), isTruthy)
+        if (length(genes) == 1) {
+            showNotification("Choose two genes.", type = "warning")
+            req(FALSE)
+        }
+        purrr::iwalk(genes, ~ globals$show_gene(.x, "Genes", axis = .y))
+        if (length(genes) == 0) globals$open_tab("Genes")
+    })
 
     all_others <- "(all the others)" # not a cell type
     output$compare_types <- renderUI({
