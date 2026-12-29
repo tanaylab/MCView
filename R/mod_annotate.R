@@ -70,7 +70,7 @@ mod_annotate_ui <- function(id) {
                         actionButton(ns("reset_metacell_types"), "Reset", title = "Return to the annotation of the project"),
                         actionButton(ns("paste_metacells"), "Paste", title = "Select the metacells of the clipboard"),
                         actionButton(ns("copy_metacells"), "Copy", title = "Copy the selected metacells to the clipboard"),
-                        downloadButton(ns("metacell_types_download"), "", title = "Download the annotation of all the metacells")
+                        downloadButton(ns("metacell_types_download"), if (is_new_look()) "Download" else "", title = "Download the annotation of all the metacells")
                     ),
                     uiOutput(ns("project_changes")),
                     uiOutput(ns("annotation_box")),
@@ -94,7 +94,7 @@ mod_annotate_ui <- function(id) {
                     span(
                         actionButton(ns("add_cell_type_modal"), "Add"),
                         actionButton(ns("reset_cell_type_colors"), "Reset", title = "Return to the cell types and colors of the project"),
-                        downloadButton(ns("cell_type_colors_download"), "", title = "Download the cell types and their colors")
+                        downloadButton(ns("cell_type_colors_download"), if (is_new_look()) "Download" else "", title = "Download the cell types and their colors")
                     ),
                     br(),
                     br(),
@@ -402,7 +402,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             output$update_all_selectors <- renderUI({
                 req(nrow(selected_metacell_types()) > 0)
                 tagList(
-                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE)),
+                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE, `dropup-auto` = !is_new_look())),
                     actionButton(ns("update_annotation"), "Apply", class = "btn-primary", style = "margin-bottom: 15px;", title = "Give the metacells of the table below the chosen cell type")
                 )
             })

@@ -1026,6 +1026,7 @@ pre {
 }
 
 .shiny-notification {
+    overflow-wrap: anywhere; /* links */
     opacity: 1;
     color: var(--mcv-text);
     background-color: var(--mcv-surface);
@@ -1745,6 +1746,11 @@ input[type="checkbox"]:focus-visible,
     outline: 2px solid var(--mcv-focus) !important;
     outline-offset: 1px;
     box-shadow: 0 0 0 1px #fff, 0 0 0 5px #fff;
+}
+
+/* (a tab that was opened with the keyboard: only the place from which Tab goes on) */
+.tab-pane:focus-visible {
+    outline: 0 !important;
 }
 
 .sidebar a:not(.btn):focus-visible,
