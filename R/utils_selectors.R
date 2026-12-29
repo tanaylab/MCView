@@ -35,7 +35,7 @@ cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = 
         known <<- cell_types
         known_dataset <<- dataset()
 
-        picker <- cell_type_picker(ns(id), label, cell_types, cell_types_hex, selected = selected)
+        picker <- cell_type_picker(ns(id), label, cell_types, cell_types_hex, selected = selected, header = if (apply_button) "Close this menu to apply")
 
         if (apply_button && is_new_look()) {
             # (applied when the menu of the picker is closed, see shown_cell_types())
@@ -78,15 +78,26 @@ shown_cell_types <- function(input, output, session, metacell_types, cell_type_c
 }
 
 # A picker of several cell types, each with a dot of its color
-cell_type_picker <- function(input_id, label, cell_types, hex, selected = NULL) {
+# header: a line at the top of its menu (in the new look)
+cell_type_picker <- function(input_id, label, cell_types, hex, selected = NULL, header = NULL) {
+    new_look <- is_new_look()
     shinyWidgets::pickerInput(input_id, label,
         choices = cell_types,
         selected = selected,
         multiple = TRUE,
-        options = list(
-            `actions-box` = TRUE,
-            `dropup-auto` = FALSE,
-            `live-search` = TRUE
+        options = c(
+            list(
+                `actions-box` = TRUE,
+                # (below the picker there can be room for only a few of the cell types)
+                `dropup-auto` = new_look,
+                `live-search` = TRUE
+            ),
+            if (new_look) {
+                # how many are chosen, and not the names of the first ones
+                # window-padding: a menu above the picker ends below the header of the page
+                list(`selected-text-format` = "count > 2", `count-selected-text` = "{0} of {1} chosen", `window-padding` = "[55,0,5,0]")
+            },
+            if (new_look && !is.null(header)) list(header = header)
         ),
         choicesOpt = list(
             style = paste0("color: ", hex, ";")
