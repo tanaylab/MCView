@@ -513,6 +513,7 @@ previous_mod_mc_mc_ui <- function(id) {
                             checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE)
                         )
                     ),
+                    uiOutput(ns("metadata_note")),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
@@ -565,12 +566,13 @@ previous_mod_mc_mc_ui <- function(id) {
 
 previous_mod_mc_mc_sidebar_ui <- function(id) {
     ns <- NS(id)
+    metadata <- project_has_metadata()
     tagList(
         list(
             div(
                 id = ns("sidebar_select"),
                 div(
-                    title = "Choose comparison mode: 'MCs' compares individual metacells, 'Types' compares cell types, 'Groups' allows custom selection of multiple metacells for comparison",
+                    title = glue("Choose comparison mode: 'MCs' compares individual metacells, 'Types' compares cell types, 'Groups' allows custom selection of multiple metacells for comparison{if (metadata) \", 'Metadata' compares the metacells of two categories of a metadata field\" else \"\"}"),
                     style = "cursor: help;",
                     shinyWidgets::radioGroupButtons(
                         inputId = ns("mode"),
@@ -578,12 +580,14 @@ previous_mod_mc_mc_sidebar_ui <- function(id) {
                         choices = c(
                             "MCs",
                             "Types",
-                            "Groups"
+                            "Groups",
+                            if (metadata) "Metadata"
                         ),
                         selected = "Types",
-                        justified = TRUE
+                        justified = !metadata # (four buttons of the same width are too narrow for "Metadata")
                     )
                 ),
+                uiOutput(ns("metadata_select")),
                 uiOutput(ns("metacell1_select")),
                 uiOutput(ns("metacell2_select")),
                 div(
@@ -645,15 +649,14 @@ previous_mod_query_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = "Type Projections",
+                    title = span("Type Projections", uiOutput(ns("types_zoom"), inline = TRUE)),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
                     closable = FALSE,
                     width = 12,
-                    shinycssloaders::withSpinner(
-                        plotOutput(ns("plot_mc_stacked_type"))
-                    )
+                    type_predictions_plot(ns),
+                    div(style = "display: flex; gap: 20px; margin-top: 10px;", type_predictions_controls(ns))
                 )
             ),
             generic_column(

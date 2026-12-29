@@ -42,8 +42,9 @@ mod_mc_mc_ui <- function(id) {
                             checkboxInput(ns("filter_by_clipboard"), "Filter by clipboard", value = FALSE)
                         )
                     ),
-                    comparison_controls(ns),
+                    comparison_controls(ns, c("MCs", "Types", "Groups", if (project_has_metadata()) "Metadata")),
                     uiOutput(ns("groups_note")),
+                    uiOutput(ns("metadata_note")),
                     shinycssloaders::withSpinner(
                         plotly::plotlyOutput(ns("plot_mc_mc_gene_scatter"))
                     ),
@@ -129,7 +130,9 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             group_selectors(input, output, session, dataset, ns, groupA, groupB, metacell_types, cell_type_colors, globals)
             metacell_selectors(input, output, session, dataset, ns, metacell_names, metacell_colors, metacell_types, cell_type_colors, groupA, groupB)
 
-            mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB)
+            metadata_groups <- metadata_comparison(input, output, session, dataset, metacell_types, cell_type_colors, globals)
+
+            mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB, metadata_groups)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
             compares_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
@@ -142,7 +145,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     color_choices <- c("Cell type")
                 } else if (input$mode == "Types") {
                     color_choices <- c("Cell type")
-                } else if (input$mode == "Groups") {
+                } else if (input$mode %in% c("Groups", "Metadata")) {
                     color_choices <- c("Cell type", "Selected")
                 } else {
                     req(FALSE)
@@ -163,6 +166,9 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 } else if (input$mode == "Groups") {
                     choices <- c("Group A", "Group B")
                     label <- "Select"
+                } else if (input$mode == "Metadata") {
+                    choices <- c("Category A", "Category B")
+                    label <- "Select on click"
                 } else {
                     req(FALSE)
                 }
@@ -184,7 +190,11 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             proj_group_mode <- reactiveVal(FALSE)
             observe(proj_group_mode(isTRUE(input$mode %in% c("Groups", "Group"))), priority = -1)
 
-            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = groupA, groupB = groupB, source = "proj_mc_plot") %>%
+            # (what "Selected" shows)
+            compared_a <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$a else groupA()
+            compared_b <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$b else groupB()
+
+            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = compared_a, groupB = compared_b, source = "proj_mc_plot") %>%
                 bindCache(
                     "proj_mc_plot", # the projections of other tabs have the same code, other sources and buttons
                     dataset(),
@@ -204,8 +214,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     proj_color_var(input),
                     if (isTRUE(input$color_proj %in% c("Gene module", "Scatter Axis"))) gene_modules(),
                     if (isTRUE(input$color_proj == "Metadata") && isTRUE(input$color_proj_metadata == "Clipboard")) globals$clipboard,
-                    # the groups, shown when coloring by "Selected" in the Groups mode
-                    if (isTRUE(input$color_proj == "Selected")) list(input$mode, groupA(), groupB()),
+                    # the groups, shown when coloring by "Selected" in the Groups and Metadata modes
+                    if (isTRUE(input$color_proj == "Selected")) list(input$mode, compared_a(), compared_b(), if (isTRUE(input$mode == "Metadata")) metadata_group_names(input)),
                     proj_group_mode(),
                     globals$mc2d,
                     globals$plotly_format,
@@ -424,6 +434,8 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                     size = "sm"
                 )
             )
+        } else if (input$mode == "Metadata") {
+            category_picker(input, session, dataset(), "metacell1", "Category A")
         }
     })
 
@@ -451,6 +463,8 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                     style = paste0("color: ", cell_types_hex, ";")
                 )
             )
+        } else if (input$mode == "Metadata") {
+            category_picker(input, session, dataset(), "metacell2", "Category B")
         }
     })
 
@@ -480,6 +494,15 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                 updateSelectInput(session, "metacell2", selected = cell_type)
                 showNotification(glue("Selected Cell type B: {cell_type}"))
             }
+        } else if (input$mode == "Metadata") {
+            req(input$metadata_field)
+            category <- metacell_categories(dataset(), input$metadata_field, metacell)
+            if (is.na(category)) {
+                showNotification(glue("Metacell {metacell} has no value of {input$metadata_field}"), type = "warning")
+                req(FALSE)
+            }
+            updateSelectInput(session, if (input$proj_select_main == "Category A") "metacell1" else "metacell2", selected = category)
+            showNotification(glue("Selected {input$proj_select_main}: {category}"))
         } else if (input$mode == "Groups") {
             if (input$proj_select_main == "Group A") {
                 if (is.null(groupA)) {

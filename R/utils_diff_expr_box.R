@@ -3,9 +3,13 @@ comparison_controls <- function(ns, choices = c("MCs", "Types", "Groups"), selec
     plot_controls(
         div(
             class = "mcv-control",
-            title = "'MCs' compares individual metacells, 'Types' compares cell types, and 'Groups' compares groups of metacells that you select",
+            title = paste0(
+                "'MCs' compares individual metacells, 'Types' compares cell types, and 'Groups' compares groups of metacells that you select",
+                if ("Metadata" %in% choices) ". 'Metadata' compares the metacells of two categories of a metadata field, e.g. of two conditions"
+            ),
             comparison_mode(ns, choices, selected)
         ),
+        if ("Metadata" %in% choices) uiOutput(ns("metadata_select"), class = "mcv-comparison"),
         div(
             class = "mcv-comparison",
             uiOutput(ns("metacell1_select")),

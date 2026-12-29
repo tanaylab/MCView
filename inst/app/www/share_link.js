@@ -5,7 +5,9 @@
     var RADIOS = ["mode", "x_axis_type", "y_axis_type", "color_by_type", "boxplot_axis_type", "axis_type", "color_proj", "scatter_axis_proj"];
     var SELECTS = ["x_axis_var", "y_axis_var", "color_by_var", "boxplot_axis_var", "axis_var", "color_proj_gene", "color_proj_metadata", "color_proj_gene_module"];
     // the server renders these with the value of the link (see link_value() in R)
-    var RENDERED = ["x_axis_metadata_var", "metacell1", "metacell2"];
+    var RENDERED = ["x_axis_metadata_var", "metadata_field", "metacell1", "metacell2"];
+    // (the same, with several values: a parameter of the link for each)
+    var SEVERAL = ["metadata_cell_types"];
     // the selectors that matter only for one choice of "color_proj"
     var ONLY_FOR = { color_proj_gene: "Gene", color_proj_metadata: "Metadata", color_proj_gene_module: "Gene module", scatter_axis_proj: "Scatter Axis" };
 
@@ -25,6 +27,9 @@
             if (ONLY_FOR[id] && values[tab + "-color_proj"] !== ONLY_FOR[id]) return;
             if (id === "x_axis_metadata_var" && values[tab + "-x_axis_type"] !== "metadata") return;
             params.set(id, value);
+        });
+        SEVERAL.forEach(function(id) {
+            if (document.getElementById(tab + "-" + id)) [].concat(values[tab + "-" + id] || []).forEach(function(value) { params.append(id, value); });
         });
         return location.origin + location.pathname + "?" + params.toString();
     }

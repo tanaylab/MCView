@@ -75,7 +75,11 @@ plot_help <- function(help_id) {
                 p("Which genes differ between two cell types, two metacells or two groups of metacells. Each point is a gene, placed by its expression in both of them."),
                 tags$ul(
                     tags$li("Red genes are higher in A (the X axis), and blue genes are higher in B (the Y axis): at least 1.5 of log2 difference (about 3 times) and a p-value of 0.01 or less. Gray genes don't pass both thresholds, which doesn't mean that they are the same in A and in B. The p-values are not corrected for the number of genes that are tested."),
-                    tags$li(strong("Compare"), " (above the plot) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them."),
+                    tags$li(strong("Compare"), " (above the plot) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them.",
+                        if (project_has_metadata()) " \"Metadata\" compares the metacells of one category of a metadata field (e.g. a condition) to those of another category, or to all the others."),
+                    if (project_has_metadata()) {
+                        tags$li(strong("Metadata:"), " a difference between the categories in the proportions of the cell types also appears as a difference in expression, so compare within one cell type when you can. A metacell can have cells of several categories, and all its cells are counted in the category that it was given (usually that of most of its cells), which tends to make the differences smaller. \"All the others\" are the metacells of the other categories, without those that have no value. The p-values are of the sums of the UMIs: they don't take into account how much samples of the same category differ from each other.")
+                    },
                     tags$li(strong("Show table"), " (below the plot) lists the genes that differ, with buttons that save them as CSV or Excel."),
                     tags$li("Click a gene in the plot or in the table, and use the buttons below the plot to see it in other tabs.")
                 ),
@@ -105,7 +109,8 @@ plot_help <- function(help_id) {
             title = "Type Projections",
             text = tagList(
                 p("Which cell types of the atlas your metacells are similar to. Each column is one of your metacells, and its colors are the cell types of the atlas metacells that it is the most similar to."),
-                p("In a column of one color, all of these are of one cell type. A mixture of colors can have several reasons: a state between cell types, cell types that are hard to tell apart, cells of several types in the metacell, or a state that the atlas doesn't have. The strip below the plot is the cell type of the metacell in your data.")
+                p("In a column of one color, all of these are of one cell type. A mixture of colors can have several reasons: a state between cell types, cell types that are hard to tell apart, cells of several types in the metacell, or a state that the atlas doesn't have. The strip below the plot is the cell type of the metacell in your data."),
+                p("Put the mouse on a column to see its metacell and the fractions. Drag over columns to zoom in or to select metacells (\"Drag to\"), or select all the metacells of a cell type. The buttons below the plot compare the selected metacells with the atlas, or copy them to the clipboard for the other tabs. A double click on a column chooses its metacell for the Diff. Expression plot above.")
             )
         ),
         plot_projected_correlation = list(

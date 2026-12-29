@@ -675,6 +675,19 @@ input[type="radio"] {
     text-decoration: underline;
 }
 
+/* Diff. Expression by metadata: four buttons in the row of the sidebar, and the note under the selectors */
+.main-sidebar #mc_mc-mode .btn-group:nth-last-child(n + 4) .btn,
+.main-sidebar #mc_mc-mode .btn-group:nth-last-child(n + 4) ~ .btn-group .btn {
+    padding: 6px 3px;
+    font-size: 12px;
+}
+
+.main-sidebar .mcv-metadata-note {
+    margin: 0 15px 10px;
+    font-size: 12px;
+    white-space: normal;
+}
+
 /* Gene modules: "Gene modules (modified)" in the narrow box, next to its buttons */
 #gene_modules-gene_modules_box.box-warning .box-title {
     font-size: 15px;

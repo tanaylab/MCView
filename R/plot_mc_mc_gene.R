@@ -3,9 +3,10 @@
 #' @param df output of calc_mc_mc_gene_df
 #' @param metacell1 id of the first metacell
 #' @param metacell2 id of the second metacell
+#' @param axis_names what the axes show, when it is not metacell1 and metacell2 (the names of the columns of df)
 #'
 #' @noRd
-plot_mc_mc_gene <- function(df, metacell1, metacell2, highlight = NULL, label_prefix = "MC #", x_label_suffix = "") {
+plot_mc_mc_gene <- function(df, metacell1, metacell2, highlight = NULL, label_prefix = "MC #", x_label_suffix = "", axis_names = c(metacell1, metacell2)) {
     xylims <- expr_breaks
 
     xmax <- min(c(1:length(xylims))[xylims >= max(df[, metacell1]) - 1e-10])
@@ -47,8 +48,8 @@ plot_mc_mc_gene <- function(df, metacell1, metacell2, highlight = NULL, label_pr
         scale_shape_manual(values = c(`FALSE` = 19, `TRUE` = 1)) +
         scale_x_continuous(limits = c(xylims[xmin], xylims[xmax]), trans = "log2", breaks = x_breaks, labels = expr_number(x_breaks)) +
         scale_y_continuous(limits = c(xylims[ymin], xylims[ymax]), trans = "log2", breaks = y_breaks, labels = expr_number(y_breaks)) +
-        xlab(glue("Expression in {label_prefix}{metacell1}{x_label_suffix}")) +
-        ylab(glue("Expression in {label_prefix}{metacell2}")) +
+        xlab(glue("Expression in {label_prefix}{axis_names[1]}{x_label_suffix}")) +
+        ylab(glue("Expression in {label_prefix}{axis_names[2]}")) +
         # a manual scale (rather than scale_color_identity) makes ggplotly draw a trace per
         # color, instead of sending the color of each of the ~30K genes (the legend is hidden)
         scale_color_manual(values = rlang::set_names(levels(df$col))) +
@@ -124,6 +125,7 @@ diff_expr_names_trace <- function(df) {
 # inputs that the mode needs)
 diff_expr_plot_axes <- function(input, mode, metacell_names = NULL, cell_type_colors = NULL, source_suffix = "") {
     x_label_suffix <- ""
+    axis_names <- NULL
     if (is.null(mode) || mode == "MCs") {
         req(!is.null(metacell_names))
         req(input$metacell1)
@@ -146,6 +148,12 @@ diff_expr_plot_axes <- function(input, mode, metacell_names = NULL, cell_type_co
         label_prefix <- ""
         xlab <- "Group A"
         ylab <- "Group B"
+        source <- glue("grp_grp_plot{source_suffix}")
+    } else if (mode == "Metadata") {
+        label_prefix <- ""
+        xlab <- "Group A"
+        ylab <- "Group B"
+        axis_names <- metadata_group_names(input)
         source <- glue("grp_grp_plot{source_suffix}")
     } else if (mode == "Samples") {
         req(input$samp1)
@@ -178,7 +186,7 @@ diff_expr_plot_axes <- function(input, mode, metacell_names = NULL, cell_type_co
         req(FALSE)
     }
 
-    list(xlab = xlab, ylab = ylab, label_prefix = label_prefix, x_label_suffix = x_label_suffix, source = source)
+    list(xlab = xlab, ylab = ylab, label_prefix = label_prefix, x_label_suffix = x_label_suffix, source = source, axis_names = axis_names %||% c(xlab, ylab))
 }
 
 # The genes of the diff. expression scatter: the comparison without the genes the user hid
@@ -236,6 +244,7 @@ diff_expr_compared <- function(input) {
         "MCs" = c(paste0("MC #", input$metacell1), paste0("MC #", input$metacell2)),
         "Types" = c(input$metacell1, input$metacell2),
         "Groups" = c("Group A", "Group B"),
+        "Metadata" = metadata_group_names(input),
         "Samples" = c(input$samp1, input$samp2),
         c("Observed", "Projected")
     )
@@ -354,15 +363,16 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
             xlab,
             ylab,
             label_prefix = label_prefix,
-            x_label_suffix = axes$x_label_suffix
+            x_label_suffix = axes$x_label_suffix,
+            axis_names = axes$axis_names
         ) +
             theme(axis.title.y = element_text(colour = "darkblue"), axis.title.x = element_text(colour = "darkred"))
 
         # customdata[0] stays the gene, which the click and selection observers read
         hovertemplate <- paste0(
             "Gene: %{customdata[0]}%{customdata[1]}<br />",
-            label_prefix, xlab, " expression: %{customdata[2]}<br />",
-            label_prefix, ylab, " expression: %{customdata[3]}<br />",
+            label_prefix, axes$axis_names[1], " expression: %{customdata[2]}<br />",
+            label_prefix, axes$axis_names[2], " expression: %{customdata[3]}<br />",
             "Diff (log2): %{customdata[4]}<br />",
             "P-value: %{customdata[5]}<extra></extra>"
         )
@@ -400,6 +410,7 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
         input$metacell2,
         input$samp1,
         input$samp2,
+        if (isTRUE((input$mode %||% fixed_mode) == "Metadata")) metadata_group_names(input),
         if (isTRUE((input$mode %||% fixed_mode) == "Types") && !is.null(cell_type_colors)) cell_type_colors(),
         input$hide_lateral,
         input$hide_noisy,
