@@ -55,6 +55,10 @@ save_function_call <- function(command_file = "IMPORT_COMMAND", call_depth = 1, 
 # becomes "1.1", and the sample ids 2, 3 index by position.
 fread_ids <- function(file, id_columns = c("metacell", "cell_type", "samp_id", "most_similar"), drop = NULL) {
     columns <- names(tgutil::fread(file, nrows = 0))
+    categorical_file <- fs::path(fs::path_dir(file), "metadata_categorical.txt")
+    if (basename(file) == "metadata.tsv" && file.exists(categorical_file)) { # see serialize_shiny_data()
+        id_columns <- c(id_columns, readLines(categorical_file))
+    }
     id_columns <- intersect(id_columns, columns)
     df <- tgutil::fread(file, colClasses = list(character = id_columns), drop = intersect(drop, columns))
     df[id_columns] <- lapply(df[id_columns], function(x) replace(x, x == "", NA))

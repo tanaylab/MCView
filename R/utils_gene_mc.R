@@ -21,25 +21,6 @@ get_cell_type_colors <- function(dataset, cell_type_colors = NULL, na_color = "g
     return(res)
 }
 
-# The stored top correlations of gene. rows: its rows in gg_mc_top_cor (get_gg_mc_top_cor_index), instead of
-# looking for them in the whole table.
-get_cached_cor <- function(gg_mc_top_cor, gene, type, exclude = NULL, rows = NULL) {
-    if (is.null(rows)) {
-        rows <- which(gg_mc_top_cor$gene1 == gene)
-    }
-
-    gene2 <- gg_mc_top_cor$gene2[rows]
-    keep <- gg_mc_top_cor$gene1[rows] != gene2
-    if (type %in% c("pos", "neg")) {
-        keep <- keep & gg_mc_top_cor$type[rows] == type
-    }
-    if (!is.null(exclude)) {
-        keep <- keep & !(gene2 %in% exclude)
-    }
-    # slice() as filter() does
-    return(dplyr::slice(gg_mc_top_cor, rows[which(keep)]))
-}
-
 # The top correlations of a gene or a data vector (gene module, metadata field) with all the genes take ~0.1-0.5 s,
 # and the selectors of correlated genes compute them on every render (four selectors in the Genes tab, again on every
 # change of the selected cell types), in every session. Keep them with the data of the dataset, shared by all the
@@ -156,16 +137,8 @@ select_top_cors <- function(cors, type, n = 30) {
 }
 
 get_top_cor_gene <- function(dataset, gene, type = "pos", atlas = FALSE, data_vec = NULL, exclude = NULL, metacell_filter = NULL) {
-    rows <- NULL
-    if (is.null(data_vec) && is.null(metacell_filter)) {
-        rows <- get_gg_mc_top_cor_index(dataset, atlas = atlas)[[gene]]
-    }
-    if (length(rows) > 0) {
-        df <- get_cached_cor(get_mc_data(dataset, "gg_mc_top_cor", atlas = atlas), gene, type, exclude = exclude, rows = rows)
-    } else {
-        # (as the stored correlations: without the gene itself)
-        df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, c(exclude, if (is.null(data_vec)) gene), atlas = atlas)
-    }
+    # (not the stored gg_mc_top_cor: imports take it from metacells, which correlates the fractions and not their log)
+    df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, c(exclude, if (is.null(data_vec)) gene), atlas = atlas)
 
     res <- df %>%
         mutate(
@@ -300,7 +273,7 @@ calc_module_correlations <- function(dataset, genes, n_top = 30, cell_type_filte
 
     # Use calc_top_cors with the module expression vector. The top 30 in each direction at least, so that the
     # top n_top * 2 by absolute value below are as before for n_top <= 30, and n_top per direction for more.
-    cors <- calc_top_cors(dataset, "module", "both", module_expr, metacell_filter, valid_genes, atlas = atlas, n = max(30, n_top))
+    cors <- calc_top_cors(dataset, "module", "both", log2(module_expr + egc_epsilon), metacell_filter, valid_genes, atlas = atlas, n = max(30, n_top))
 
     # Format results with truncated gene list for display
     gene_display <- if (length(valid_genes) <= 3) {
@@ -359,7 +332,7 @@ calc_gene_gene_correlations <- function(dataset, genes, cell_type_filter = NULL,
     }
 
     # Calculate all pairwise correlations between genes
-    cor_matrix <- cor(t(expr_data), use = "pairwise.complete.obs")
+    cor_matrix <- cor(t(log2(expr_data + egc_epsilon)), use = "pairwise.complete.obs")
 
     # Convert to long format, excluding self-correlations. expand.grid varies input_gene fastest, as the
     # column-major order of cor_matrix (rows and columns in the order of valid_genes) does.
@@ -423,7 +396,7 @@ plot_correlation_heatmap <- function(correlation_results, input_genes, dataset,
 
     # Calculate correlation matrix
     expr_subset <- mc_egc[genes_in_data, , drop = FALSE]
-    cor_matrix <- cor(t(expr_subset), use = "pairwise.complete.obs")
+    cor_matrix <- cor(t(log2(expr_subset + egc_epsilon)), use = "pairwise.complete.obs")
 
     # Check if we have enough genes for heatmap
     if (length(genes_in_data) < 2) {

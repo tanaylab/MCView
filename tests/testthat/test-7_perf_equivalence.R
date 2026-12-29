@@ -41,7 +41,7 @@ test_that("calc_gene_gene_correlations matches the implementation with mapply", 
             metacell_filter <- intersect(metacell_filter, colnames(expr_data))
             expr_data <- expr_data[, metacell_filter, drop = FALSE]
         }
-        cor_matrix <- cor(t(expr_data), use = "pairwise.complete.obs")
+        cor_matrix <- cor(t(log2(expr_data + egc_epsilon)), use = "pairwise.complete.obs")
         expand.grid(input_gene = valid_genes, gene2 = valid_genes, stringsAsFactors = FALSE) %>%
             filter(input_gene != gene2) %>%
             mutate(
@@ -184,7 +184,7 @@ test_that("calc_module_correlations is unchanged for n_top <= 30, and returns n_
     old_calc_module_correlations <- function(dataset, genes, n_top = 30, threshold = 0) {
         valid_genes <- genes[genes %in% rownames(get_mc_data(dataset, "mc_mat"))]
         module_expr <- colMeans(get_mc_egc(dataset, genes = valid_genes), na.rm = TRUE)
-        cors <- calc_top_cors(dataset, "module", "both", module_expr, NULL, valid_genes)
+        cors <- calc_top_cors(dataset, "module", "both", log2(module_expr + egc_epsilon), NULL, valid_genes)
         gene_display <- paste(valid_genes, collapse = ",")
         cors %>%
             filter(abs(cor) >= threshold) %>%
@@ -204,72 +204,16 @@ test_that("calc_module_correlations is unchanged for n_top <= 30, and returns n_
     expect_equal(as.vector(table(new$correlation_type)), c(50L, 50L))
 })
 
-test_that("the stored top correlations of a gene are the same through the index of gg_mc_top_cor", {
-    # the implementation before: filter the whole table for every lookup
-    old_get_cached_cor <- function(gg_mc_top_cor, gene, type, exclude = NULL) {
-        df <- gg_mc_top_cor %>%
-            filter(gene1 == gene)
-        if (type %in% c("pos", "neg")) {
-            df <- df %>%
-                filter(type == !!type)
-        }
-        df <- df %>%
-            filter(gene1 != gene2)
-        if (!is.null(exclude)) {
-            df <- df %>%
-                filter(!(gene2 %in% exclude))
-        }
-        return(df)
-    }
-    old_get_top_cor_gene <- function(dataset, gene, type = "pos", atlas = FALSE, data_vec = NULL, exclude = NULL, metacell_filter = NULL) {
-        gg_mc_top_cor <- get_mc_data(dataset, "gg_mc_top_cor", atlas = atlas)
-        if (is.null(data_vec) && is.null(metacell_filter) && gene %in% gg_mc_top_cor$gene1) {
-            df <- old_get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude)
-        } else {
-            # (without the gene itself, which the old implementation listed)
-            df <- calc_top_cors(dataset, gene, type, data_vec, metacell_filter, c(exclude, if (is.null(data_vec)) gene), atlas = atlas)
-        }
-        df %>%
-            mutate(
-                gene2 = as.character(gene2),
-                gene_name = gene_label(gene2, dataset),
-                label = glue("{gene_name} ({cr})", cr = round(cor, digits = 2))
-            ) %>%
-            select(label, gene2) %>%
-            tibble::deframe()
-    }
-
+test_that("the correlations are of the log expression, also when the project has stored correlations", {
     mat <- toy_mc_mat()
-    genes <- rownames(mat)
-    set.seed(5)
-    # in no particular order (calc_gg_mc_top_cor doesn't sort it), with self-correlations, and without g300 as gene1
-    gg <- tibble(gene1 = rep(genes[-300], each = 8), gene2 = sample(genes, 299 * 8, replace = TRUE), cor = runif(299 * 8, -1, 1)) %>%
-        mutate(type = ifelse(cor > 0, "pos", "neg"))
-    gg$gene2[c(1, 50, 51)] <- gg$gene1[c(1, 50, 51)]
-    gg <- gg[sample(nrow(gg)), ]
-    lookups <- c("g1", "g6", "g7", "g120", "g299", "g300", "not_a_gene")
-    for (gg_mc_top_cor in list(gg, as.data.frame(gg), mutate(gg, gene1 = factor(gene1, levels = genes), gene2 = factor(gene2, levels = genes)))) {
-        local_toy_dataset(mat, gg_mc_top_cor = gg_mc_top_cor, lateral_genes = c("g3", "g10"), noisy_genes = "g10")
-        for (gene in lookups) {
-            for (type in c("pos", "neg", "both")) {
-                for (exclude in list(NULL, c("g2", "g5", gg$gene2[gg$gene1 == gene][1:2]))) {
-                    rows <- get_gg_mc_top_cor_index("toy")[[gene]]
-                    expect_identical(get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude, rows = rows), old_get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude))
-                    expect_identical(get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude), old_get_cached_cor(gg_mc_top_cor, gene, type, exclude = exclude))
-                    if (gene != "not_a_gene") { # calc_top_cors() req()s a gene of the dataset
-                        expect_identical(get_top_cor_gene("toy", gene, type = type, exclude = exclude), old_get_top_cor_gene("toy", gene, type = type, exclude = exclude))
-                    }
-                }
-            }
-        }
-        # the index is kept with the dataset
-        expect_true(exists("gg_mc_top_cor_index", envir = mc_data$toy, inherits = FALSE))
-    }
+    local_toy_dataset(mat, gg_mc_top_cor = tibble(gene1 = "g1", gene2 = "g2", cor = 0.123, type = "pos"))
+    expected <- suppressWarnings(cor(log2(t(mat) / colSums(mat) + 1e-5)))
+    top <- names(sort(expected["g1", colnames(expected) != "g1"], decreasing = TRUE))[1:30]
+    expect_identical(unname(get_top_cor_gene("toy", "g1")), top)
 
-    # without stored correlations
-    local_toy_dataset(mat)
-    expect_null(get_gg_mc_top_cor_index("toy"))
-    expect_identical(get_top_cor_gene("toy", "g1", type = "both"), old_get_top_cor_gene("toy", "g1", type = "both"))
+    # the same numbers between chosen genes
+    pairs <- calc_gene_gene_correlations("toy", c("g1", "g2", "g4"))
+    expect_equal(pairs$cor, expected[cbind(pairs$input_gene, pairs$gene2)], ignore_attr = TRUE)
 })
 
 test_that("choose_markers matches the implementation with group_by() and slice()", {

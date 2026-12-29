@@ -1,26 +1,42 @@
-# MCView 0.2.75
+# MCView 0.3.0
 
-* New look: About starts with a gene/gene plot of two genes that you choose, and with the heatmap of the marker genes.
-* New look: a button swaps the axes of the gene/gene plot, and its legend is shown also with many cell types when there is room for it.
-* New look: "Find a gene" above the heatmaps marks the row of a gene, or adds the gene.
-* New look: the filter of the cell types says when it is on and how to show all of them, and the plots are as high as the window.
-* Fixed: "Compare" in About showed other cell types than those chosen when Diff. Expression was not opened before.
-* Corrected help texts and documentation, e.g. what a metacell is, what the 2D projection can't show, what the gray genes of Diff. Expression are, and how the heatmaps are ordered.
-
-# MCView 0.2.74
-
-* Diff. Expression: the plot names the genes that differ the most on each side, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
-* New option in the settings, "Expression in %": axes and hover texts show expression as a percentage (0.1% instead of 1e-03). It is off by default.
-
-# MCView 0.2.73
+## Before you update
 
 * New look, which each user can turn on or off: "New look" at the top of the screen switches to it, and "Previous look" goes back. The choice is kept in the browser, for all the apps of a server. `MCVIEW_NEW_LOOK=true` in the environment makes it the default of a server.
-* In the new look, genes, axes, colors and comparisons are chosen at the top of each plot, the sidebars are short, and all the controls look and work the same in every tab.
-* In the new look, About starts from questions (where a gene is expressed, which genes differ between cell types), a cell type can be compared to all the others, and buttons show the same gene in another tab.
-* Query: every user is told when a link has a metacell or cell type that is not in the app, and not only the first one.
-* About: the text mentions "Copy link".
-* Inner-fold and Outliers: the genes shown by default are those with a high fold (at least 3) in the most metacells. Genes whose folds sum to a negative number were missing, also from "Add genes" (e.g. GNLY and NKG7 in PBMC). Projects don't have to be imported again.
-* Lateral genes are described correctly: genes that were not used to decide which cells are similar.
+* Projects with an atlas: the uncorrected expression is lower than before, because it is now the fraction of all the UMIs of a metacell, and not only of the genes that the atlas also has. All the genes of a metacell change by the same factor (a median of up to 32% in the projects that were checked). Projects don't have to be imported again.
+* All the correlations between genes are now of the log2 expression, as in the plots. Before, some were of the expression itself, so the same genes could have different correlations in different places. The lists of correlated genes change in many projects.
+
+## The new look
+
+* Genes, axes, colors and comparisons are chosen at the top of each plot, the sidebars are short, and the controls look and work the same in every tab.
+* About starts with a gene/gene plot of two genes that you choose, the heatmap of the marker genes, and questions such as which genes differ between cell types.
+* Genes: a button swaps the axes. The chosen cell types are shown when their menu is closed.
+* Heatmaps: "Find a gene" marks the row of a gene, or adds the gene.
+* Query: a table shows which atlas cell types each cell type was matched to.
+* A cell type can be compared to all the others, and buttons show the same gene in another tab.
+
+## New in both looks
+
+* Diff. Expression: "Metadata" compares the metacells of two categories of a metadata field (e.g. treated and control), or of one and all the others, optionally only within chosen cell types.
+* Diff. Expression: the plot names the genes that differ the most, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
+* Query: metacells can be selected in the type predictions by dragging or by cell type, compared with the atlas, copied and zoomed into (#124).
+* Heatmaps: "Order by" also takes categorical metadata (e.g. time or condition). The field is shown as a bar, and the bars have a legend and colors that don't change with the zoom.
+* New option in config.yaml, `heatmap_metadata`: the metadata fields that the heatmaps show at the start.
+* New option in the settings, "Expression in %". It is off by default.
+
+## Fixed
+
+* Inner-fold and Outliers: genes with a high fold in some metacells were missing when their folds sum to a negative number (e.g. GNLY and NKG7 in PBMC).
+* Query: the red line of the correction factor was in the wrong place. Metacells whose cell type has no color in the atlas are shown, in gray. "Use corrected" says when a gene is not in the atlas, instead of showing zero.
+* A cell type with two rows in the file of colors counted its metacells twice.
+* Metadata from cells: a cell without a value removed the value of its whole metacell. Import the metadata again to correct it.
+* Categories that look like numbers (e.g. clusters 0, 1, 10, or cell types 1.1 and 1.10) stay categories. Import them again to correct it. The import saves the names of these fields in `metadata_categorical.txt`.
+* `import_dataset()` with `copy_source_file = TRUE` could overwrite the h5ad file of a previous import.
+* `update_metacell_types()` with a file from Annotate keeps the order of the cell types, and the colors of those that are not in the file. The update functions refuse a dataset that doesn't exist.
+* `import_dataset()` keeps metacells that the file of cell types lacks, refuses invalid colors, repeated metacells and repeated gene names, and warns about arguments that an existing project ignores.
+* Bundles include a linked atlas, and self-contained bundles don't need a GitHub key.
+* Long names of metadata don't squeeze the plots.
+* Corrected help texts and documentation, e.g. what a metacell is and what the 2D projection can't show.
 
 # MCView 0.2.72
 

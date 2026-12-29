@@ -471,7 +471,8 @@ plot_mc_scatter <- function(dataset,
     }
 
     if (show_correlation) {
-        correlation <- cor(df$x_value, df$y_value, method = correlation_type, use = "pairwise.complete.obs")
+        log_expr <- function(x, type) if (type %in% c("Gene", "Gene module")) log2(x) else x # as the axes
+        correlation <- cor(log_expr(df$x_value, x_type), log_expr(df$y_value, y_type), method = correlation_type, use = "pairwise.complete.obs")
         correlation_text <- glue("Correlation: {round(correlation, 3)} ({correlation_type})")
     }
 

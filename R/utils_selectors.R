@@ -246,7 +246,7 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
         } else if (input[[type_id]] == "Gene module") {
             req(!is.null(gene_modules))
             req(gene %in% gene_modules()$module)
-            data_vec <- get_gene_module_egc(gene, dataset(), gene_modules()) + egc_epsilon
+            data_vec <- log2(get_gene_module_egc(gene, dataset(), gene_modules()) + egc_epsilon)
             exclude <- gene_modules()$gene[gene_modules()$module == gene]
         } else {
             metadata <- get_mc_data(dataset(), "metadata")

@@ -30,6 +30,10 @@ serialize_shiny_data <- function(object, name, dataset, cache_dir, df2mat = FALS
 
     if (flat) {
         fwrite(object, fs::path(dataset_dir, glue("{name}.tsv")), sep = "\t")
+        if (name == "metadata") { # categories such as "1" or "01" would be read as numbers
+            categorical <- names(object)[purrr::map_lgl(object, ~ is.character(.x) || is.factor(.x))]
+            writeLines(categorical, fs::path(dataset_dir, "metadata_categorical.txt"))
+        }
     } else {
         # the number of threads doesn't change the file: a mc_mat of 15K metacells takes 11 s with one and 1.8 s with 8
         muffle_no_tbb(qs2::qs_save(object, fs::path(dataset_dir, glue("{name}.qs2")), nthreads = 8, ...))
@@ -684,28 +688,6 @@ get_metacell_ids <- function(project, dataset) {
 
 has_gg_mc_top_cor <- function(project, dataset) {
     has_mc_data(dataset, "gg_mc_top_cor")
-}
-
-# The rows of each gene in gg_mc_top_cor (a list named by gene1), or NULL without gg_mc_top_cor. Finding the rows of a
-# gene in the table (~1M rows) takes ~10 ms, and the selectors of correlated genes do it several times per render,
-# so index the table once per dataset.
-get_gg_mc_top_cor_index <- function(dataset, atlas = FALSE) {
-    env <- if (atlas) mc_data[[dataset]]$atlas else mc_data[[dataset]]
-    if (is.null(env)) {
-        return(NULL)
-    }
-    index <- env[["gg_mc_top_cor_index"]]
-    if (is.null(index)) {
-        gg_mc_top_cor <- get_mc_data(dataset, "gg_mc_top_cor", atlas = atlas)
-        if (is.null(gg_mc_top_cor)) {
-            return(NULL)
-        }
-        index <- split(seq_len(nrow(gg_mc_top_cor)), gg_mc_top_cor$gene1)
-        if (is.environment(env)) {
-            assign("gg_mc_top_cor_index", index, envir = env)
-        }
-    }
-    return(index)
 }
 
 # The UMIs of each metacell, which its counts in mc_mat are divided by (corrected: in mc_mat_corrected).

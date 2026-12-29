@@ -22,3 +22,11 @@ test_that("a cell without a value doesn't remove the value of its metacell", {
     metadata <- cell_metadata_to_metacell(cells, data.frame(cell_id = c("x", "y", "z"), metacell = c("a", "a", "b")))
     expect_equal(metadata$age, c(1, NA))
 })
+
+test_that("categories of numbers are read back as categories", {
+    dir <- withr::local_tempdir()
+    fs::dir_create(fs::path(dir, "ds"))
+    metadata <- tibble::tibble(metacell = c("1", "2"), cluster = c("0", "10"), batch = c("01", "1"), age = c(1.5, 2))
+    serialize_shiny_data(metadata, "metadata", dataset = "ds", cache_dir = dir, flat = TRUE)
+    expect_equal(as.data.frame(fread_ids(fs::path(dir, "ds", "metadata.tsv"))), as.data.frame(metadata))
+})
