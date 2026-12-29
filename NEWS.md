@@ -14,6 +14,10 @@
 * Heatmaps: "Find a gene" marks the row of a gene, or adds the gene.
 * Query: a table shows which atlas cell types each cell type was matched to.
 * A cell type can be compared to all the others, and buttons show the same gene in another tab.
+* Manifold: a metacell can be compared to another one, and the genes of the shown gene module are listed.
+* Diff. Expression: metacells A and B are marked in the 2D projection, the differences in the table are colored by the side that is higher, and groups can be cleared with a click.
+* The lists of cell types are longer and say how many are chosen. The correlation of the gene/gene plot says of how many metacells it is.
+* Heatmaps: the mouse over the bar of the cell types shows the cell type, and the legend has only the cell types that are shown. Inner-fold and Stdev-fold say what their colors mean.
 
 ## New in both looks
 
@@ -28,6 +32,8 @@
 ## Fixed
 
 * The text of the heatmaps' legend is sharper.
+* Metacells without a value of a numeric metadata field had the color of the highest values. They are gray now.
+* A click on a metacell doesn't clear the cell types that are compared in Annotate.
 * Inner-fold and Outliers: genes with a high fold in some metacells were missing when their folds sum to a negative number (e.g. GNLY and NKG7 in PBMC).
 * Query: the red line of the correction factor was in the wrong place. Metacells whose cell type has no color in the atlas are shown, in gray. "Use corrected" says when a gene is not in the atlas, instead of showing zero.
 * A cell type with two rows in the file of colors counted its metacells twice.
