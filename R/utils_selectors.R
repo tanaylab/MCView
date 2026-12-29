@@ -30,11 +30,37 @@ cell_type_selector <- function(dataset, ns, id = "selected_cell_types", label = 
         if (apply_button) {
             tagList(
                 picker,
-                shiny::actionButton(ns("apply_cell_types"), apply_button_label, size = "sm")
+                shiny::actionButton(ns("apply_cell_types"), apply_button_label, size = "sm", class = if (is_new_look()) "mcv-apply"),
+                if (is_new_look()) uiOutput(ns("shown_cell_types_note"))
             )
         } else {
             picker
         }
+    })
+}
+
+# Under the picker of the cell types: whether some are not shown, with a link that shows them all, and whether the ones in
+# the picker are not applied yet, as its button then shows as well
+shown_cell_types_note <- function(input, output, session, metacell_types, cell_type_colors, selected_cell_types) {
+    types <- reactive(unique(cell_type_or_missing(metacell_types()$cell_type)))
+    # (NULL: the picker is not there yet, or nothing is chosen in it, which can't be applied)
+    pending <- reactive(!is.null(input$selected_cell_types) &&
+        !setequal(intersect(input$selected_cell_types, types()), intersect(selected_cell_types(), types())))
+    observe(shinyjs::toggleClass("apply_cell_types", "btn-primary btn-warning", condition = pending()))
+
+    output$shown_cell_types_note <- renderUI({
+        shown <- intersect(types(), selected_cell_types())
+        filtered <- length(shown) < length(types())
+        req(pending() || filtered)
+        div(
+            class = "mcv-side-note",
+            if (pending()) div("The chosen cell types are not applied yet."),
+            if (filtered) div(glue("Shown: {length(shown)} of {length(types())} cell types."), actionLink(session$ns("show_all_cell_types"), "Show all"))
+        )
+    })
+    observeEvent(input$show_all_cell_types, {
+        selected_cell_types(all_cell_types(cell_type_colors()))
+        shinyWidgets::updatePickerInput(session, "selected_cell_types", selected = types())
     })
 }
 

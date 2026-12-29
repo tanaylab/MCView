@@ -59,6 +59,8 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
             selected_cell_types(input$selected_cell_types)
             showNotification("Cell type selection updated", type = "message")
         })
+
+        if (is_new_look()) shown_cell_types_note(input, output, session, metacell_types, cell_type_colors, selected_cell_types)
     }
 
     observeEvent(input$swap_axes, {
