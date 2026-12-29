@@ -1034,7 +1034,8 @@ observe_mc_click_event <- function(source, input, session, cell_type_colors, met
 
         selected_metacell_types(add_to_selected_metacells(selected_metacell_types(), new_selected_annot))
 
-        shinyWidgets::updatePickerInput(session, "metacell1", selected = selected_metacell)
+        # (the pickers of the comparison have metacells only in the MCs mode: in the Types mode a metacell would clear them)
+        if (isTRUE(input$mode == "MCs")) shinyWidgets::updatePickerInput(session, "metacell1", selected = selected_metacell)
     })
 }
 

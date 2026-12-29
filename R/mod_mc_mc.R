@@ -493,6 +493,11 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                 filter(metacell == !!metacell) %>%
                 slice(1) %>%
                 pull(cell_type)
+            # (not one of the choices of the pickers, which it would clear)
+            if (!isTRUE(cell_type %in% cell_type_colors()$cell_type)) {
+                showNotification(glue("Metacell {metacell} has no cell type. To compare it, choose \"Compare: MCs\"."), type = "warning")
+                req(FALSE)
+            }
             if (input$proj_select_main == "Cell type A") {
                 updateSelectInput(session, "metacell1", selected = cell_type)
                 showNotification(glue("Selected Cell type A: {cell_type}"))
