@@ -16,9 +16,6 @@ test_that("\"Where to start\" sets both axes of the gene/gene plot, and opens it
     )
     local_mocked_bindings(updateTabItems = function(session, id, selected) opened <<- c(opened, selected), .package = "shinydashboard")
     local_mocked_bindings(runjs = function(...) NULL, .package = "shinyjs")
-    withr::defer(rm("default_gene1", "default_gene2", envir = globalenv()))
-    assign("default_gene1", "g1", envir = globalenv())
-    assign("default_gene2", "g2", envir = globalenv())
 
     testServer(function(input, output, session) {
         globals <- reactiveValues(active_tabs = config$tabs)

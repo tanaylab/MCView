@@ -69,6 +69,11 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
         y <- axis("y_axis")
         select_axis_gene(session, input, "x_axis", y$var, y$type)
         select_axis_gene(session, input, "y_axis", x$var, x$type)
+        if (identical(x$type, y$type)) {
+            # the selectors send their new values one after the other, which draws the plots twice: send both at once
+            set_value <- function(axis, value) sprintf("Shiny.setInputValue(%s, %s);", jsonlite::toJSON(ns(glue("{axis}_var")), auto_unbox = TRUE), jsonlite::toJSON(value, auto_unbox = TRUE))
+            shinyjs::runjs(paste(set_value("x_axis", y$var), set_value("y_axis", x$var)))
+        }
     })
 
     observeEvent(input$filter_by_clipboard_scatter, {

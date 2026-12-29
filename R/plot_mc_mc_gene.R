@@ -67,8 +67,8 @@ plot_mc_mc_gene <- function(df, metacell1, metacell2, highlight = NULL, label_pr
 # expression, as in the figure.
 diff_expr_names <- function(df, x_var, y_var, limits, n = 10) {
     df <- df %>%
-        mutate(x = log2(!!sym(x_var)), y = log2(!!sym(y_var)))
-    points <- df
+        mutate(x = log2(!!sym(x_var)), y = log2(!!sym(y_var)), col = as.character(col))
+    points <- df[order(df$y), ]
     df <- df %>%
         filter(col %in% c("darkred", "darkblue"), !lateral) %>%
         arrange(desc(abs(diff)))
@@ -77,13 +77,18 @@ diff_expr_names <- function(df, x_var, y_var, limits, n = 10) {
     height <- 13 * diff(limits$y) / 300
     df$left <- rep(FALSE, nrow(df))
     from <- df$x
+    # the rows of points near the height of each name: counting among all the genes, for hundreds of names, is slow
+    first <- findInterval(df$y - height, points$y) + 1
+    last <- findInterval(df$y + height, points$y)
 
     # the points that a name from x0 to x0 + width covers, other than its own
     n_covered <- function(i, x0) {
         if (x0 < limits$x[1] || x0 + width[i] > limits$x[2]) {
             return(Inf)
         }
-        sum(abs(points$y - df$y[i]) < height / 2 & points$x > x0 & points$x < x0 + width[i] & points$gene != df$gene[i])
+        near <- first[i]:last[i]
+        near <- near[points$x[near] > x0 & points$x[near] < x0 + width[i]]
+        sum(abs(points$y[near] - df$y[i]) < height / 2 & points$gene[near] != df$gene[i])
     }
 
     shown <- integer(0)
