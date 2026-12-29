@@ -38,6 +38,7 @@ import_dataset(
   default_graph = NULL,
   overwrite = TRUE,
   copy_source_file = FALSE,
+  spatial = NULL,
   ...
 )
 }
@@ -143,11 +144,20 @@ log fraction (mc_fp) above this this value}
 
 \item{copy_source_file}{if TRUE, copy the source file to the project cache directory. If FALSE, create a symbolic link to the source file.}
 
+\item{spatial}{path to an Rds file with the output of a spatio-temporal flow model of the metacells, for the tabs "Spatial",
+"ST flow", "Beatle flow" and "Stf view". A list with:
+\itemize{
+\item{f_sm_sb_tb: }{data frame with the fraction (\code{f}) of each metacell (\code{smc}) in each spatial bin (\code{sbin}) and time bin (\code{time_bin}), and the fields \code{cell_type}, \code{layer}, \code{age}, \code{n_th}, \code{n_col} and \code{p_s_t_tbin_model_input}}
+\item{ed: }{data frame with the \code{flow} from \code{smc1} in \code{sbin1} to \code{smc2} in \code{sbin2} at each \code{time_bin}}
+\item{tbin_time: }{the age (embryonic day) of each time bin}
+\item{th_n, th_col: }{the minimal number of cells, and of cells with a measured position, for coloring a plot}
+}}
+
 \item{...}{
   Arguments passed on to \code{\link[=create_project]{create_project}}
   \describe{
     \item{\code{title}}{The title of the app. This would be shown on the top left of the screen.}
-    \item{\code{tabs}}{Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.}
+    \item{\code{tabs}}{Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About", and for datasets with spatial data also "Spatial", "ST flow", "Beatle flow", "Stf view". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.}
     \item{\code{selected_gene1,selected_gene2}}{The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.}
     \item{\code{selected_mc1,selected_mc2}}{The default metacells that would be selected in the Diff. Expression tab.}
     \item{\code{datasets}}{A named list with additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots.}

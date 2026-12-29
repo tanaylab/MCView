@@ -71,6 +71,14 @@
 #' @param default_graph a data frame with a column named "from", "to" and "weight" with the ids of the metacells and the weight of the edge. If NULL, the graph would be taken from the anndata object.
 #' @param overwrite if a dataset with the same name already exists, overwrite it. Otherwise, an error would be thrown.
 #' @param copy_source_file if TRUE, copy the source file to the project cache directory. If FALSE, create a symbolic link to the source file.
+#' @param spatial path to an Rds file with the output of a spatio-temporal flow model of the metacells, for the tabs "Spatial",
+#' "ST flow", "Beatle flow" and "Stf view". A list with:
+#' \itemize{
+#' \item{f_sm_sb_tb: }{data frame with the fraction (\code{f}) of each metacell (\code{smc}) in each spatial bin (\code{sbin}) and time bin (\code{time_bin}), and the fields \code{cell_type}, \code{layer}, \code{age}, \code{n_th}, \code{n_col} and \code{p_s_t_tbin_model_input}}
+#' \item{ed: }{data frame with the \code{flow} from \code{smc1} in \code{sbin1} to \code{smc2} in \code{sbin2} at each \code{time_bin}}
+#' \item{tbin_time: }{the age (embryonic day) of each time bin}
+#' \item{th_n, th_col: }{the minimal number of cells, and of cells with a measured position, for coloring a plot}
+#' }
 #'
 #' @return invisibly returns an \code{AnnDataR6} object of the read \code{anndata_file}, without the matrices that MCView
 #' doesn't use (e.g. the \code{total_umis} layer and \code{obsp$umap_distances}).
@@ -123,6 +131,7 @@ import_dataset <- function(project,
                            default_graph = NULL,
                            overwrite = TRUE,
                            copy_source_file = FALSE,
+                           spatial = NULL,
                            ...) {
     if (missing(project)) {
         cli::cli_abort("Please provide a {.field project} path")
@@ -142,7 +151,7 @@ import_dataset <- function(project,
         ignored <- ...names()
         cli_warn("{.field {ignored}} {?is/are} ignored, since the project already exists. To change it, edit {.file {project_config_file(project)}}.")
     }
-    project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), ...)
+    project <- init_project_dir(project, create = TRUE, overwrite = overwrite && !fs::file_exists(project_config_file(project)), atlas = !is.null(atlas_project), spatial = !is.null(spatial), ...)
 
     if (missing(dataset)) {
         dataset <- basename(fs::path_abs(project))
@@ -265,6 +274,18 @@ import_dataset <- function(project,
         }
         metadata_colors <- parse_metadata_colors(metadata_colors, metadata)
         serialize_shiny_data(metadata_colors, "metadata_colors", dataset = dataset, cache_dir = cache_dir)
+    }
+
+    if (!is.null(spatial)) {
+        cli_alert_info("Processing spatial data")
+        spatial_data <- readRDS(spatial)
+        spatial_data$flow_to <- summarise_flow_to(spatial_data$ed)
+        spatial_data$flow_from <- summarise_flow_from(spatial_data$ed)
+        spatial_data$flow_to_spat <- summarise_flow_to_spatial(spatial_data$ed)
+        spatial_data$flow_from_spat <- summarise_flow_from_spatial(spatial_data$ed)
+        # the tabs show only flows above it (see spatial_flows_reactive()): the others are most of the file
+        spatial_data$ed <- spatial_data$ed[spatial_data$ed$flow > 1e-7, c("smc1", "smc2", "sbin1", "sbin2", "time_bin", "flow")]
+        serialize_shiny_data(spatial_data, "spatial_flow_data", dataset = dataset, cache_dir = cache_dir)
     }
 
     cli_alert_info("Processing 2d projection")

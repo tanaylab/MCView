@@ -49,7 +49,7 @@ permissions would not be changed.}
 
 \item{light_version}{create a light version of the bundle, which would not include features that require heavy computation (e.g. changing Marker genes, Gene modules etc.)}
 
-\item{excluded_tabs}{a character vector of tabs to exclude from the light version of the bundle.}
+\item{excluded_tabs}{a character vector of tabs to exclude from the bundle. When it is not given, the default tabs are excluded only from a light version.}
 
 \item{shiny_cache_dir}{a path to a directory in which to store shiny cache, can be relative to the bundle, e.g. "./shiny_cache". The app's next processes reuse it until the project changes (see \code{\link{run_app}}). If set to TRUE, a temporary directory would be set. If NULL - shiny would cache objects in memory, or under the environment variable \code{MCVIEW_SHINY_CACHE_DIR} when it is set.}
 

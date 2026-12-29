@@ -248,6 +248,26 @@ init_tab_defs <- function() {
             title = "Gene correlation",
             module_name = "gene_correlation",
             icon = "exchange-alt"
+        ),
+        "Spatial" = list(
+            title = "Spatial",
+            module_name = "spatial",
+            icon = "puzzle-piece"
+        ),
+        "ST flow" = list(
+            title = "ST flow",
+            module_name = "st_flow",
+            icon = "arrows-split-up-and-left"
+        ),
+        "Beatle flow" = list(
+            title = "Beatle flow",
+            module_name = "beatle_flow",
+            icon = "puzzle-piece"
+        ),
+        "Stf view" = list(
+            title = "Stf view",
+            module_name = "Stf_view",
+            icon = "puzzle-piece"
         )
     )
 
@@ -294,8 +314,11 @@ init_tab_defs <- function() {
     config <<- cur_config
 }
 
+# The tabs of datasets with spatial data
+spatial_tabs <- c("Spatial", "ST flow", "Beatle flow", "Stf view")
+
 order_tabs <- function(tabs) {
-    tabs_order <- c("QC", "Projection QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Gene correlation", "Projected-fold", "Diff. Expression", "Samples", "Cell types", "Annotate")
+    tabs_order <- c("QC", "Projection QC", "Manifold", spatial_tabs, "Genes", "Query", "Atlas", "Markers", "Gene modules", "Gene correlation", "Projected-fold", "Diff. Expression", "Samples", "Cell types", "Annotate")
 
     # order the tabs according to the order in tabs_order. Tabs that are not in tabs_order will be added at the end
     new_tabs <- c(tabs_order[tabs_order %in% tabs], tabs[!(tabs %in% tabs_order)])

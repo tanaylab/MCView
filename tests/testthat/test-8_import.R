@@ -154,10 +154,18 @@ test_that("a light bundle can be bundled again", {
     capture.output(suppressMessages({
         create_bundle(project, dir, "b1", light_version = TRUE)
         create_bundle(fs::path(dir, "b1"), dir, "b2", light_version = TRUE, excluded_tabs = "QC")
+        create_bundle(project, dir, "b3", excluded_tabs = "QC")
+        create_bundle(project, dir, "b4")
     }))
     config <- yaml::read_yaml(project_config_file(fs::path(dir, "b2")))
     expect_true(config$light_version)
     expect_equal(config$excluded_tabs, "QC")
+
+    # tabs can be excluded also without a light version
+    config <- yaml::read_yaml(project_config_file(fs::path(dir, "b3")))
+    expect_null(config$light_version)
+    expect_equal(config$excluded_tabs, "QC")
+    expect_null(yaml::read_yaml(project_config_file(fs::path(dir, "b4")))$excluded_tabs)
 })
 
 test_that("a project can be imported from its own copy of the metacells file", {

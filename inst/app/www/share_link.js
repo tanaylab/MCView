@@ -2,12 +2,12 @@
 // coloring and comparison). The parameters of the link are "tab", "dataset" and the ids of the inputs in the tab, without
 // the prefix of the tab. The tab is opened by the server (see link_tab() in R), and the inputs are set here.
 (function() {
-    var RADIOS = ["mode", "x_axis_type", "y_axis_type", "color_by_type", "boxplot_axis_type", "axis_type", "color_proj", "scatter_axis_proj"];
+    var RADIOS = ["mode", "x_axis_type", "y_axis_type", "color_by_type", "boxplot_axis_type", "axis_type", "color_proj", "scatter_axis_proj", "from_to"];
     var SELECTS = ["x_axis_var", "y_axis_var", "color_by_var", "boxplot_axis_var", "axis_var", "color_proj_gene", "color_proj_metadata", "color_proj_gene_module"];
     // the server renders these with the value of the link (see link_value() in R)
-    var RENDERED = ["x_axis_metadata_var", "metadata_field", "metacell1", "metacell2"];
+    var RENDERED = ["x_axis_metadata_var", "metadata_field", "metacell1", "metacell2", "display_select", "inspect_sub_manif", "spread_spatial", "display_select_type_smc", "display_select_tbin"];
     // (the same, with several values: a parameter of the link for each)
-    var SEVERAL = ["metadata_cell_types"];
+    var SEVERAL = ["metadata_cell_types", "display_select_sbin"];
     // the selectors that matter only for one choice of "color_proj"
     var ONLY_FOR = { color_proj_gene: "Gene", color_proj_metadata: "Metadata", color_proj_gene_module: "Gene module", scatter_axis_proj: "Scatter Axis" };
 

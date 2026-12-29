@@ -37,6 +37,7 @@ Imports:
     fastcluster,
     gert,
     grid,
+    gridExtra,
     gtable,
     ggplot2,
     grDevices,

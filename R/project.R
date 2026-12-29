@@ -78,15 +78,16 @@ verify_version <- function(path) {
 #' @param create Whether to create the project if it doesn't exist
 #' @param overwrite Whether to overwrite an existing project
 #' @param atlas Whether to use atlas configuration
+#' @param spatial Whether to use the configuration of spatial data
 #' @param ... Additional parameters passed to create_project
 #'
 #' @return Path to the project directory (invisibly)
 #' @noRd
-init_project_dir <- function(path, create = FALSE, overwrite = FALSE, atlas = FALSE, ...) {
+init_project_dir <- function(path, create = FALSE, overwrite = FALSE, atlas = FALSE, spatial = FALSE, ...) {
     # If directory doesn't exist, create it if requested
     if (!dir.exists(path)) {
         if (create) {
-            create_project(project = path, edit_config = FALSE, atlas = atlas, ...)
+            create_project(project = path, edit_config = FALSE, atlas = atlas, spatial = spatial, ...)
         } else {
             cli_abort("Project directory {.path {path}} does not exist.")
         }
@@ -109,7 +110,7 @@ init_project_dir <- function(path, create = FALSE, overwrite = FALSE, atlas = FA
                 cli_abort("Directory {.path {path}} exists but is not an MCView project. Use {.field overwrite=TRUE} to create a new project here.")
             }
             # Create new project
-            create_project(project = path, edit_config = FALSE, atlas = atlas, ...)
+            create_project(project = path, edit_config = FALSE, atlas = atlas, spatial = spatial, ...)
         } else {
             cli_abort("Directory {.path {path}} is not an MCView project.")
         }
@@ -142,7 +143,7 @@ init_project_dir <- function(path, create = FALSE, overwrite = FALSE, atlas = FA
         }
 
         # Create new project config
-        create_project(project = path, edit_config = FALSE, atlas = atlas, ...)
+        create_project(project = path, edit_config = FALSE, atlas = atlas, spatial = spatial, ...)
     }
 
     return(invisible(path))
@@ -176,12 +177,15 @@ create_project_config_file <- function(project_dir,
                                        selected_mc2 = NULL,
                                        datasets = NULL,
                                        other_params = NULL,
-                                       atlas = FALSE) {
+                                       atlas = FALSE,
+                                       spatial = FALSE) {
     config <- list()
     config$title <- title
     if (is.null(tabs)) {
         if (atlas) {
             tabs <- c("QC", "Projection QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Annotate", "About")
+        } else if (spatial) {
+            tabs <- c("QC", "Manifold", "Spatial", "ST flow", "Genes", "Markers", "Gene modules", "Diff. Expression", "Cell types", "Annotate", "About")
         } else {
             tabs <- c("QC", "Manifold", "Genes", "Markers", "Gene modules", "Diff. Expression", "Cell types", "Annotate", "About")
         }
@@ -239,13 +243,14 @@ create_project_config_file <- function(project_dir,
 #'
 #' @param project path of the project
 #' @param title The title of the app. This would be shown on the top left of the screen.
-#' @param tabs Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
+#' @param tabs Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About", and for datasets with spatial data also "Spatial", "ST flow", "Beatle flow", "Stf view". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.
 #' @param selected_gene1,selected_gene2 The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.
 #' @param selected_mc1,selected_mc2 The default metacells that would be selected in the Diff. Expression tab.
 #' @param datasets A named list with additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots.
 #' @param other_params Named list of additional parameters such as projection_point_size, projection_point_stroke, scatters_point_size and scatters_stroke_size
 #' @param edit_config open file editor for config file editing
 #' @param atlas use default configuration for atlas projections (relevant only when \code{tabs} is NULL)
+#' @param spatial use default configuration for spatial data, see \code{spatial} in \code{\link{import_dataset}} (relevant only when \code{tabs} is NULL)
 #'
 #' @examples
 #' \dontrun{
@@ -269,7 +274,8 @@ create_project <- function(project,
                            datasets = NULL,
                            other_params = NULL,
                            edit_config = TRUE,
-                           atlas = FALSE) {
+                           atlas = FALSE,
+                           spatial = FALSE) {
     project_dir <- create_project_dirs(project, atlas = atlas)
     config <- create_project_config_file(
         project_dir = project,
@@ -281,7 +287,8 @@ create_project <- function(project,
         selected_mc2 = selected_mc2,
         datasets = datasets,
         other_params = other_params,
-        atlas = atlas
+        atlas = atlas,
+        spatial = spatial
     )
     project_dir <- fs::path(project_dir, "config")
 
@@ -323,7 +330,7 @@ create_project <- function(project,
 #' @param permissions change the file permissions of the bundle after creation, e.g. "777". When NULL -
 #' permissions would not be changed.
 #' @param light_version create a light version of the bundle, which would not include features that require heavy computation (e.g. changing Marker genes, Gene modules etc.)
-#' @param excluded_tabs a character vector of tabs to exclude from the light version of the bundle.
+#' @param excluded_tabs a character vector of tabs to exclude from the bundle. When it is not given, the default tabs are excluded only from a light version.
 #' @param shiny_cache_dir a path to a directory in which to store shiny cache, can be relative to the bundle, e.g. "./shiny_cache". The app's next processes reuse it until the project changes (see \code{\link{run_app}}). If set to TRUE, a temporary directory would be set. If NULL - shiny would cache objects in memory, or under the environment variable \code{MCVIEW_SHINY_CACHE_DIR} when it is set.
 #' @param shiny_cache_max_size maximum size of the shiny cache in bytes. Default is 200e6.
 #'
@@ -406,8 +413,13 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
     }
 
     if (light_version) {
-        add_to_config(project_config_file(bundle_dir), light_version = TRUE, excluded_tabs = excluded_tabs)
-        cli::cli_alert("Creating a light version of the bundle. Excluded tabs: {.field Gene modules, Annotate, Inner-fold, Stdev-fold, Gene correlation}. To change this, edit the {.file config/config.yaml} file.")
+        add_to_config(project_config_file(bundle_dir), light_version = TRUE)
+        cli::cli_alert("Creating a light version of the bundle.")
+    }
+
+    if (light_version || !missing(excluded_tabs)) {
+        add_to_config(project_config_file(bundle_dir), excluded_tabs = excluded_tabs)
+        cli::cli_alert("Excluded tabs: {.field {excluded_tabs}}. To change this, edit the {.file config/config.yaml} file.")
     }
 
     if (!is.null(shiny_cache_dir)) {

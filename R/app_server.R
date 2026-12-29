@@ -292,5 +292,8 @@ available_tabs <- function(dataset) {
     if (!has_mc_data(dataset, "type_flow")) {
         tabs <- tabs[tabs != "Flow"]
     }
+    if (!has_mc_data(dataset, "spatial_flow_data")) {
+        tabs <- tabs[!(tabs %in% spatial_tabs)]
+    }
     tabs
 }

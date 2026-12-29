@@ -15,7 +15,8 @@ create_project(
   datasets = NULL,
   other_params = NULL,
   edit_config = TRUE,
-  atlas = FALSE
+  atlas = FALSE,
+  spatial = FALSE
 )
 }
 \arguments{
@@ -23,7 +24,7 @@ create_project(
 
 \item{title}{The title of the app. This would be shown on the top left of the screen.}
 
-\item{tabs}{Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.}
+\item{tabs}{Controls which tabs to show in the left sidebar and their order. The app opens on "About" when the first tab is "QC", and otherwise on the first tab. Options are: "QC", "Projection-QC", "Manifold", "Genes", "Query", "Atlas", "Markers", "Gene modules", "Projected-fold", "Diff. Expression", "Cell types", "Flow", "Annotate", "About", and for datasets with spatial data also "Spatial", "ST flow", "Beatle flow", "Stf view". When NULL - default tabs would be set. For projects with atlas projections, please set \code{atlas} to TRUE.}
 
 \item{selected_gene1, selected_gene2}{The default genes that would be selected (in any screen with gene selection). If this parameter is missing, 2 marker genes of the first dataset that separate its cell types, and are different from each other, would be chosen.}
 
@@ -36,6 +37,8 @@ create_project(
 \item{edit_config}{open file editor for config file editing}
 
 \item{atlas}{use default configuration for atlas projections (relevant only when \code{tabs} is NULL)}
+
+\item{spatial}{use default configuration for spatial data, see \code{spatial} in \code{\link{import_dataset}} (relevant only when \code{tabs} is NULL)}
 }
 \description{
 Create a project directory with the default configuration files and directory structure.
