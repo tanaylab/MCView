@@ -444,12 +444,12 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
                 group_names <- if (input$mode == "Metadata") metadata_group_names(input) else c("Group A", "Group B")
                 metadata <- metacell_types() %>%
                     select(metacell) %>%
-                    mutate(grp = case_when(
+                    mutate(Selected = case_when(
                         metacell %in% selected_metacells1 ~ group_names[1],
                         metacell %in% selected_metacells2 ~ group_names[2],
                         TRUE ~ "other"
                     ))
-                fig <- plot_2d_metadata("grp", metadata = metadata, colors = rlang::set_names(c("red", "blue", "gray"), c(group_names, "other")))
+                fig <- plot_2d_metadata("Selected", metadata = metadata, colors = rlang::set_names(c("red", "blue", "gray"), c(group_names, "other")))
             } else {
                 if (!is.null(selected_metacell_types)) {
                     selected_metacells <- selected_metacell_types()$metacell
@@ -471,10 +471,10 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
                 }
                 metadata <- metacell_types() %>%
                     select(metacell) %>%
-                    mutate(grp = ifelse(metacell %in% selected_metacells, "selected",
+                    mutate(Selected = ifelse(metacell %in% selected_metacells, "selected",
                         "other"
                     ))
-                fig <- plot_2d_metadata("grp", metadata = metadata, colors = c("selected" = "red", "other" = "gray"))
+                fig <- plot_2d_metadata("Selected", metadata = metadata, colors = c("selected" = "red", "other" = "gray"))
             }
         }
 
