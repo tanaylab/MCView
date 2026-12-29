@@ -405,6 +405,22 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         fs::dir_copy(target, link)
     }
 
+    # the data file is a link to the file that was imported, unless copy_source_file = TRUE
+    data_file <- source_metacells_file_path(bundle_dir)
+    if (fs::link_exists(data_file)) {
+        fs::link_delete(data_file)
+        if (file.exists(source_metacells_file_path(project))) {
+            fs::file_copy(fs::path_real(source_metacells_file_path(project)), data_file)
+            cli::cli_alert_info("Copied the data file ({fs::file_size(data_file)}), for {.field Download data}. To leave it out, delete {.file {data_file}}")
+        } else {
+            cli::cli_alert_warning("The data file that the project was imported from was not found, so {.field Download data} would not include it.")
+        }
+    }
+    command_file <- command_file_path(bundle_dir)
+    if (fs::file_exists(command_file)) {
+        writeLines(read_import_command(command_file), command_file)
+    }
+
     if (light_version) {
         add_to_config(project_config_file(bundle_dir), light_version = TRUE, excluded_tabs = excluded_tabs)
         cli::cli_alert("Creating a light version of the bundle. Excluded tabs: {.field Gene modules, Annotate, Inner-fold, Stdev-fold, Gene correlation}. To change this, edit the {.file config/config.yaml} file.")
@@ -430,7 +446,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
             cli::cli_abort("{.field permissions} must be a character string.")
         }
         files <- fs::dir_ls(bundle_dir, all = TRUE, recurse = TRUE)
-        # not the source h5ad file, which config/metacells.h5ad links to
+        # not the files that links point to
         fs::file_chmod(c(bundle_dir, files[!fs::link_exists(files)]), mode = permissions)
         cli::cli_li("Changing permissions to {.field {permissions}}")
     }

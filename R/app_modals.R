@@ -51,7 +51,7 @@ download_data_modal_reactives <- function(input, output, session, globals) {
     observeEvent(input$download_data_modal, {
         creation_text <- ""
         if (fs::file_exists(command_file_path(project)) && !(!is.null(config$show_command) && !config$show_command) && !config$light_version) {
-            cmd_text <- readLines(command_file_path(project))
+            cmd_text <- read_import_command(command_file_path(project))
             cmd_text <- paste0(cmd_text, collapse = "\n")
             cmd_text <- paste0("```r\n", cmd_text, "\n```")
             creation_text <- glue("The MCView app was created using the following commands:\n\n{cmd_text}")

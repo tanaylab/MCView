@@ -44,6 +44,9 @@
 * `update_metacell_types()` with a file from Annotate keeps the order of the cell types, and the colors of those that are not in the file. The update functions refuse a dataset that doesn't exist.
 * `import_dataset()` keeps metacells that the file of cell types lacks, refuses invalid colors, repeated metacells and repeated gene names, and warns about arguments that an existing project ignores.
 * Bundles include a linked atlas, and self-contained bundles don't need a GitHub key.
+* Bundles include the data file, so "Download data" also works on another server. Before, they had only a link to it. They are larger by the size of this file.
+* "Run locally" failed when the data file was a link to a file that doesn't exist on the server.
+* "Download data", "Run locally" and bundles don't show the login name and working directory of whoever imported the project.
 * Annotate and Gene modules: a double click on "OK", "Remove" or "Move" changed also the next cell type or gene.
 * Changes of the annotation don't reset the filters of the cell types in the other tabs.
 * Samples: cell types that were renamed can be chosen.
