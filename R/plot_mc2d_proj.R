@@ -218,7 +218,7 @@ mc2d_collapse_edges_hoverinfo <- function(fig) {
     fig
 }
 
-render_2d_plotly <- function(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, source, buttons = c("select2d", "lasso2d", "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"), dragmode = NULL, refresh_on_gene_change = FALSE, atlas = FALSE, query_types = NULL, group = NULL, groupA = NULL, groupB = NULL, selected_metacell_types = NULL, selected_cell_types = NULL) {
+render_2d_plotly <- function(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, source, buttons = c("select2d", "lasso2d", "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"), dragmode = NULL, refresh_on_gene_change = FALSE, atlas = FALSE, query_types = NULL, group = NULL, groupA = NULL, groupB = NULL, selected_metacell_types = NULL, selected_cell_types = NULL, notify_render = FALSE) {
     # Unless coloring by "Selected", input$mode changes only the drag mode (select in the group
     # modes). A reactiveVal invalidates the plot only when its value changes, so switching between
     # e.g. MC and Type doesn't draw and send the plot again.
@@ -518,6 +518,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
 
         # (a recomputed projection has other coordinates)
         fig <- keep_zoom(fig, dataset(), atlas, mc2d$mc_x, mc2d$mc_y)
+        if (notify_render) fig <- notify_plotly_render(fig)
 
         return(fig)
     })

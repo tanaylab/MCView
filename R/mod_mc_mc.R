@@ -176,8 +176,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 selected <- NULL
                 if (input$mode == "MCs" && isTRUE(session$userData$select_metacell_b)) {
                     selected <- "Metacell B"
+                    session$userData$select_metacell_b <- NULL
                 }
-                session$userData$select_metacell_b <- NULL
                 choice_buttons(ns("proj_select_main"), label, choices, selected = selected)
             })
 
@@ -199,7 +199,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             compared_a <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$a else groupA()
             compared_b <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$b else groupB()
 
-            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = compared_a, groupB = compared_b, source = "proj_mc_plot") %>%
+            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = compared_a, groupB = compared_b, source = "proj_mc_plot", notify_render = is_new_look()) %>%
                 bindCache(
                     "proj_mc_plot", # the projections of other tabs have the same code, other sources and buttons
                     dataset(),
@@ -230,6 +230,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     globals$plotly_scale
                 )
 
+            if (is_new_look()) mark_compared_metacells(input, session, dataset, globals)
+
             diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals, input, dataset)
 
             # metacell click observers
@@ -248,6 +250,35 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             outputOptions(output, "plot_mc_mc_gene_scatter", priority = 5)
         }
     )
+}
+
+# "A" and "B" at the compared metacells in the 2D projection, in the colors of the axes of the comparison. Without drawing
+# the projection again, and again each time it is drawn.
+mark_compared_metacells <- function(input, session, dataset, globals) {
+    proxy <- plotly::plotlyProxy("plot_mc_proj_2d", session)
+    observe({
+        req(input$plot_mc_proj_2d_rendered)
+        marks <- list()
+        if (isTRUE(input$mode == "MCs")) {
+            marks <- compared_metacell_marks(globals$mc2d %||% get_mc_data(dataset(), "mc2d"), input$metacell1, input$metacell2)
+        }
+        plotly::plotlyProxyInvoke(proxy, "relayout", list(annotations = marks))
+    })
+}
+
+compared_metacell_marks <- function(mc2d, a, b) {
+    mark <- function(metacell, label, color, side) {
+        i <- match(metacell %||% NA, mc2d$mc_id)
+        if (is.na(i)) {
+            return(NULL)
+        }
+        list(
+            x = mc2d$mc_x[[i]], y = mc2d$mc_y[[i]], text = paste0("<b>", label, "</b>"),
+            ax = side * 22, ay = -22, arrowhead = 0, arrowwidth = 1.5, arrowcolor = color,
+            font = list(size = 13, color = "white"), bgcolor = color, borderpad = 2
+        )
+    }
+    purrr::compact(list(mark(a, "A", "darkred", -1), mark(b, "B", "darkblue", 1)))
 }
 
 # Show the comparison that was chosen in another tab (globals$compare_types() and globals$compare_metacell()): two cell
