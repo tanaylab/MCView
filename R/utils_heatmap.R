@@ -11,7 +11,8 @@ heatmap_box <- function(id,
                         gene_select_choices = c("X axis", "Y axis"),
                         legend_width = 2,
                         height = heatmap_height(),
-                        find_gene = TRUE) {
+                        find_gene = TRUE,
+                        note = NULL) { # what the values are, beside the controls (in the new look)
     ns <- NS(id)
     tagList(
         # Setup clipboard functionality
@@ -134,7 +135,8 @@ heatmap_box <- function(id,
                                 div(class = "mcv-find-gene", shinyWidgets::virtualSelectInput(ns("find_gene"), "Find a gene", choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", dropboxWrapper = "body"))
                             )
                         },
-                        uiOutput(ns("mat_value_ui"), class = "mcv-control")
+                        uiOutput(ns("mat_value_ui"), class = "mcv-control"),
+                        if (!is.null(note)) p(class = "mcv-heatmap-note", note)
                     )
                 },
                 uiOutput(ns("plotting_area"))

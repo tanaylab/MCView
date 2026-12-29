@@ -17,7 +17,7 @@ mod_stdev_fold_ui <- function(id) {
                 # weren't computed, and otherwise mostly ~0.5-1 (their 99th percentile was ~1.0-1.1 in example
                 # projects, ideally they are below ~1). A white to red scale over 0-1.5: with the previous one
                 # (white up to 0.01, red at 1) the whole matrix was one saturated red.
-                heatmap_box(ns("stdev_fold_heatmap"), "Stdev-fold Heatmap", fold_change_range = c(0, 1.5), low_color = "white", midpoint = 0.75, mid_color = "#FC9272", high_color = "#99000D")
+                heatmap_box(ns("stdev_fold_heatmap"), "Stdev-fold Heatmap", fold_change_range = c(0, 1.5), low_color = "white", midpoint = 0.75, mid_color = "#FC9272", high_color = "#99000D", note = "How much the log2 expression of each gene differs between the cells of each metacell (standard deviation). Darker: larger differences. White: none, or not computed.")
             )
         )
     )

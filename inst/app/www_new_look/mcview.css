@@ -1946,3 +1946,12 @@ input[type="checkbox"]:focus-visible,
     overflow-y: auto;
     color: var(--mcv-text-2);
 }
+
+/* (in the row of the controls, so that the heatmap keeps its height) */
+.mcv-heatmap-note {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--mcv-text-2);
+}
