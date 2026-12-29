@@ -1,3 +1,12 @@
+# MCView 0.2.75
+
+* New look: About starts with a gene/gene plot of two genes that you choose, and with the heatmap of the marker genes.
+* New look: a button swaps the axes of the gene/gene plot, and its legend is shown also with many cell types when there is room for it.
+* New look: "Find a gene" above the heatmaps marks the row of a gene, or adds the gene.
+* New look: the filter of the cell types says when it is on and how to show all of them, and the plots are as high as the window.
+* Fixed: "Compare" in About showed other cell types than those chosen when Diff. Expression was not opened before.
+* Corrected help texts and documentation, e.g. what a metacell is, what the 2D projection can't show, what the gray genes of Diff. Expression are, and how the heatmaps are ordered.
+
 # MCView 0.2.74
 
 * Diff. Expression: the plot names the genes that differ the most on each side, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
