@@ -1,3 +1,28 @@
+test_that("the chosen cell types are shown when the menu of the picker is closed", {
+    withr::local_options(mcview_new_look = TRUE)
+    app <- local_toy_app()
+    applied <- reactiveVal(c("B", "NK", "T"))
+    testServer(function(input, output, session) shown_cell_types(input, output, session, app$metacell_types, app$cell_type_colors, applied), {
+        session$setInputs(selected_cell_types = c("B", "NK", "T"), selected_cell_types_open = FALSE)
+        expect_error(output$shown_cell_types_note$html)
+
+        session$setInputs(selected_cell_types_open = TRUE)
+        session$setInputs(selected_cell_types = "B")
+        expect_setequal(applied(), c("B", "NK", "T"))
+        session$setInputs(selected_cell_types_open = FALSE)
+        expect_equal(applied(), "B")
+        expect_match(output$shown_cell_types_note$html, "Shown: 1 of 3")
+
+        # none: the plots stay as they are
+        session$setInputs(selected_cell_types = NULL, selected_cell_types_open = TRUE)
+        session$setInputs(selected_cell_types_open = FALSE)
+        expect_equal(applied(), "B")
+
+        session$setInputs(show_all_cell_types = 1)
+        expect_true(all(c("B", "NK", "T") %in% applied()))
+    })
+})
+
 test_that("the legend of a heatmap is laid out for the size it is drawn in", {
     sizes <- NULL
     local_mocked_bindings(heatmap_legend_grob = function(cell_types, cell_type_colors, gene_colors, width, height) {
