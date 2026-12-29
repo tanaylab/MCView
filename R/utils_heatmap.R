@@ -1184,7 +1184,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         gene_colors = gene_colors,
                         col_names = ncol(m) <= 100,
                         top_cell_type_bar = ncol(m) <= 100,
-                        interleave = nrow(m) > 80,
+                        # half of the names at each side, also when there is less than 10 px for each of the names
+                        interleave = nrow(m) > 80 || (is_new_look() && 0.8 * 96 * grDevices::dev.size("in")[2] / nrow(m) < 10),
                         vertial_gridlines = mode %in% c("Inner", "Proj", "Stdev"),
                         marked_genes = if (is_new_look() && mode != "Gene modules") intersect(highlighted_genes(), rownames(m)),
                         separate_gtable = TRUE,
@@ -1195,7 +1196,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     return(structure(list(p = res$p, build = res$build, gtable = res$gtable), class = "gt_custom"))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, mat_value(), clustering_done(), sizePolicy = plot_size_policy)
+            ) %>% bindCache(req_plot_size(), id, dataset(), metacell_types(), cell_type_colors(), gene_modules_key(), lfp_range(), metacell_filter(), applied_params(), markers(), clipboard_changed(), input$high_color, input$low_color, input$mid_color, input$midpoint, genes(), input$show_genes, highlighted_genes(), input$highlight_color, mat_value(), clustering_done(), is_new_look(), sizePolicy = plot_size_policy)
 
             observeEvent(input$heatmap_brush, {
                 brush_action <- input$brush_action %||% "Zoom"
