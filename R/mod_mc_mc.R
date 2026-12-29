@@ -292,7 +292,13 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
         if (is_new_look() && !compares_type()) {
             n <- c(length(groupA()), length(groupB()))
             req(input$mode == "Groups", sum(n) > 0)
-            return(p(class = "mcv-groups-note", glue("Metacells: {scales::comma(n[1])} in group A, {scales::comma(n[2])} in group B")))
+            return(p(
+                class = "mcv-groups-note",
+                glue("Metacells: {scales::comma(n[1])} in group A, {scales::comma(n[2])} in group B"),
+                if (n[1] > 0) actionLink(session$ns("clear_groupA"), "Clear A"),
+                if (n[2] > 0) actionLink(session$ns("clear_groupB"), "Clear B"), br(),
+                "To see them in the 2D projection, choose \"Color by: Selected\". Their lists are below."
+            ))
         }
         req(compares_type())
         groups <- type_groups()
@@ -664,13 +670,9 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
         }
     })
 
-    observeEvent(input$reset_groupA, {
-        groupA(NULL)
-    })
-
-    observeEvent(input$reset_groupB, {
-        groupB(NULL)
-    })
+    # ("clear": the links of comparison_observer())
+    purrr::walk(c("reset_groupA", "clear_groupA"), ~ observeEvent(input[[.x]], groupA(NULL)))
+    purrr::walk(c("reset_groupB", "clear_groupB"), ~ observeEvent(input[[.x]], groupB(NULL)))
 
     observeEvent(plotly::event_data("plotly_selected", source = "proj_mc_plot"), {
         el <- plotly::event_data("plotly_selected", source = "proj_mc_plot")
