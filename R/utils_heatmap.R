@@ -1112,6 +1112,11 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 )
             })
 
+            legend_metadata <- reactive({
+                req(applied_params())
+                metadata_legend_colors(dataset(), shown_metadata())
+            })
+
             # The genes legend above the cell types legend, laid out to fit the plot (see heatmap_legend_grob()).
             # The legend is drawn at the exact size of the output rather than at a size of plot_size_policy that
             # the browser scales down, so that its text keeps its size and it fills the height of the heatmap.
@@ -1128,13 +1133,13 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         gene_colors <- heatmap_gene_label_colors(mode, input$highlight_color)
                     }
                     if (is_new_look()) {
-                        return(cowplot::ggdraw(heatmap_legend(colors$cell_type, colors$color, gene_colors)))
+                        return(cowplot::ggdraw(heatmap_legend(colors$cell_type, colors$color, gene_colors, metadata = legend_metadata())))
                     }
                     size <- grDevices::dev.size("in")
-                    cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2]))
+                    cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2], metadata = legend_metadata()))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
+            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, legend_metadata(), is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
 
             # We use this reactive in order to invalidate the cache only when input$filter_by_clipboard is TRUE
             clipboard_changed <- reactive({

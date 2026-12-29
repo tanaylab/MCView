@@ -188,9 +188,14 @@ truncate_label <- function(label, max_width, fontsize) {
 #'
 #' @param cell_types,cell_type_colors the cell types and their colors (NULL for no cell types legend)
 #' @param gene_colors a named vector of the colors of the gene label categories (NULL for no genes legend)
+#' @param metadata a list with the colors of the categories (a named vector) of each metadata field, see metadata_legend_colors()
 #' @param width,height the size of the plot in inches
 #' @noRd
-heatmap_legend_grob <- function(cell_types, cell_type_colors, gene_colors, width, height) {
+heatmap_legend_grob <- function(cell_types, cell_type_colors, gene_colors, width, height, metadata = NULL) {
+    # the metadata takes up to half of the height, in one size of font, and the other legends are laid out in the rest
+    metadata <- metadata_legend_layout(metadata, width, height / 2)
+    height <- height - metadata$height
+
     cell_types <- as.character(cell_types)
     gene_types <- names(gene_colors) %||% character(0)
     titles <- c("Cell types", "Genes")
@@ -247,7 +252,76 @@ heatmap_legend_grob <- function(cell_types, cell_type_colors, gene_colors, width
         ))
     }
 
+    if (length(cell_types) > 0) {
+        top <- top + layout$cell_types$nrow * layout$line + layout$section_gap
+    } else if (length(gene_types) > 0) {
+        top <- top + layout$section_gap
+    }
+    grobs <- c(grobs, metadata_legend_grobs(metadata, x0, top))
+
     grid::gTree(children = do.call(grid::gList, grobs), name = "heatmap_legend")
+}
+
+# The colors of the categories of the metadata bars of a heatmap, in the order of the categories. Without numeric fields, and
+# without fields of more than 20 categories, whose colors can't be told apart.
+metadata_legend_colors <- function(dataset, fields) {
+    metadata <- get_mc_data(dataset, "metadata")
+    colors <- purrr::map(rlang::set_names(as.character(fields)), function(field) {
+        if (field == "Clipboard") {
+            return(get_metadata_colors(dataset, field))
+        }
+        if (is_numeric_field(metadata, field)) {
+            return(NULL)
+        }
+        categories <- metadata_category_order(dataset, field)
+        colors <- rlang::set_names(get_metadata_colors(dataset, field)[categories], categories)
+        colors[is.na(colors)] <- "gray50" # as add_axis_annotation_bar() draws them
+        if (any(is.na(metadata[[field]]) | metadata[[field]] == "")) {
+            colors <- c(colors, "no value" = "gray50")
+        }
+        colors
+    })
+    purrr::keep(colors, ~ length(.x) > 0 && length(.x) <= 21)
+}
+
+# The fields that fit in the height, each with its categories in as many columns as fit in the width (inches)
+metadata_legend_layout <- function(metadata, width, height, fontsize = 8.5, pad = 5 / 96) {
+    line <- 1.35 * fontsize / 72
+    key <- 1.3 * fontsize / 72 # the circle and the space after it
+    fields <- purrr::imap(metadata, function(colors, field) {
+        col_width <- min(key + max(label_widths(names(colors))) * fontsize + fontsize / 72, width - 2 * pad)
+        ncol <- max(1, floor((width - 2 * pad) / col_width))
+        list(field = field, colors = colors, col_width = col_width, ncol = ncol, height = (ceiling(length(colors) / ncol) + 1.8) * line)
+    })
+    fields <- fields[cumsum(purrr::map_dbl(fields, "height")) <= height]
+    list(fields = fields, height = sum(purrr::map_dbl(fields, "height")), line = line, key = key, fontsize = fontsize, width = width - 2 * pad)
+}
+
+metadata_legend_grobs <- function(layout, x0, top) {
+    from_top <- function(y) grid::unit(1, "npc") - grid::unit(y, "in")
+    grobs <- list()
+    for (f in layout$fields) {
+        i <- seq_along(f$colors) - 1
+        x <- x0 + (i %% f$ncol) * f$col_width
+        y <- from_top(top + (i %/% f$ncol + 1.8) * layout$line)
+        labels <- vapply(names(f$colors), truncate_label, character(1), max_width = f$col_width - layout$key, fontsize = layout$fontsize)
+        grobs <- c(grobs, list(
+            grid::textGrob(truncate_label(f$field, layout$width / 1.15, layout$fontsize),
+                x = grid::unit(x0, "in"), y = from_top(top + layout$line / 2), just = c("left", "centre"),
+                gp = grid::gpar(fontsize = layout$fontsize * 1.1, fontface = "bold", col = "black")
+            ),
+            grid::circleGrob(
+                x = grid::unit(x + 0.4 * layout$fontsize / 72, "in"), y = y, r = grid::unit(0.4 * layout$fontsize / 72, "in"),
+                gp = grid::gpar(fill = unname(f$colors), col = "gray20", lwd = 0.5)
+            ),
+            grid::textGrob(labels,
+                x = grid::unit(x + layout$key, "in"), y = y, just = c("left", "centre"),
+                gp = grid::gpar(fontsize = layout$fontsize, col = "black")
+            )
+        ))
+        top <- top + f$height
+    }
+    grobs
 }
 
 # The legend, laid out when it is drawn: shiny draws the plot again from its recording when the size of the output changes,

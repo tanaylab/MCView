@@ -209,13 +209,15 @@ plot_markers_mat <- function(mat,
 
 add_markers_colorbars <- function(p, mc_types, dataset, top_cell_type_bar = TRUE, metadata = NULL) {
     if (!is.null(metadata)) {
+        # the colors are of all the metacells of the dataset, so that they stay the same when only some are shown
+        all_metadata <- metadata
         metadata <- mc_types %>%
             select(metacell) %>%
             left_join(metadata %>% mutate(metacell = as.character(metacell)), by = "metacell")
 
         for (md in rev(colnames(metadata)[-1])) {
-            md_colors <- get_metadata_colors(dataset, md, metadata = metadata)
-            if (is_numeric_field(metadata, md)) {
+            md_colors <- get_metadata_colors(dataset, md, metadata = all_metadata)
+            if (is_numeric_field(all_metadata, md)) {
                 palette <- circlize::colorRamp2(colors = md_colors$colors, breaks = md_colors$breaks)
                 p <- p %>%
                     add_axis_annotation_bar(palette(metadata[[md]]), position = "bottom", label = md)
