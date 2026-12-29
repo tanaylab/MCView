@@ -94,8 +94,10 @@ test_that("Diff. Expression shows the comparison that was chosen in another tab"
         app$globals$comparison <- list(type = "NK", other = "T")
         session$flushReact()
         expect_equal(updated$mode, "Types")
+        expect_equal(updated[c("metacell1", "metacell2")], list(metacell1 = "NK", metacell2 = "T"))
+        # until a picker has it, also when it is rendered again
         expect_equal(chosen_type(session, "metacell1"), "NK")
-        expect_null(chosen_type(session, "metacell1"))
+        expect_equal(chosen_type(session, "metacell1"), "NK")
         expect_equal(chosen_type(session, "metacell2"), "T")
         session$setInputs(mode = "Types", metacell1 = "NK", metacell2 = "T")
         app$globals$comparison <- list(type = "B", other = "NK")

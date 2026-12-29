@@ -243,21 +243,32 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
         type <- globals$comparison$type
         other <- globals$comparison$other
         globals$comparison <- NULL
+        select_types <- function() {
+            updateSelectInput(session, "metacell1", selected = type)
+            updateSelectInput(session, "metacell2", selected = other)
+        }
         if (is.null(other)) {
             of_type <- metacell_types()$cell_type %in% type
             groupA(metacell_types()$metacell[of_type])
             groupB(metacell_types()$metacell[!of_type])
             type_groups(list(type = type, a = groupA(), b = groupB()))
         } else if (isTRUE(input$mode == "Types") && !is.null(input$metacell1)) {
-            updateSelectInput(session, "metacell1", selected = type)
-            updateSelectInput(session, "metacell2", selected = other)
+            select_types()
         } else {
-            # the pickers are rendered with them
+            # the pickers are rendered with them, or were just rendered without them, when this is the start of the tab
             session$userData$chosen_types[c(session$ns("metacell1"), session$ns("metacell2"))] <- list(type, other)
+            session$onFlushed(select_types)
         }
         shinyWidgets::updateRadioGroupButtons(session, "mode", selected = if (is.null(other)) "Groups" else "Types")
         # the list of the genes that differ
         shinyWidgets::updatePrettySwitch(session, "show_diff_expr_table", value = TRUE)
+    })
+
+    # The pickers have the chosen types until they report them: they can be rendered more than once before that
+    observe({
+        for (id in c("metacell1", "metacell2")) {
+            if (identical(input[[id]], chosen_type(session, id))) session$userData$chosen_types[[session$ns(id)]] <- NULL
+        }
     })
 
     # until the user changes the groups
@@ -279,11 +290,9 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
     compares_type
 }
 
-# The cell type that comparison_observer() chose for a picker that is rendered now, once
+# The cell type that comparison_observer() chose for a picker that is rendered now
 chosen_type <- function(session, id) {
-    type <- session$userData$chosen_types[[session$ns(id)]]
-    session$userData$chosen_types[[session$ns(id)]] <- NULL
-    type
+    session$userData$chosen_types[[session$ns(id)]]
 }
 
 mod_mc_mc_globals_observers <- function(input, session, globals, notification_suffix = " in \"Diff. Expr\" tab") {
