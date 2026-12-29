@@ -365,11 +365,7 @@ import_dataset <- function(project,
         gc()
 
         cli_alert_info("Calculating top inner-stdev genes")
-        inner_stdev_genes <- rownames(inner_stdev_mat)[Matrix::rowSums(inner_stdev_mat) > 0]
-        inner_stdev_gene_metacells <- count_positive_by_row(inner_stdev_mat[inner_stdev_genes, , drop = FALSE])
-        # fp here is the number of non-zero entries per gene
-        marker_genes_inner_stdev <- tibble(gene = inner_stdev_genes, fp = inner_stdev_gene_metacells) %>%
-            arrange(desc(fp))
+        marker_genes_inner_stdev <- top_fold_genes(inner_stdev_mat, min_fold = 1)
         serialize_shiny_data(marker_genes_inner_stdev, "marker_genes_inner_stdev", dataset = dataset, cache_dir = cache_dir)
         add_tab("Stdev-fold", project)
     }
@@ -801,13 +797,6 @@ calc_zero_folds <- function(obs_zeros, fractions, downsample_umis, n_cells, gene
         tibble(gene = colnames(zeros), zero_fold = matrixStats::colMaxs(zero_fold, useNames = FALSE), obs = zeros[at], exp = expected[at], metacell = rownames(zeros)[idx])
     })
     list(genes = bind_rows(blocks), metacells = stats::setNames(metacells_max, rownames(obs_zeros)))
-}
-
-# The number of positive values in each row of a sparse or dense matrix, as double (Matrix counts in integers)
-count_positive_by_row <- function(mat) {
-    counts <- Matrix::rowSums(mat > 0)
-    storage.mode(counts) <- "double"
-    counts
 }
 
 # The maximum of each column of a sparse or dense matrix, ignoring missing values, without a dense copy

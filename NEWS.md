@@ -34,6 +34,7 @@
 * The text of the heatmaps' legend is sharper.
 * Metacells without a value of a numeric metadata field had the color of the highest values. They are gray now.
 * A click on a metacell doesn't clear the cell types that are compared in Annotate.
+* Stdev-fold: the default genes are those that vary the most within metacells. They were those with any variation in the largest number of metacells, e.g. housekeeping genes.
 * Inner-fold and Outliers: genes with a high fold in some metacells were missing when their folds sum to a negative number (e.g. GNLY and NKG7 in PBMC).
 * Query: the red line of the correction factor was in the wrong place. Metacells whose cell type has no color in the atlas are shown, in gray. "Use corrected" says when a gene is not in the atlas, instead of showing zero.
 * A cell type with two rows in the file of colors counted its metacells twice.
