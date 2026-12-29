@@ -88,7 +88,7 @@ test_that("Diff. Expression shows the comparison that was chosen in another tab"
         expect_match(as.character(output$groups_note$html), "NK (10 metacells)", fixed = TRUE)
         groupB("mc1")
         session$flushReact()
-        expect_error(output$groups_note$html)
+        expect_match(as.character(output$groups_note$html), "Metacells: 10 in group A, 1 in group B", fixed = TRUE)
 
         # two cell types: the pickers are not shown yet, and then they are
         app$globals$comparison <- list(type = "NK", other = "T")

@@ -553,13 +553,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             output$cell_type_table <- DT::renderDataTable(
                 {
                     colors <- col2hex(cell_type_colors()$color)
-                    # each color's hex code in white on dark colors and in black on light ones: black when it
-                    # contrasts more with the color than white, by the color's relative luminance (as WCAG's)
-                    rgb <- grDevices::col2rgb(colors) / 255
-                    linear_rgb <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
-                    luminance <- colSums(linear_rgb * c(0.2126, 0.7152, 0.0722))
-                    text_colors <- ifelse(luminance > 0.179, "black", "white")
-
                     DT::datatable(cell_type_colors() %>% select(cell_type, color),
                         rownames = FALSE,
                         options = list(
@@ -569,7 +562,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                         DT::formatStyle(
                             "color", "cell_type",
                             backgroundColor = DT::styleEqual(cell_type_colors()$cell_type, colors),
-                            color = DT::styleEqual(cell_type_colors()$cell_type, text_colors)
+                            color = DT::styleEqual(cell_type_colors()$cell_type, text_color_on(colors))
                         )
                 },
                 server = TRUE # see https://github.com/rstudio/DT/issues/598

@@ -278,6 +278,11 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
     })
 
     output$groups_note <- renderUI({
+        if (is_new_look() && !compares_type()) {
+            n <- c(length(groupA()), length(groupB()))
+            req(input$mode == "Groups", sum(n) > 0)
+            return(p(class = "mcv-groups-note", glue("Metacells: {scales::comma(n[1])} in group A, {scales::comma(n[2])} in group B")))
+        }
         req(compares_type())
         groups <- type_groups()
         p(
@@ -500,6 +505,29 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
     })
 }
 
+# The metacells of a group that is compared, in the colors of their cell types
+group_table <- function(metacells, metacell_types, cell_type_colors) {
+    colors <- col2hex(cell_type_colors$color)
+    table <- DT::datatable(
+        tibble(metacell = metacells) %>%
+            left_join(metacell_types %>% select(metacell, cell_type), by = "metacell"),
+        escape = FALSE,
+        rownames = FALSE,
+        colnames = "",
+        filter = "none",
+        options = c(
+            metacell_table_options(length(metacells), "Please select metacells", columnDefs = list(list(visible = FALSE, targets = c(1)))),
+            if (is_new_look()) list(scrollY = "220px", scrollCollapse = TRUE)
+        )
+    ) %>%
+        DT::formatStyle(
+            "metacell", "cell_type",
+            backgroundColor = DT::styleEqual(cell_type_colors$cell_type, colors)
+        )
+    if (is_new_look()) table <- DT::formatStyle(table, "metacell", "cell_type", color = DT::styleEqual(cell_type_colors$cell_type, text_color_on(colors)))
+    table
+}
+
 group_selectors <- function(input, output, session, dataset, ns, groupA, groupB, metacell_types, cell_type_colors, globals) {
     output$groupA_box <- renderUI({
         req(input$mode == "Groups")
@@ -541,56 +569,16 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
 
     output$groupA_table <- DT::renderDataTable(
         {
-            req(metacell_types())
-            req(cell_type_colors())
             req(groupA())
-            DT::datatable(
-                tibble(metacell = groupA()) %>%
-                    left_join(metacell_types() %>% select(metacell, cell_type), by = "metacell"),
-                escape = FALSE,
-                rownames = FALSE,
-                colnames = "",
-                filter = "none",
-                options = metacell_table_options(
-                    length(groupA()), "Please select metacells",
-                    columnDefs = list(list(visible = FALSE, targets = c(1)))
-                )
-            ) %>%
-                DT::formatStyle(
-                    "metacell", "cell_type",
-                    backgroundColor = DT::styleEqual(
-                        cell_type_colors()$cell_type,
-                        col2hex(cell_type_colors()$color)
-                    )
-                )
+            group_table(groupA(), req(metacell_types()), req(cell_type_colors()))
         },
         server = FALSE
     )
 
     output$groupB_table <- DT::renderDataTable(
         {
-            req(metacell_types())
-            req(cell_type_colors())
             req(groupB())
-            DT::datatable(
-                tibble(metacell = groupB()) %>%
-                    left_join(metacell_types() %>% select(metacell, cell_type), by = "metacell"),
-                escape = FALSE,
-                rownames = FALSE,
-                colnames = "",
-                filter = "none",
-                options = metacell_table_options(
-                    length(groupB()), "Please select metacells",
-                    columnDefs = list(list(visible = FALSE, targets = c(1)))
-                )
-            ) %>%
-                DT::formatStyle(
-                    "metacell", "cell_type",
-                    backgroundColor = DT::styleEqual(
-                        cell_type_colors()$cell_type,
-                        col2hex(cell_type_colors()$color)
-                    )
-                )
+            group_table(groupB(), req(metacell_types()), req(cell_type_colors()))
         },
         server = FALSE
     )

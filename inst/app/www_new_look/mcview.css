@@ -1178,13 +1178,18 @@ pre {
     }
 
     #shiny-tab-mc_mc .plotly.html-widget {
-        height: clamp(380px, calc(100vh - 391px), 900px) !important;
+        height: clamp(400px, calc(100vh - 371px), 920px) !important;
     }
 
     /* (in line with the plot, the links and the "Show table" of the box next to it) */
     #shiny-tab-mc_mc [id$="metacell_projection"] .plotly.html-widget {
         height: clamp(545px, calc(100vh - 226px), 1065px) !important;
     }
+}
+
+/* (a table that is not shown is 20 px high, which is left to the plot. Not hidden: it would not be drawn when it is asked for) */
+#shiny-tab-mc_mc .datatables:empty {
+    margin-bottom: -20px;
 }
 
 /* The heights of the QC plots are a percent of the window: in a low or zoomed window only the axes were left */

@@ -645,28 +645,8 @@ group_selectors_mod_query <- function(input, output, session, dataset, ns, group
 
     output$group_table <- DT::renderDataTable(
         {
-            req(metacell_types())
-            req(cell_type_colors())
             req(group())
-            DT::datatable(
-                tibble(metacell = group()) %>%
-                    left_join(metacell_types() %>% select(metacell, cell_type), by = "metacell"),
-                escape = FALSE,
-                rownames = FALSE,
-                colnames = "",
-                filter = "none",
-                options = metacell_table_options(
-                    length(group()), "Please select metacells",
-                    columnDefs = list(list(visible = FALSE, targets = c(1)))
-                )
-            ) %>%
-                DT::formatStyle(
-                    "metacell", "cell_type",
-                    backgroundColor = DT::styleEqual(
-                        cell_type_colors()$cell_type,
-                        col2hex(cell_type_colors()$color)
-                    )
-                )
+            group_table(group(), req(metacell_types()), req(cell_type_colors()))
         },
         server = FALSE
     )
