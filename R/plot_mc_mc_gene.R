@@ -430,6 +430,25 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
     )
 }
 
+diff_expr_table_caption <- function(compared) {
+    if (!is_new_look()) {
+        return(glue("{compared[1]} vs. {compared[2]}: Diff (log2) is positive when the expression is higher in {compared[1]}. Only significant genes: at least 1.5 difference and p-value of 0.01 or less."))
+    }
+    tags$caption(
+        tags$b(style = "color: darkred;", glue("Red (positive): higher in {compared[1]}.")),
+        tags$b(style = "color: darkblue;", glue("Blue (negative): higher in {compared[2]}.")),
+        "Click \"Diff (log2)\" to start from the other side. Only genes with a difference of at least 1.5 and a p-value of 0.01 or less."
+    )
+}
+
+# The differences in the colors of the axes of the plot, by the side that is higher
+color_diff_by_side <- function(table) {
+    if (!is_new_look()) {
+        return(table)
+    }
+    DT::formatStyle(table, "Diff (log2)", color = DT::styleInterval(0, c("darkblue", "darkred")))
+}
+
 # higher_first: whether the table starts with the genes that are higher in the first of the two (and not in the second)
 render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL, higher_first = function() FALSE) {
     DT::renderDT(
@@ -471,16 +490,19 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
                 selection = "single",
                 escape = FALSE,
                 rownames = FALSE,
-                caption = glue("{compared[1]} vs. {compared[2]}: Diff (log2) is positive when the expression is higher in {compared[1]}. Only significant genes: at least 1.5 difference and p-value of 0.01 or less."),
+                caption = diff_expr_table_caption(compared),
                 extensions = c("Buttons", "Responsive"),
                 options = list(
                     dom = "Bfrtip",
                     order = if (higher_first()) list(list(1, "desc")) else list(),
+                    # (the table starts with the lowest differences: the first click on the title shows the highest)
+                    columnDefs = if (is_new_look()) list(list(targets = 1, orderSequence = c("desc", "asc"))) else list(),
                     buttons = purrr::map(c("copy", "csv", "excel"), export_button)
                 )
             ) %>%
                 DT::formatSignif(columns = c("Diff (log2)"), digits = 3) %>%
-                DT::formatSignif(columns = c("P-value"), digits = 2)
+                DT::formatSignif(columns = c("P-value"), digits = 2) %>%
+                color_diff_by_side()
         },
         server = FALSE
     )
