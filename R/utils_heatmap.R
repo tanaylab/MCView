@@ -1063,6 +1063,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 # the hover text is placed relative to the plot
                 heatmap <- div(style = "position: relative;", heatmap, uiOutput(ns("hover_info"), style = "pointer-events: none"))
 
+                # (withSpinner() doesn't find a height that is calculated, and adds 400px above the plot)
+                spinner_height <- if (is_new_look()) "0px"
+
                 if (!is.null(input$plot_legend) && input$plot_legend) {
                     req(input$legend_width)
                     # The legend gets its share of the row, but at least 180px (150px without the padding, or 30% of
@@ -1079,11 +1082,13 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         heatmap
                     )
                     plots <- shinycssloaders::withSpinner(
-                        fluidRow(style = "display: flex;", heatmap_column, legend_column)
+                        fluidRow(style = "display: flex;", heatmap_column, legend_column),
+                        proxy.height = spinner_height
                     )
                 } else {
                     plots <- shinycssloaders::withSpinner(
-                        heatmap
+                        heatmap,
+                        proxy.height = spinner_height
                     )
                 }
                 div(
