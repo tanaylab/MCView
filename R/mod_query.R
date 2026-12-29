@@ -58,15 +58,14 @@ mod_query_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = title_with_help("Type Projections", ns, "type_projections"),
+                    title = span(title_with_help("Type Projections", ns, "type_projections"), uiOutput(ns("types_zoom"), inline = TRUE)),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
                     closable = FALSE,
                     width = 12,
-                    shinycssloaders::withSpinner(
-                        plotOutput(ns("plot_mc_stacked_type"))
-                    )
+                    plot_controls(type_predictions_controls(ns)),
+                    type_predictions_plot(ns)
                 )
             ),
             generic_column(
@@ -386,7 +385,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                 sliderInput(ns("min_edge_size"), label = "Min edge length", min = 0, max = 0.3, value = min_edge_length(dataset()), step = 0.001)
             })
 
-            output$plot_mc_stacked_type <- plot_type_predictions_bar(dataset, metacell_types, cell_type_colors)
+            type_predictions_outputs(input, output, session, dataset, metacell_types, cell_type_colors, projected_metacell_types, group, globals)
 
             output$gene_metadata_cell_type_selector <- cell_type_selector(dataset, ns, id = "gene_metadata_cell_type", label = "Cell types", selected = "all", cell_type_colors = cell_type_colors, metacell_types = metacell_types)
 
@@ -581,34 +580,36 @@ metacell_selectors_mod_query <- function(input, output, session, dataset, ns, me
     # Select metacell / cell type when clicking on it
     select_metacell_plotly_event_projection("proj_mc_plot_proj_tab", input, session, metacell_types, group)
     select_metacell_plotly_event_projection("obs_proj_plot", input, session, metacell_types, group)
-    select_metacell_plotly_event_projection("type_prediction_bar", input, session, metacell_types, group)
 }
 
 select_metacell_plotly_event_projection <- function(source, input, session, metacell_types, group) {
     # Select metacell / cell type when clicking on it
     observeEvent(plotly::event_data("plotly_click", source = source), {
         el <- plotly::event_data("plotly_click", source = source)
-        metacell <- plotly_event_ids(el)
-
-        if (input$mode == "MC") {
-            updateSelectInput(session, "metacell1", selected = metacell)
-            showNotification(glue("Selected Metacell: #{metacell}"))
-        } else if (input$mode == "Type") {
-            cell_type <- metacell_types() %>%
-                filter(metacell == !!metacell) %>%
-                slice(1) %>%
-                pull(cell_type)
-            req(cell_type)
-            updateSelectInput(session, "metacell1", selected = cell_type)
-            showNotification(glue("Selected Cell type: {cell_type}"))
-        } else if (input$mode == "Group") {
-            if (is.null(group())) {
-                group(metacell)
-            } else {
-                group(unique(c(group(), metacell)))
-            }
-        }
+        compare_query_metacell(plotly_event_ids(el), input, session, metacell_types, group)
     })
+}
+
+# Compare a metacell with the atlas, or its cell type, or add it to the group: by the mode of the comparison
+compare_query_metacell <- function(metacell, input, session, metacell_types, group) {
+    if (input$mode == "MC") {
+        updateSelectInput(session, "metacell1", selected = metacell)
+        showNotification(glue("Selected Metacell: #{metacell}"))
+    } else if (input$mode == "Type") {
+        cell_type <- metacell_types() %>%
+            filter(metacell == !!metacell) %>%
+            slice(1) %>%
+            pull(cell_type)
+        req(cell_type)
+        updateSelectInput(session, "metacell1", selected = cell_type)
+        showNotification(glue("Selected Cell type: {cell_type}"))
+    } else if (input$mode == "Group") {
+        if (is.null(group())) {
+            group(metacell)
+        } else {
+            group(unique(c(group(), metacell)))
+        }
+    }
 }
 
 group_selectors_mod_query <- function(input, output, session, dataset, ns, group, metacell_types, cell_type_colors, globals) {

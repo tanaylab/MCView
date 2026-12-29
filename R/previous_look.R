@@ -645,15 +645,14 @@ previous_mod_query_ui <- function(id) {
                 width = 7,
                 generic_box(
                     id = ns("metacell_projection"),
-                    title = "Type Projections",
+                    title = span("Type Projections", uiOutput(ns("types_zoom"), inline = TRUE)),
                     status = "primary",
                     solidHeader = TRUE,
                     collapsible = TRUE,
                     closable = FALSE,
                     width = 12,
-                    shinycssloaders::withSpinner(
-                        plotOutput(ns("plot_mc_stacked_type"))
-                    )
+                    type_predictions_plot(ns),
+                    div(style = "display: flex; gap: 20px; margin-top: 10px;", type_predictions_controls(ns))
                 )
             ),
             generic_column(

@@ -105,7 +105,8 @@ plot_help <- function(help_id) {
             title = "Type Projections",
             text = tagList(
                 p("Which cell types of the atlas your metacells are similar to. Each column is one of your metacells, and its colors are the cell types of the atlas metacells that it is the most similar to."),
-                p("In a column of one color, all of these are of one cell type. A mixture of colors can have several reasons: a state between cell types, cell types that are hard to tell apart, cells of several types in the metacell, or a state that the atlas doesn't have. The strip below the plot is the cell type of the metacell in your data.")
+                p("In a column of one color, all of these are of one cell type. A mixture of colors can have several reasons: a state between cell types, cell types that are hard to tell apart, cells of several types in the metacell, or a state that the atlas doesn't have. The strip below the plot is the cell type of the metacell in your data."),
+                p("Put the mouse on a column to see its metacell and the fractions. Drag over columns to zoom in or to select metacells (\"Drag to\"), or select all the metacells of a cell type. The buttons below the plot compare the selected metacells with the atlas, or copy them to the clipboard for the other tabs. A double click on a column chooses its metacell for the Diff. Expression plot above.")
             )
         ),
         plot_projected_correlation = list(
