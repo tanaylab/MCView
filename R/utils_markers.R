@@ -1068,7 +1068,8 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
             }
         }
 
-        # order within cell types (if force_cell_type) / global (if !force_cell_type)
+        # order within cell types (if force_cell_type) / global (if !force_cell_type), by a numeric field here and by a
+        # categorical one below, after the clustering, which orders the metacells of each category
         secondary_order <- NULL
         if (!is.null(metadata_order) && metadata_order != "" && metadata_order != "Hierarchical-Clustering" && metadata_order %in% dataset_metadata_fields_numeric(dataset)) {
             secondary_order <- get_mc_data(dataset, "metadata") %>%
@@ -1078,6 +1079,7 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
                 secondary_order <- NULL
             }
         }
+        by_category <- !is.null(metadata_order) && metadata_order %in% dataset_metadata_fields_categorical(dataset)
 
         if (!is.null(secondary_order) && !force_cell_type) {
             mc_order <- union(intersect(secondary_order, colnames(mat)), colnames(mat))
@@ -1094,6 +1096,15 @@ get_marker_matrix <- function(dataset, markers, cell_types = NULL, metacell_type
                     pull(metacell)
                 mc_order <- match(mc_order_names, colnames(mat))
             }
+        }
+
+        if (by_category) {
+            # (order() keeps the order above within each category, and puts the metacells without a category last)
+            metacells <- colnames(mat)[mc_order]
+            metadata <- get_mc_data(dataset, "metadata")
+            category <- match(metadata[[metadata_order]][match(metacells, metadata$metacell)], metadata_category_order(dataset, metadata_order))
+            cell_type <- if (force_cell_type) metacell_types$cell_type[match(metacells, metacell_types$metacell)] else rep(1, length(metacells))
+            mc_order <- mc_order[order(match(cell_type, unique(cell_type)), category)]
         }
         mat <- mat[, mc_order, drop = FALSE]
     }

@@ -202,13 +202,18 @@ parse_metacell_types <- function(metacell_types, metacells = NULL) {
 
 # The natural order of cell type names: the numbers in the names are compared as numbers, so that cell types named
 # 1, 2, 10 (or C1, C2, C10) are ordered so and not 1, 10, 2 as sort() orders them. Names without numbers are ordered
-# as sort() orders them, and missing names last.
-natural_order_cell_types <- function(cell_types) {
+# as sort() orders them, and missing names last. decimals: whether digits after a point are a fraction (E7.25 is before
+# E7.5) and not a number of their own (1.9 is before 1.10).
+natural_order_cell_types <- function(cell_types, decimals = FALSE) {
     cell_types <- as.character(cell_types)
     # pad every number with zeros to the same width, so that comparing the names as text compares the numbers
     padded <- cell_types
     named <- !is.na(cell_types)
     padded_named <- cell_types[named]
+    if (decimals) {
+        fractions <- gregexpr("(?<=[0-9]\\.)[0-9]+", padded_named, perl = TRUE)
+        regmatches(padded_named, fractions) <- lapply(regmatches(padded_named, fractions), function(d) paste0(d, strrep("0", pmax(0, 30 - nchar(d)))))
+    }
     digits <- gregexpr("[0-9]+", padded_named)
     regmatches(padded_named, digits) <- lapply(regmatches(padded_named, digits), function(d) {
         d <- sub("^0+(?=[0-9])", "", d, perl = TRUE)

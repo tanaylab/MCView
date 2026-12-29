@@ -159,8 +159,9 @@ test_that("the metacells are ordered by a metadata field, and the cell types by 
         expect_identical(colnames(m)[type_of(m) == ct], colnames(clustered)[type_of(clustered) == ct])
     }
 
-    # ignored: a categorical field, the clustering, no field, or the cell type order without force_cell_type
-    for (field in list("kind", "Hierarchical-Clustering", "", "not_a_field")) {
+    # ignored: a categorical field for the cell types, the clustering, no field, or the cell type order without force_cell_type
+    expect_identical(with_seed(5, get_marker_matrix("toy", toy_markers, NULL, mt, colors, cell_type_metadata_order = "kind")), clustered)
+    for (field in list("Hierarchical-Clustering", "", "not_a_field")) {
         expect_identical(with_seed(5, get_marker_matrix("toy", toy_markers, NULL, mt, colors, metadata_order = field, cell_type_metadata_order = field)), clustered)
     }
     expect_identical(

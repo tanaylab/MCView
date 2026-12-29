@@ -206,7 +206,8 @@ create_project_config_file <- function(project_dir,
         "projection_stroke: 0.1 # Default line stroke for projection points",
         "scatters_point_size: 2 # Default size for scatter plot (such as gene gene plots)",
         "scatters_stroke_size: 0.1 # Default line stroke for scatter plot (such as gene gene plots)",
-        "scatters_log_labels: false # Logarithmic scale for scatter plot labels"
+        "scatters_log_labels: false # Logarithmic scale for scatter plot labels",
+        paste0(heatmap_metadata_option, ": [\"age\", \"sex\"] # Metadata fields that the heatmaps show at the start")
     )
 
     # Get names of parameters that were provided in other_params

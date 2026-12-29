@@ -73,6 +73,7 @@ datasets: # optional parameters per dataset
     # scatters_point_size: 2 # Default size for scatter plot (such as gene gene plots)
     # scatters_stroke_size: 0.1 # Default line stroke for scatter plot (such as gene gene plots)
     # scatters_log_labels: false # Logarithmic scale for scatter plot labels
+    # heatmap_metadata: ["age", "sex"] # Metadata fields that the heatmaps show at the start
 ```
 
 ### title
@@ -99,9 +100,19 @@ The default genes that would be selected (in any screen with gene selection). If
 
 The default metacells that would be selected in the Diff. Expression tab. 
 
+### heatmap_metadata (optional)
+
+The metadata fields that the heatmaps show as colored bars at the start, for example the time or the condition of the metacells:
+
+```yaml
+heatmap_metadata: ["age", "sex"]
+```
+
+These are the fields that are chosen in "Metadata" in the sidebar when the app opens, and users can change them. By default no field is shown. The option can also be set for a dataset, under `datasets`, which overrides the one of the project (`[]` shows no field). It sets the heatmaps of the tabs "Markers", "Gene modules", "Inner-fold", "Stdev-fold" and "Projected-fold", but not that of "Outliers", whose columns are cells. Fields that a dataset doesn't have are ignored, with a message in the log of the app.
+
 ### datasets (optional)
 
-Additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots. 
+Additional per-dataset parameters. Current parameters include default visualization properties of projection and scatter plots, and `heatmap_metadata`. 
 
 ### about.Rmd
 

@@ -1228,7 +1228,7 @@ previous_heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
         ),
         div(
-            title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values. ",
+            title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values, which are then shown below the heatmap. Metacells of the same category are ordered by the clustering. With 'Force cell type', this is the order within each cell type.",
             style = "cursor: help;",
             shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
         ),
