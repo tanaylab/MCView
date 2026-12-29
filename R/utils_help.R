@@ -59,7 +59,7 @@ plot_help <- function(help_id) {
         gene_projection = list(
             title = "2D projection",
             text = tagList(
-                p("Each point is a metacell. The projection is a rough map for orientation: it squeezes many dimensions into two, so metacells that are close in it are not always similar, and similar ones may be far apart. Lines connect similar metacells. To see how similar metacells or cell types are, compare their genes, e.g. in the Diff. Expression tab."),
+                p("Each point is a metacell. The projection is a rough map for orientation: it squeezes many dimensions into two, so metacells that are close in it are not always similar, and similar ones may be far apart. The lines connect metacells that are similar in the genes that the projection was calculated from. To see how similar metacells or cell types are, compare their genes, e.g. in the Diff. Expression tab."),
                 metacell,
                 tags$ul(
                     tags$li(strong("Color by"), " (", below, " the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
@@ -74,7 +74,7 @@ plot_help <- function(help_id) {
             text = tagList(
                 p("Which genes differ between two cell types, two metacells or two groups of metacells. Each point is a gene, placed by its expression in both of them."),
                 tags$ul(
-                    tags$li("Red genes are higher in A (the X axis), and blue genes are higher in B (the Y axis): at least 1.5 of log2 difference (about 3 times) and a p-value of 0.01 or less. Gray genes are similar."),
+                    tags$li("Red genes are higher in A (the X axis), and blue genes are higher in B (the Y axis): at least 1.5 of log2 difference (about 3 times) and a p-value of 0.01 or less. Gray genes don't pass both thresholds, which doesn't mean that they are the same in A and in B. The p-values are not corrected for the number of genes that are tested."),
                     tags$li(strong("Compare"), " (above the plot) chooses between metacells (\"MCs\"), cell types and groups. \"Groups\" are metacells that you select in the 2D projection, by dragging over them."),
                     tags$li(strong("Show table"), " (below the plot) lists the genes that differ, with buttons that save them as CSV or Excel."),
                     tags$li("Click a gene in the plot or in the table, and use the buttons below the plot to see it in other tabs.")
@@ -89,8 +89,8 @@ plot_help <- function(help_id) {
                 p("Which genes differ between your data and the atlas, in the cell type, metacell or group that is chosen above the plot. Each point is a gene."),
                 tags$ul(
                     tags$li(strong("Observed"), " (the X axis) is the expression in your metacells. \"Corrected\": after the correction of genes that differ between the technologies of your data and of the atlas, when it was computed."),
-                    tags$li(strong("Projected"), " (the Y axis) is the expression in the metacells of the atlas that they are the most similar to."),
-                    tags$li("Red genes are higher in your data and blue genes are higher in the atlas. When the cells match the atlas, most of the genes are gray, close to the diagonal."),
+                    tags$li(strong("Projected"), " (the Y axis) is the expression in their projection: a mixture of the metacells of the atlas that are the most similar to them."),
+                    tags$li("Red genes are higher in your data and blue genes are higher in the atlas. When the cells match the atlas, most of the genes are close to the diagonal."),
                     tags$li("\"Show only fitted genes\", in the settings, leaves the genes that generally match the atlas in this cell type.")
                 ),
                 expression,
@@ -105,12 +105,12 @@ plot_help <- function(help_id) {
             title = "Type Projections",
             text = tagList(
                 p("Which cell types of the atlas your metacells are similar to. Each column is one of your metacells, and its colors are the cell types of the atlas metacells that it is the most similar to."),
-                p("A column of one color matches one cell type. A mixture of colors is a metacell between cell types, or one that has cells of several types. The strip below the plot is the cell type of the metacell in your data.")
+                p("In a column of one color, all of these are of one cell type. A mixture of colors can have several reasons: a state between cell types, cell types that are hard to tell apart, cells of several types in the metacell, or a state that the atlas doesn't have. The strip below the plot is the cell type of the metacell in your data.")
             )
         ),
         plot_projected_correlation = list(
             title = "Projected correlation per metacell",
-            text = p("The correlation between the expression in each metacell and in the metacells of the atlas that it is the most similar to, over the fitted genes. It is usually above 0.9, because the fitted genes are those that match the atlas: look also at the dissimilar metacells and at the number of fitted genes.")
+            text = p("The correlation between the expression in each metacell and in the metacells of the atlas that it is the most similar to, over the fitted genes. The fitted genes are those that match the atlas, so a high correlation is expected and doesn't show by itself that the metacell matches: look also at the dissimilar metacells and at the number of fitted genes.")
         ),
         plot_correction_factor_scatter = list(
             title = "Correction factor per gene",
@@ -118,7 +118,7 @@ plot_help <- function(help_id) {
         ),
         plot_fitted_genes_per_cell_type = list(
             title = "Fitted genes per cell type",
-            text = p("Fitted genes match the atlas in most of the metacells of a cell type. The bars are the number of fitted genes of each cell type, without the genes that are fitted in all of them (the common set). A cell type with fewer fitted genes than the others differs more from the atlas.")
+            text = p("Fitted genes match the atlas in most of the metacells of a cell type. The bars are the number of fitted genes of each cell type, without the genes that are fitted in all of them (the common set). A cell type with fewer fitted genes than the others may differ more from the atlas.")
         ),
         cell_type = list(
             title = "Cell types",
@@ -149,21 +149,21 @@ plot_help <- function(help_id) {
         plot_qc_inner_fold = list(
             title = "Max inner-fold per metacell",
             text = tagList(
-                p("How similar the cells of each metacell are. The inner-fold of a gene in a metacell is the largest difference (log2 fold change) between the expression of the gene in one of the cells and in the whole metacell. The plot shows the highest inner-fold of each metacell over the genes: lower is better."),
+                p("How uniform the cells of each metacell are. The inner-fold of a gene in a metacell is the largest difference (log2 fold change) between the expression of the gene in one of the cells and in the whole metacell. The plot shows the highest inner-fold of each metacell over the genes: lower is better."),
                 p("\"Include lateral\" in the settings also counts lateral genes, which were not used to decide which cells are similar (e.g. cell cycle genes).")
             )
         ),
         plot_gene_inner_fold_scatter = list(
             title = "# of metacells with significant inner-fold",
-            text = p("Each point is a gene. The Y axis is the number of metacells with cells that express the gene very differently from the rest of their metacell. Genes with many such metacells vary between similar cells, and may need to be marked as noisy or lateral when the metacells are computed.")
+            text = p("Each point is a gene. The Y axis is the number of metacells with cells that express the gene very differently from the rest of their metacell. Genes with many such metacells vary within metacells, and may need to be marked as noisy or lateral when the metacells are computed.")
         ),
         plot_qc_std = list(
             title = "Max inner-stdev per metacell",
-            text = p("How similar the cells of each metacell are, by the standard deviation of the log2 expression of each gene between the cells of the metacell. The plot shows the highest value of each metacell over the genes: lower is better.")
+            text = p("How uniform the cells of each metacell are, by the standard deviation of the log2 expression of each gene between the cells of the metacell. The plot shows the highest value of each metacell over the genes: lower is better.")
         ),
         plot_mc_zero_fold = list(
             title = "Max zero-fold per metacell",
-            text = p("Compares the number of cells without any UMI of a gene to the number expected if all the cells of the metacell expressed the gene equally. The plot shows the highest ln(observed / expected) of each metacell over the genes. High values mean that only some of the cells express a gene.")
+            text = p("Compares the number of cells without any UMI of a gene to the number expected if all the cells of the metacell expressed the gene equally. The plot shows the highest ln(observed / expected) of each metacell over the genes. High values suggest that only some of the cells express a gene.")
         ),
         plot_zero_fold = list(
             title = "# of cells with zero UMIs per gene",

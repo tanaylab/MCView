@@ -364,7 +364,7 @@ previous_mod_manifold_sidebar_ui <- function(id) {
             ),
             shinyWidgets::actionGroupButtons(ns("add_genes"), labels = "Add genes", size = "sm"),
             div(
-                title = "List of genes currently used as anchors for the 2D projection. These genes define the main axes of variation. Select genes to highlight or remove them.",
+                title = "List of genes currently used as anchors for the 2D projection. The projection is calculated from these genes and the genes that are correlated with them. Select genes to highlight or remove them.",
                 style = "cursor: help;",
                 selectInput(
                     ns("selected_anchor_genes"),
@@ -407,22 +407,22 @@ previous_mod_manifold_sidebar_ui <- function(id) {
             ),
             tags$hr(),
             div(
-                title = "Number of genes to include per anchor gene when calculating the projection. Higher values include more genes but may reduce specificity.",
+                title = "The number of genes, the most correlated with each anchor gene, that are averaged with it when the projection is calculated.",
                 style = "cursor: help;",
                 numericInput(ns("genes_per_anchor"), "Genes per anchor", value = 30, min = 1, max = 100, step = 1)
             ),
             div(
-                title = "UMAP parameter: number of neighbors to consider for each point. Higher values preserve global structure better, lower values preserve local structure.",
+                title = "UMAP parameter: number of neighbors to consider for each point. Lower values give more weight to small groups of metacells, higher values to the broad structure. Distances between groups can mislead with any value.",
                 style = "cursor: help;",
                 numericInput(ns("n_neighbors"), "Number of neighbors", value = 10, min = 1, max = 100, step = 1)
             ),
             div(
-                title = "UMAP parameter: minimum distance between points in the projection. Lower values create tighter clusters, higher values spread points more evenly.",
+                title = "UMAP parameter: how close points can be drawn to each other. Lower values draw tighter groups: this is how the plot looks, and not a sign that the groups are more separate.",
                 style = "cursor: help;",
                 numericInput(ns("min_dist"), "Minimum distance", value = 0.96, min = 0, max = 1, step = 0.01)
             ),
             div(
-                title = "UMAP parameter: number of training iterations. More epochs improve quality but increase computation time.",
+                title = "UMAP parameter: number of training iterations. More iterations take longer. Too few may stop before the layout is stable.",
                 style = "cursor: help;",
                 numericInput(ns("n_epoch"), "Number of epochs", value = 500, min = 1, max = 10000, step = 1)
             ),
@@ -508,7 +508,7 @@ previous_mod_mc_mc_ui <- function(id) {
                             checkboxInput(ns("hide_lateral"), "Hide lateral genes", value = FALSE)
                         ),
                         div(
-                            title = "Hide noisy genes (genes with high variability) from the differential expression analysis",
+                            title = "Hide noisy genes (genes that were marked, when the metacells were computed, as ones that can vary a lot within a metacell) from the differential expression analysis",
                             style = "cursor: help;",
                             checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE)
                         )
@@ -1155,7 +1155,7 @@ previous_heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             )
         )
         include_noisy_ui <- div(
-            title = "Include noisy genes (genes with high variability) in the gene selection. Click 'Update genes' after changing this setting.",
+            title = "Include noisy genes (genes that were marked, when the metacells were computed, as ones that can vary a lot within a metacell) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
             shinyWidgets::awesomeCheckbox(
                 inputId = ns("include_noisy"),
@@ -1228,7 +1228,7 @@ previous_heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
         ),
         div(
-            title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' groups similar expression patterns together, or select a metadata variable to order by its values. ",
+            title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values. ",
             style = "cursor: help;",
             shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
         ),

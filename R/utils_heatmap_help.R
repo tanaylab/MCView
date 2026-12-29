@@ -11,7 +11,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
             tagList(
                 p("Each row represents a gene, and each column represents a metacell. The colors indicate the log-fold change
           of gene expression relative to the median across all metacells."),
-                p("Genes are sorted by their expression pattern to highlight cell type-specific marker genes.")
+                p("The genes are ordered by the metacell in which each of them has its highest value, so the order of the genes follows the order of the metacells.")
             )
         } else if (mode == "Inner") {
             tagList(
@@ -29,7 +29,7 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         },
         h4("Metacell Ordering"),
         p("By default, metacells are ordered based on the value selected in 'Order by' in the sidebar (available under 'Order cell types by' dropdown)."),
-        p("When 'Hierarchical clustering' is enabled, the dendrogram is sorted by the difference between the gene covering the largest number of metacells, and the gene that is the most anti-correlated to it."),
+        p("When 'Hierarchical clustering' is enabled, the metacells are clustered by the genes of the heatmap. The branches are then ordered by two genes: the one that is high in the largest number of metacells, and the one that is high in the most metacells where the first one is low. Metacells that are next to each other can be of different branches."),
         p("When 'Force cell type' is enabled, metacells from the same cell type are grouped together. The order of cell types is determined by the 'Order cell types by' setting."),
         h4("Updating the Heatmap"),
         p("To apply any filtering or display changes, click the", strong("'🔄 Update Heatmap'"), "button at the top of the left sidebar. Changes to filters and settings are batched and only applied when this button is clicked."),
@@ -51,11 +51,11 @@ create_heatmap_help_modal <- function(mode = "Markers") {
             )
         } else {
             tagList(
-                p("The colors represent log-fold change values:"),
+                p(if (mode == "Markers") "The colors represent the log2 fold change, relative to the median of the gene over the metacells:" else "The colors represent log2 fold changes:"),
                 tags$ul(
-                    tags$li(span(style = "color: blue; font-weight: bold", "Blue"), " - Under-expressed genes (negative values)"),
-                    tags$li(span(style = "color: white; font-weight: bold; background-color: #eee;", "White"), " - Neutral expression (values near zero)"),
-                    tags$li(span(style = "color: red; font-weight: bold", "Red"), " - Over-expressed genes (positive values)")
+                    tags$li(span(style = "color: blue; font-weight: bold", "Blue"), " - Lower expression than the reference (negative values)"),
+                    tags$li(span(style = "color: white; font-weight: bold; background-color: #eee;", "White"), " - Close to the reference (values near zero)"),
+                    tags$li(span(style = "color: red; font-weight: bold", "Red"), " - Higher expression than the reference (positive values)")
                 )
             )
         },
@@ -63,10 +63,10 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         p("Gene labels are colored to indicate special categories:"),
         tags$ul(
             tags$li(span(style = "color: blue", "Blue"), " - Lateral genes (not used to decide which cells are similar, e.g. cell cycle genes)"),
-            tags$li(span(style = "color: red", "Red"), " - Noisy genes (high variability)"),
+            tags$li(span(style = "color: red", "Red"), " - Noisy genes (marked, when the metacells were computed, as ones that can vary a lot within a metacell)"),
             tags$li(span(style = "color: purple", "Purple"), " - Both lateral and noisy"),
-            tags$li(span(style = "color: darkgray", "Gray"), " - Disjoined genes"),
-            tags$li(span(style = "color: black", "Black"), " - Standard marker genes"),
+            tags$li(span(style = "color: darkgray", "Gray"), " - Genes that the atlas doesn't have"),
+            tags$li(span(style = "color: black", "Black"), " - Other genes"),
             tags$li(span(style = "color: #012901", "Dark green"), " - Module gene (when using gene modules)")
         ),
         p("Note that when the number of genes is large, some genes may appear only at one side of the heatmap."),
@@ -75,8 +75,8 @@ create_heatmap_help_modal <- function(mode = "Markers") {
         p("The 'Update genes' button recalculates the set of displayed genes based on the current heatmap view. Genes are selected based on:"),
         tags$ul(
             tags$li("Maximum log fraction threshold: Selects genes with at least one expression value above a threshold"),
-            tags$li("Relative log fraction: Filters genes based on their expression variation relative to the median"),
-            tags$li("Expression range: each metacell is choosing the top N genes with the highest expression range")
+            tags$li("Relative log fraction: Selects genes with a high enough fold change relative to their median in at least one metacell"),
+            tags$li("Top genes of each metacell: of these, each metacell chooses the N genes with the highest fold change relative to their median")
         ),
         p(if (is_new_look()) {
             "The number of genes displayed can be adjusted using the 'Maximal number of genes' in \"Update genes\" on the left."

@@ -32,7 +32,7 @@ mod_mc_mc_ui <- function(id) {
                             checkboxInput(ns("hide_lateral"), "Hide lateral genes", value = FALSE)
                         ),
                         div(
-                            title = "Hide noisy genes (genes with high variability) from the differential expression analysis",
+                            title = "Hide noisy genes (genes that were marked, when the metacells were computed, as ones that can vary a lot within a metacell) from the differential expression analysis",
                             style = "cursor: help;",
                             checkboxInput(ns("hide_noisy"), "Hide noisy genes", value = FALSE)
                         ),

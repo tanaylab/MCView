@@ -208,7 +208,7 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
             checkboxInput(ns("include_lateral"), "Include lateral", value = TRUE)
         )
         include_noisy_ui <- div(
-            title = "Include noisy genes (genes with high variability) in the gene selection. Click 'Update genes' after changing this setting.",
+            title = "Include noisy genes (genes that were marked, when the metacells were computed, as ones that can vary a lot within a metacell) in the gene selection. Click 'Update genes' after changing this setting.",
             style = "cursor: help;",
             checkboxInput(ns("include_noisy"), "Include noisy", value = TRUE)
         )
@@ -264,7 +264,7 @@ heatmap_sidebar <- function(id, ..., show_fitted_filter = FALSE) {
                 shinyWidgets::virtualSelectInput(ns("metadata_order_cell_type_var"), "Order cell types by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
             ),
             div(
-                title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' groups similar expression patterns together, or select a metadata variable to order by its values. ",
+                title = "Choose how to order metacells within the heatmap. 'Hierarchical-Clustering' puts metacells with similar expression of the heatmap's genes next to each other, or select a metadata variable to order by its values. ",
                 style = "cursor: help;",
                 shinyWidgets::virtualSelectInput(ns("metadata_order_var"), "Order by", choices = NULL, selected = NULL, multiple = FALSE, search = TRUE)
             )

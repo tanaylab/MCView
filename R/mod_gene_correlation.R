@@ -106,7 +106,7 @@ mod_gene_correlation_ui <- function(id) {
                     conditionalPanel(
                         condition = paste0("input['", ns("correlation_mode"), "'] == 'individual'"),
                         div(
-                            title = "Choose analysis type: 'Find correlated genes' searches for genes similar to your input genes. 'Calculate gene-gene correlation' computes correlations only between your input genes (useful for exploring relationships within a gene set).",
+                            title = "Choose analysis type: 'Find correlated genes' searches for genes that are correlated with your input genes. 'Calculate gene-gene correlation' computes correlations only between your input genes (useful for exploring relationships within a gene set).",
                             style = "cursor: help;",
                             shinyWidgets::radioGroupButtons(
                                 inputId = ns("analysis_type"),
@@ -149,7 +149,7 @@ mod_gene_correlation_ui <- function(id) {
                     conditionalPanel(
                         condition = paste0("!(input['", ns("correlation_mode"), "'] == 'individual' && input['", ns("analysis_type"), "'] == 'gene_gene_cor')"),
                         div(
-                            title = "Maximum number of correlated genes to find per input gene. Higher values provide more results but may include weaker correlations.",
+                            title = "Maximum number of correlated genes to find per input gene. Higher values also include weaker correlations.",
                             style = "cursor: help;",
                             numericInput(ns("n_correlations"), "Top correlations per gene",
                                 value = 30, min = 5, max = 100, step = 5
@@ -165,7 +165,7 @@ mod_gene_correlation_ui <- function(id) {
 
                         # Correlation direction filter
                         div(
-                            title = "Filter correlations by direction: 'Positive only' finds genes that increase together, 'Negative only' finds genes with opposite patterns, 'Both' includes all relationships.",
+                            title = "Filter correlations by direction: 'Positive only' finds genes that tend to be high in the same metacells, 'Negative only' finds genes that tend to be high where the other is low, 'Both' includes all relationships.",
                             style = "cursor: help;",
                             shinyWidgets::radioGroupButtons(
                                 inputId = ns("correlation_direction"),
@@ -221,7 +221,7 @@ mod_gene_correlation_ui <- function(id) {
                             width = 50,
                             id = ns("heatmap_sidebar"),
                             div(
-                                title = "Group similar genes together using hierarchical clustering to reveal correlation patterns more clearly",
+                                title = "Order the genes by hierarchical clustering, so that correlated genes are next to each other",
                                 style = "cursor: help;",
                                 checkboxInput(ns("cluster_heatmap"), "Cluster genes", value = TRUE)
                             ),
@@ -436,7 +436,7 @@ mod_gene_correlation_server <- function(id, dataset, metacell_types, cell_type_c
 
                     tagList(
                         div(
-                            title = "Enable filtering to calculate correlations using only specific cell types. Useful for finding cell-type-specific correlation patterns.",
+                            title = "Enable filtering to calculate correlations using only specific cell types. Correlations over all the cell types can come from the differences between the types.",
                             style = "cursor: help;",
                             checkboxInput(ns("enable_cell_type_filter"),
                                 "Filter by cell types",
