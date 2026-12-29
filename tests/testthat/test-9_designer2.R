@@ -23,6 +23,22 @@ test_that("the chosen cell types are shown when the menu of the picker is closed
     })
 })
 
+test_that("genes of other modules are offered to be moved, and genes of the module can be added again", {
+    withr::local_options(mcview_new_look = TRUE)
+    modules <- reactiveVal(tibble(gene = c("g1", "g2"), module = factor(c("m1", "m2"))))
+    genes <- reactiveVal(character(0)) # g1 was removed from the list of m1
+    notes <- NULL
+    local_mocked_bindings(gene_names = function(...) paste0("g", 1:5), showNotification = function(ui, action = NULL, ...) notes <<- c(notes, as.character(ui), as.character(action)))
+    testServer(function(input, output, session) {}, {
+        add_genes_to_gene_module(c("g1", "g2", "g3"), modules, genes, "d", session, "m1")
+        expect_setequal(genes(), c("g1", "g3"))
+        expect_match(notes[1], "g2 (m2)", fixed = TRUE)
+        expect_no_match(notes[1], "g1")
+        expect_match(notes[2], "Move them to m1")
+        expect_equal(session$userData$existing_module_genes, list(module = "m1", genes = "g2"))
+    })
+})
+
 test_that("the legend of a heatmap is laid out for the size it is drawn in", {
     sizes <- NULL
     local_mocked_bindings(heatmap_legend_grob = function(cell_types, cell_type_colors, gene_colors, width, height) {
