@@ -96,21 +96,3 @@ test_that("a gene is found in the heatmap, or added to it", {
     withr::local_options(mcview_new_look = FALSE)
     expect_no_match(as.character(heatmap_box("h")), "h-find_gene")
 })
-
-test_that("the filter of the cell types says when it is on, and when it is not applied yet", {
-    withr::local_options(mcview_new_look = TRUE)
-    app <- local_toy_app()
-    applied <- reactiveVal(c("B", "NK", "T"))
-    testServer(function(input, output, session) shown_cell_types_note(input, output, session, app$metacell_types, app$cell_type_colors, applied), {
-        session$setInputs(selected_cell_types = c("B", "NK", "T"))
-        expect_error(output$shown_cell_types_note$html)
-        session$setInputs(selected_cell_types = "B")
-        expect_match(output$shown_cell_types_note$html, "not applied yet")
-        applied("B")
-        session$flushReact()
-        expect_match(output$shown_cell_types_note$html, "Shown: 1 of 3")
-        expect_no_match(output$shown_cell_types_note$html, "not applied yet")
-        session$setInputs(show_all_cell_types = 1)
-        expect_true(all(c("B", "NK", "T") %in% applied()))
-    })
-})

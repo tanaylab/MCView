@@ -6,7 +6,7 @@ heatmap_box <- function(id,
                         low_color = "blue",
                         mid_color = "white",
                         high_color = "red",
-                        highlight_color = "#fba236",
+                        highlight_color = if (is_new_look()) "#b45309" else "#fba236", # (on white, 5:1 in the new look)
                         gene_select_label = "Select on double-click (gene)",
                         gene_select_choices = c("X axis", "Y axis"),
                         legend_width = 2,
@@ -920,7 +920,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     actionButton(
                         ns("apply_heatmap_changes"),
                         if (is_new_look()) "Update Heatmap" else "🔄 Update Heatmap",
-                        class = "btn-primary",
+                        class = if (!is_new_look()) "btn-primary", # (in the new look it stands out when there are changes to apply)
                         style = "font-weight: bold; margin-bottom: 5px; width: 85%;",
                         title = "Click to apply all filtering and display changes from the sidebar."
                     ),
@@ -949,7 +949,7 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
             observe({
                 req(applied_params())
                 pending <- heatmap_changes_pending(sidebar_params(), applied_params(), metacell_types()$cell_type)
-                shinyjs::toggleClass(id = "apply_heatmap_changes", class = "btn-warning", condition = pending)
+                shinyjs::toggleClass(id = "apply_heatmap_changes", class = if (is_new_look()) "btn-primary btn-warning" else "btn-warning", condition = pending)
                 shinyjs::toggle(id = "pending_changes", condition = pending)
             })
 
@@ -1127,11 +1127,14 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     if (isTRUE(input$plot_genes_legend)) {
                         gene_colors <- heatmap_gene_label_colors(mode, input$highlight_color)
                     }
+                    if (is_new_look()) {
+                        return(cowplot::ggdraw(heatmap_legend(colors$cell_type, colors$color, gene_colors)))
+                    }
                     size <- grDevices::dev.size("in")
                     cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2]))
                 },
                 res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, sizePolicy = function(dims) pmax(round(dims), 1))
+            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
 
             # We use this reactive in order to invalidate the cache only when input$filter_by_clipboard is TRUE
             clipboard_changed <- reactive({

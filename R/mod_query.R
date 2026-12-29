@@ -65,7 +65,8 @@ mod_query_ui <- function(id) {
                     closable = FALSE,
                     width = 12,
                     plot_controls(type_predictions_controls(ns)),
-                    type_predictions_plot(ns)
+                    type_predictions_plot(ns),
+                    type_projections_table_ui(ns)
                 )
             ),
             generic_column(
@@ -386,6 +387,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             })
 
             type_predictions_outputs(input, output, session, dataset, metacell_types, cell_type_colors, projected_metacell_types, group, globals)
+            output$type_projections_table <- type_projections_table(input, dataset, metacell_types)
 
             output$gene_metadata_cell_type_selector <- cell_type_selector(dataset, ns, id = "gene_metadata_cell_type", label = "Cell types", selected = "all", cell_type_colors = cell_type_colors, metacell_types = metacell_types)
 
@@ -646,28 +648,8 @@ group_selectors_mod_query <- function(input, output, session, dataset, ns, group
 
     output$group_table <- DT::renderDataTable(
         {
-            req(metacell_types())
-            req(cell_type_colors())
             req(group())
-            DT::datatable(
-                tibble(metacell = group()) %>%
-                    left_join(metacell_types() %>% select(metacell, cell_type), by = "metacell"),
-                escape = FALSE,
-                rownames = FALSE,
-                colnames = "",
-                filter = "none",
-                options = metacell_table_options(
-                    length(group()), "Please select metacells",
-                    columnDefs = list(list(visible = FALSE, targets = c(1)))
-                )
-            ) %>%
-                DT::formatStyle(
-                    "metacell", "cell_type",
-                    backgroundColor = DT::styleEqual(
-                        cell_type_colors()$cell_type,
-                        col2hex(cell_type_colors()$color)
-                    )
-                )
+            group_table(group(), req(metacell_types()), req(cell_type_colors()))
         },
         server = FALSE
     )

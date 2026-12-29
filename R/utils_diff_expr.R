@@ -178,6 +178,10 @@ mc_mc_gene_scatter_df_reactive <- function(dataset, input, output, session, meta
             # others (e.g. pasted from a clipboard of another dataset) broke the comparison
             group_a <- intersect(groupA(), metacell_types()$metacell)
             group_b <- intersect(groupB(), metacell_types()$metacell)
+            if (is_new_look() && xor(length(group_a) > 0, length(group_b) > 0)) {
+                other <- if (length(group_a) > 0) "Group B" else "Group A"
+                validate(glue("{other} is empty. Choose \"{other}\" above the 2D projection, and select its metacells there."))
+            }
             validate(need(
                 length(group_a) > 0 && length(group_b) > 0,
                 glue("Please add metacells to group A and to group B: select them in the 2D projection (\"Select: Group A / Group B\"), add them with the buttons {if (is_new_look()) 'above' else 'on the left'}, or paste them from the clipboard.")

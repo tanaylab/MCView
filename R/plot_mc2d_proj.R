@@ -89,6 +89,8 @@ mc2d_plot_gene_ggp <- function(dataset, gene, point_size = initial_proj_point_si
     if (!is.null(selected_cell_types)) {
         df <- df %>%
             filter(cell_type_or_missing(`Cell type`) %in% selected_cell_types())
+        # (without the edges of the metacells that are not shown)
+        if (is_new_look()) graph <- graph %>% filter(mc1 %in% df$metacell, mc2 %in% df$metacell)
     }
 
     add_scatter_layer <- function(x, showlegend = FALSE) {

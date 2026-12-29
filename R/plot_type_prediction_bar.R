@@ -235,3 +235,39 @@ type_fractions_text <- function(fractions, n = 10) {
     }
     paste0(names(fractions), ": ", ifelse(fractions < 0.01, "<1%", paste0(round(100 * fractions), "%")))
 }
+
+# Which atlas cell types the metacells of each query cell type were projected on, by name: the fractions of
+# plot_type_predictions_bar(), averaged over the metacells of the query cell type. The atlas types with a mean fraction of at
+# least min_fraction, from the largest.
+type_projections_summary <- function(fracs, metacell_types, min_fraction = 0.05) {
+    fracs %>%
+        inner_join(metacell_types %>% select(metacell, query_type = cell_type), by = "metacell") %>%
+        mutate(query_type = cell_type_or_missing(query_type)) %>%
+        group_by(query_type) %>%
+        mutate(n = n_distinct(metacell)) %>%
+        group_by(query_type, n, type) %>%
+        summarise(fraction = sum(fraction) / n[1], .groups = "drop") %>%
+        group_by(query_type) %>%
+        filter(fraction >= min(min_fraction, max(fraction))) %>%
+        arrange(query_type, desc(fraction)) %>%
+        group_by(query_type, n) %>%
+        summarise(atlas_types = paste0(type, " (", round(100 * fraction), "%)", collapse = ", "), .groups = "drop")
+}
+
+type_projections_table_ui <- function(ns) {
+    if (is_new_look()) tagList(show_table_input(ns("show_type_projections_table")), DT::DTOutput(ns("type_projections_table")))
+}
+
+type_projections_table <- function(input, dataset, metacell_types) {
+    DT::renderDT(
+        {
+            req(input$show_type_projections_table)
+            fracs <- req(get_mc_data(dataset(), "query_atlas_cell_type_fracs"))
+            type_projections_summary(fracs, metacell_types())
+        },
+        rownames = FALSE,
+        colnames = c("Query cell type", "Metacells", "Atlas cell types (mean fraction, 5% or more)"),
+        selection = "none",
+        options = list(dom = "ft", paging = FALSE, scrollY = "300px", scrollCollapse = TRUE)
+    )
+}

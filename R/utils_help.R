@@ -51,7 +51,7 @@ plot_help <- function(help_id) {
                     tags$li(strong("To see your gene,"), " choose it as the X axis ", below, " the plot: open the list and type the beginning of the gene's name. \"Gene projections\" shows the expression of the same gene on the 2D projection."),
                     tags$li("The axes and the color can also be a gene module (the total expression of a group of genes) or metadata of the metacells."),
                     tags$li(strong("Show correlations"), " (on the left) lists the genes that are the most correlated with the chosen genes, positively and negatively."),
-                    tags$li(strong("Cell types"), " (on the left) limits the plots to some of the cell types. Click \"Change cell types\" after selecting them.")
+                    tags$li(strong("Cell types"), " (on the left) limits the plots to some of the cell types. ", if (new_look) "Choose them, and close the menu." else "Click \"Change cell types\" after selecting them.")
                 ),
                 settings
             )

@@ -70,7 +70,7 @@ mod_annotate_ui <- function(id) {
                         actionButton(ns("reset_metacell_types"), "Reset", title = "Return to the annotation of the project"),
                         actionButton(ns("paste_metacells"), "Paste", title = "Select the metacells of the clipboard"),
                         actionButton(ns("copy_metacells"), "Copy", title = "Copy the selected metacells to the clipboard"),
-                        downloadButton(ns("metacell_types_download"), "", title = "Download the annotation of all the metacells")
+                        downloadButton(ns("metacell_types_download"), if (is_new_look()) "Download" else "", title = "Download the annotation of all the metacells")
                     ),
                     uiOutput(ns("project_changes")),
                     uiOutput(ns("annotation_box")),
@@ -94,7 +94,7 @@ mod_annotate_ui <- function(id) {
                     span(
                         actionButton(ns("add_cell_type_modal"), "Add"),
                         actionButton(ns("reset_cell_type_colors"), "Reset", title = "Return to the cell types and colors of the project"),
-                        downloadButton(ns("cell_type_colors_download"), "", title = "Download the cell types and their colors")
+                        downloadButton(ns("cell_type_colors_download"), if (is_new_look()) "Download" else "", title = "Download the cell types and their colors")
                     ),
                     br(),
                     br(),
@@ -402,7 +402,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             output$update_all_selectors <- renderUI({
                 req(nrow(selected_metacell_types()) > 0)
                 tagList(
-                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE)),
+                    shinyWidgets::pickerInput(ns("selected_cell_type_update_all"), "Cell type", choices = c("(Missing)", cell_type_colors() %>% pull(cell_type) %>% as.character() %>% unique() %>% natural_sort_cell_types()), multiple = FALSE, selected = last_chosen_cell_type(), options = list(title = "Choose a cell type", `live-search` = TRUE, `dropup-auto` = !is_new_look())),
                     actionButton(ns("update_annotation"), "Apply", class = "btn-primary", style = "margin-bottom: 15px;", title = "Give the metacells of the table below the chosen cell type")
                 )
             })
@@ -553,13 +553,6 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             output$cell_type_table <- DT::renderDataTable(
                 {
                     colors <- col2hex(cell_type_colors()$color)
-                    # each color's hex code in white on dark colors and in black on light ones: black when it
-                    # contrasts more with the color than white, by the color's relative luminance (as WCAG's)
-                    rgb <- grDevices::col2rgb(colors) / 255
-                    linear_rgb <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
-                    luminance <- colSums(linear_rgb * c(0.2126, 0.7152, 0.0722))
-                    text_colors <- ifelse(luminance > 0.179, "black", "white")
-
                     DT::datatable(cell_type_colors() %>% select(cell_type, color),
                         rownames = FALSE,
                         options = list(
@@ -569,7 +562,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                         DT::formatStyle(
                             "color", "cell_type",
                             backgroundColor = DT::styleEqual(cell_type_colors()$cell_type, colors),
-                            color = DT::styleEqual(cell_type_colors()$cell_type, text_colors)
+                            color = DT::styleEqual(cell_type_colors()$cell_type, text_color_on(colors))
                         )
                 },
                 server = TRUE # see https://github.com/rstudio/DT/issues/598
@@ -934,6 +927,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                     if (isTRUE(input$color_proj %in% c("Gene module", "Scatter Axis"))) gene_modules(),
                     if (isTRUE(input$color_proj == "Metadata") && isTRUE(input$color_proj_metadata == "Clipboard")) globals$clipboard,
                     selected_cell_types(), # only their metacells are shown
+                    is_new_look(),
                     if (isTRUE(input$color_proj == "Selected")) selected_metacell_types(),
                     globals$mc2d,
                     globals$plotly_format,

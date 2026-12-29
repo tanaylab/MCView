@@ -66,7 +66,7 @@ about_start_ui <- function(ns) {
     question <- function(text, ..., class = NULL) div(class = c("mcv-start", class), div(class = "mcv-start-question", text), div(class = "mcv-start-answer", ...))
 
     gene_picker <- function(id, label) {
-        shinyWidgets::virtualSelectInput(ns(id), NULL, choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", ariaLabelText = label)
+        shinyWidgets::virtualSelectInput(ns(id), NULL, choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, optionsCount = 6, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", ariaLabelText = label)
     }
 
     tagList(

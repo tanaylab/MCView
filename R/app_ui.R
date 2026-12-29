@@ -252,7 +252,7 @@ golem_add_external_resources <- function() {
         add_resource_path("www_new_look", app_sys("app/www_new_look"))
         resources <- c(
             purrr::discard(resources, ~ inherits(.x, "shiny.tag")),
-            list(tags$script(src = "www_new_look/sidebar_sections.js"), tags$script(src = "www_new_look/dialogs.js"), tags$link(href = "www_new_look/mcview.css", rel = "stylesheet"))
+            list(tags$script(src = "www_new_look/sidebar_sections.js"), tags$script(src = "www_new_look/dialogs.js"), tags$script(src = "www_new_look/controls.js"), tags$link(href = "www_new_look/mcview.css", rel = "stylesheet"))
         )
     }
 

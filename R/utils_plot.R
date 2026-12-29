@@ -48,6 +48,15 @@ col2hex <- function(x) {
     grDevices::rgb(t(grDevices::col2rgb(x) / 255))
 }
 
+# The color of a text on each of the colors: white on dark colors and black on light ones. Black when it contrasts more with
+# the color than white, by the color's relative luminance (as WCAG's)
+text_color_on <- function(colors) {
+    rgb <- grDevices::col2rgb(colors) / 255
+    linear_rgb <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+    luminance <- colSums(linear_rgb * c(0.2126, 0.7152, 0.0722))
+    ifelse(luminance > 0.179, "black", "white")
+}
+
 # Expression (the fraction of a metacell's UMIs) as it is written in axes and hover texts: 1e-03, or 0.1% when the user
 # chose "Expression in %" in the settings. The cache keys of the plots that use it need globals$expr_percent.
 expr_number <- function(x, percent = expr_in_percent()) {

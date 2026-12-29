@@ -249,3 +249,16 @@ heatmap_legend_grob <- function(cell_types, cell_type_colors, gene_colors, width
 
     grid::gTree(children = do.call(grid::gList, grobs), name = "heatmap_legend")
 }
+
+# The legend, laid out when it is drawn: shiny draws the plot again from its recording when the size of the output changes,
+# without running its code
+heatmap_legend <- function(...) {
+    grid::gTree(legend = list(...), cl = "mcview_heatmap_legend")
+}
+
+#' @exportS3Method grid::makeContent
+makeContent.mcview_heatmap_legend <- function(x) {
+    width <- grid::convertWidth(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+    height <- grid::convertHeight(grid::unit(1, "npc"), "in", valueOnly = TRUE)
+    grid::setChildren(x, grid::gList(do.call(heatmap_legend_grob, c(x$legend, list(width = width, height = height)))))
+}

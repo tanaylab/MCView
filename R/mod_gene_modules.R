@@ -537,18 +537,28 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     })
 
     observeEvent(input$add_genes, {
-        add_genes_to_gene_module(input$genes_to_add, gene_modules, genes, dataset())
+        add_genes_to_gene_module(input$genes_to_add, gene_modules, genes, dataset(), session, input$selected_gene_module)
         shinyWidgets::updateVirtualSelect(session = session, inputId = "genes_to_add", selected = character(0))
+    })
+
+    # Move the genes that were not added since they are in other modules: like "Move" below, this also saves the module
+    observeEvent(input$move_existing_genes, {
+        removeNotification(ns("existing_genes"))
+        existing <- session$userData$existing_module_genes
+        req(existing$module %in% levels(gene_modules()$module), identical(existing$module, input$selected_gene_module))
+        module_genes <- unique(c(existing$genes, genes()))
+        gene_modules(gene_modules() %>% filter(!(gene %in% existing$genes)))
+        save_module(existing$module, module_genes)
     })
 
     # Add from top-correlated list
     observeEvent(input$add_genes_from_top_cor_list, {
-        add_genes_to_gene_module(input$selected_top_genes, gene_modules, genes, dataset())
+        add_genes_to_gene_module(input$selected_top_genes, gene_modules, genes, dataset(), session, input$selected_gene_module)
     })
 
     # Add from Diff. Expr selection
     observeEvent(input$add_selected_genes, {
-        add_genes_to_gene_module(selected_genes(), gene_modules, genes, dataset())
+        add_genes_to_gene_module(selected_genes(), gene_modules, genes, dataset(), session, input$selected_gene_module)
     })
 
     # Move genes
@@ -633,20 +643,32 @@ mod_gene_module_controllers <- function(ns, dataset, input, output, session, gen
     )
 }
 
-add_genes_to_gene_module <- function(new_genes_input, gene_modules, genes, dataset) {
+add_genes_to_gene_module <- function(new_genes_input, gene_modules, genes, dataset, session = getDefaultReactiveDomain(), module = NULL) {
     # e.g. genes selected in a plot of the previous dataset
     new_genes_input <- new_genes_input[new_genes_input %in% gene_names(dataset)]
     req(new_genes_input)
-    to_add <- unique(new_genes_input[!(new_genes_input %in% gene_modules()$gene)])
+    in_modules <- gene_modules()
+    # (new look: only the other modules, so that genes that were removed from the list of this one can be added again)
+    if (is_new_look() && isTruthy(module)) in_modules <- in_modules %>% filter(module != !!module)
+    to_add <- unique(new_genes_input[!(new_genes_input %in% in_modules$gene)])
     to_add <- to_add[!(to_add %in% genes())]
-    if (any(new_genes_input %in% gene_modules()$gene)) {
-        existing_genes <- gene_modules() %>%
+    if (any(new_genes_input %in% in_modules$gene)) {
+        existing_genes <- in_modules %>%
             filter(gene %in% new_genes_input) %>%
             mutate(str = glue("{gene} ({module})")) %>%
             pull(str) %>%
             paste(collapse = ", ")
 
-        showNotification(glue("Not added, since a gene can be in one module: {existing_genes}. To move genes, choose their module, click them in its list and press \"Move\"."), type = "error", duration = 10)
+        if (is_new_look() && isTruthy(module)) {
+            session$userData$existing_module_genes <- list(module = module, genes = intersect(new_genes_input, in_modules$gene))
+            showNotification(
+                glue("Not added, since a gene can be in one module: {existing_genes}."),
+                action = actionLink(session$ns("move_existing_genes"), glue("Move them to {module}")),
+                id = session$ns("existing_genes"), type = "warning", duration = 20
+            )
+        } else {
+            showNotification(glue("Not added, since a gene can be in one module: {existing_genes}. To move genes, choose their module, click them in its list and press \"Move\"."), type = "error", duration = 10)
+        }
     }
 
     if (length(to_add) > 0) {

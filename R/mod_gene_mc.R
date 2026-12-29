@@ -108,6 +108,7 @@ mod_gene_mc_server <- function(id, dataset, metacell_types, cell_type_colors, ge
                     input$show_legend_projection,
                     input$scatter_axis_proj,
                     selected_cell_types(),
+                    is_new_look(),
                     {
                         if (input$color_proj == "Scatter Axis") {
                             if (input$scatter_axis_proj == "x") {
