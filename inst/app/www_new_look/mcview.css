@@ -1938,3 +1938,11 @@ input[type="checkbox"]:focus-visible,
 .box-body:has(.mcv-legend-left-out) .mcv-legend-note {
     display: block;
 }
+
+.mcv-module-genes {
+    max-height: 5.7em;
+    margin: 4px 0 0;
+    padding: 0 15px;
+    overflow-y: auto;
+    color: var(--mcv-text-2);
+}
