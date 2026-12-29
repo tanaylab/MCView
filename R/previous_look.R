@@ -25,7 +25,7 @@ previous_mod_about_ui <- function(id) {
                         ),
                         column(
                             width = 6,
-                            p("The 2D projection of the metacells: each point is a metacell, in the color of its cell type. Similar metacells are close to each other. The Manifold tab has the interactive plot, with the names of the cell types."),
+                            p("The 2D projection of the metacells: each point is a metacell, in the color of its cell type. The 2D layout is only a rough map: distances in it can mislead, so check similarity in the genes themselves. The Manifold tab has the interactive plot, with the names of the cell types."),
                             plotOutput(ns("about_2d_plot")),
                             p("The expression of two genes, as an example, in the same metacells. Choose other genes in the Genes tab."),
                             plotOutput(ns("about_scatter_plot"))

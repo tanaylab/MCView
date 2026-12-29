@@ -59,7 +59,7 @@ plot_help <- function(help_id) {
         gene_projection = list(
             title = "2D projection",
             text = tagList(
-                p("Each point is a metacell. Metacells with similar gene expression are close to each other, and lines connect similar metacells. Distances between groups that are far apart have no direct meaning."),
+                p("Each point is a metacell. The projection is a rough map for orientation: it squeezes many dimensions into two, so metacells that are close in it are not always similar, and similar ones may be far apart. Lines connect similar metacells. To see how similar metacells or cell types are, compare their genes, e.g. in the Diff. Expression tab."),
                 metacell,
                 tags$ul(
                     tags$li(strong("Color by"), " (", below, " the plot) shows the cell types, the expression of a gene or a gene module (log2 of the fraction of UMIs), or metadata of the metacells. \"Scatter Axis\", in the Genes tab, is what the X or Y axis of the other plot shows."),
