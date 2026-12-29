@@ -201,7 +201,7 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             help_observers(input, "gene_projection")
             top_correlated_selector("color_proj_gene", "color_proj", "color_proj", input, output, session, dataset, ns, button_labels = "2D", ids = "proj2d", gene_modules = gene_modules, metacell_types = metacell_types)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session)
-            if (is_new_look()) clicked_type_links(output, "proj_manifold_plot", metacell_types)
+            if (is_new_look()) clicked_type_links(output, "proj_manifold_plot", metacell_types, input)
 
             clipboard_changed <- clipboard_changed_2d_reactive(input, globals)
 

@@ -4,7 +4,7 @@
 gene_tab_axes <- c("Genes" = "gene_mc-x_axis", "Cell types" = "cell_type-boxplot_axis")
 
 # Functions in globals, which open a tab from anywhere in the app:
-# open_tab(tab), show_gene(gene, tab, axis) and compare_types(type, other), where tab is a name in tab_defs, axis is
+# open_tab(tab), show_gene(gene, tab, axis), compare_types(type, other) and compare_metacell(metacell), where tab is a name in tab_defs, axis is
 # another axis than the one in gene_tab_axes, and other is NULL for all the other metacells. loaded_tabs() returns the module names of the tabs that were started.
 tab_links_reactives <- function(input, session, dataset, globals, loaded_tabs) {
     globals$open_tab <- function(tab) {
@@ -33,6 +33,11 @@ tab_links_reactives <- function(input, session, dataset, globals, loaded_tabs) {
         globals$open_tab("Diff. Expression")
     }
 
+    globals$compare_metacell <- function(metacell) {
+        globals$comparison <- list(metacell = metacell)
+        globals$open_tab("Diff. Expression")
+    }
+
     # the buttons of tab_link()
     observeEvent(input$tab_link, {
         link <- input$tab_link
@@ -40,13 +45,15 @@ tab_links_reactives <- function(input, session, dataset, globals, loaded_tabs) {
             globals$show_gene(link$gene, link$tab)
         } else if (!is.null(link$type)) {
             globals$compare_types(link$type)
+        } else if (!is.null(link$metacell)) {
+            globals$compare_metacell(link$metacell)
         }
     })
 }
 
-# A button that opens a tab with a gene, or that compares a cell type to all the other metacells. NULL when the app
+# A button that opens a tab with a gene, or that compares a cell type to all the other metacells, or a metacell. NULL when the app
 # doesn't have the tab.
-tab_link <- function(label, tab, gene = NULL, type = NULL, title = NULL) {
+tab_link <- function(label, tab, gene = NULL, type = NULL, metacell = NULL, title = NULL) {
     if (!(tab %in% config$tabs)) {
         return(NULL)
     }
@@ -54,7 +61,7 @@ tab_link <- function(label, tab, gene = NULL, type = NULL, title = NULL) {
         type = "button",
         class = "btn btn-default btn-sm mcv-tab-link",
         title = title,
-        `data-link` = jsonlite::toJSON(purrr::compact(list(tab = tab, gene = gene, type = type)), auto_unbox = TRUE),
+        `data-link` = jsonlite::toJSON(purrr::compact(list(tab = tab, gene = gene, type = type, metacell = metacell)), auto_unbox = TRUE),
         onclick = "Shiny.setInputValue('tab_link', JSON.parse(this.dataset.link), {priority: 'event'});",
         label
     )
@@ -94,8 +101,8 @@ clicked_gene_links <- function(input, output, session, dataset, mc_mc_gene_scatt
     })
 }
 
-# Below a 2D projection: the cell type of the metacell that was clicked, and a button that shows its genes
-clicked_type_links <- function(output, source, metacell_types) {
+# Below a 2D projection: the metacell that was clicked, and buttons that show the genes of its cell type and of itself
+clicked_type_links <- function(output, source, metacell_types, input = NULL) {
     if (!("Diff. Expression" %in% config$tabs)) {
         return(invisible(NULL))
     }
@@ -105,11 +112,16 @@ clicked_type_links <- function(output, source, metacell_types) {
         metacell <- plotly_event_ids(clicked())[1]
         type <- metacell_types()$cell_type[match(metacell, metacell_types()$metacell)]
         if (length(type) == 0 || is.na(type)) {
-            return("Click a metacell to see the genes of its cell type.")
+            return(paste0(
+                "Click a metacell to see its genes or those of its cell type.",
+                if (isTRUE(input$color_proj == "Cell type")) " In the legend, double-click a cell type to show only it, and again to show all."
+            ))
         }
         tagList(
             strong(type),
-            tab_link("Compare to all the others", "Diff. Expression", type = type, title = glue("The genes that differ between {type} and all the other metacells"))
+            tab_link("Compare to all the others", "Diff. Expression", type = type, title = glue("The genes that differ between {type} and all the other metacells")),
+            strong(glue("Metacell {metacell}")),
+            tab_link("Compare to another metacell", "Diff. Expression", metacell = metacell, title = glue("The genes that differ between {metacell} and a metacell that you choose there"))
         )
     })
 }

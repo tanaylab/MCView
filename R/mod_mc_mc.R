@@ -173,7 +173,12 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     req(FALSE)
                 }
 
-                choice_buttons(ns("proj_select_main"), label, choices)
+                selected <- NULL
+                if (input$mode == "MCs" && isTRUE(session$userData$select_metacell_b)) {
+                    selected <- "Metacell B"
+                }
+                session$userData$select_metacell_b <- NULL
+                choice_buttons(ns("proj_select_main"), label, choices, selected = selected)
             })
 
             # Differential expression
@@ -245,15 +250,30 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
     )
 }
 
-# Show the comparison that was chosen in another tab (globals$compare_types()): two cell types, or the metacells of a
-# cell type (group A) and all the others (group B). Returns a reactive: whether the groups are such ones.
+# Show the comparison that was chosen in another tab (globals$compare_types() and globals$compare_metacell()): two cell
+# types, the metacells of a cell type (group A) and all the others (group B), or a metacell and one to choose here. Returns a reactive: whether the groups are such ones.
 comparison_observer <- function(input, output, session, metacell_types, globals, groupA, groupB) {
     type_groups <- reactiveVal()
 
     observeEvent(globals$comparison, {
         type <- globals$comparison$type
         other <- globals$comparison$other
+        metacell <- globals$comparison$metacell
         globals$comparison <- NULL
+        if (!is.null(metacell)) {
+            # the next click in the 2D projection chooses the other one
+            if (isTRUE(input$mode == "MCs")) {
+                updateSelectInput(session, "metacell1", selected = metacell)
+                shinyWidgets::updatePrettyRadioButtons(session, "proj_select_main", selected = "Metacell B")
+            } else {
+                session$userData$chosen_types[session$ns("metacell1")] <- list(metacell)
+                session$userData$select_metacell_b <- TRUE # (when its buttons are rendered)
+            }
+            shinyWidgets::updateRadioGroupButtons(session, "mode", selected = "MCs")
+            shinyWidgets::updatePrettySwitch(session, "show_diff_expr_table", value = TRUE)
+            showNotification(glue("Metacell A: {metacell}. Click a metacell in the 2D projection to choose metacell B."), duration = 10)
+            return()
+        }
         select_types <- function() {
             updateSelectInput(session, "metacell1", selected = type)
             updateSelectInput(session, "metacell2", selected = other)
@@ -312,7 +332,7 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
     compares_type
 }
 
-# The cell type that comparison_observer() chose for a picker that is rendered now
+# The cell type (or metacell) that comparison_observer() chose for a picker that is rendered now
 chosen_type <- function(session, id) {
     session$userData$chosen_types[[session$ns(id)]]
 }
@@ -414,7 +434,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             metacell_select_input(ns("metacell1"), "Metacell A",
                 choices = choices,
                 colors = metacell_colors(),
-                selected = keep_selected(isolate(input$metacell1), metacell_names(), link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1]))
+                selected = keep_selected(chosen_type(session, "metacell1") %||% isolate(input$metacell1), metacell_names(), link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1]))
             )
         } else if (input$mode == "Types") {
             req(cell_type_colors())
