@@ -109,7 +109,7 @@ This Rmarkdown file contains the text of the about page (in the new look of the 
 
 ## Cached data
 
-In order to run, __MCView__ needs to pre-process the metacell matrix and cluster annotations. This can be done by the `MCView::import_dataset` function which accepts a project path, dataset name and path to the `h5ad` file that was generated from metacell1. 
+In order to run, __MCView__ needs to pre-process the metacell matrix and the cell type annotations. This can be done by the `MCView::import_dataset` function which accepts a project path, dataset name and path to the `h5ad` file of the metacells, which the [metacells](https://pypi.org/project/metacells/) python package generates. 
 
 The cached files would be saved under the cache section in the project folder, in a separate folder for each dataset. In the above example: 
 

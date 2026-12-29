@@ -62,7 +62,7 @@ verify_gene_modules <- function(gene_modules) {
 #' Calculate gene modules by clustering the egc matrix (metacell gene fractions)
 #'
 #' @param mat a matrix where genes are rows and metacells are columns
-#' @param k number of clusters. If NULL - the number of clusters would be determined such that an gene module would contain 16 genes on average.
+#' @param k number of clusters. If NULL - the number of clusters would be determined such that a gene module would contain 32 genes on average.
 #' @param n_genes target number of genes to consider.
 #' @param minimal_max_log_fraction take only genes with at least one value
 #' (in log2 fraction units - normalized egc) above this threshold

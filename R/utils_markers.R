@@ -296,7 +296,7 @@ get_top_marks <- function(feat, notify_var_genes = TRUE) {
     return(c(main_mark, second_mark))
 }
 
-#' Order metacells based on 2 most variable genes
+#' Cluster the metacells, and order the branches of the clustering by 2 genes (see get_top_marks)
 #'
 #' @noRd
 #' @return named vector with metacell order

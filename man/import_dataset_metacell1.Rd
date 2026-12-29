@@ -50,7 +50,7 @@ exist in the metacell types would be ignored.}
 
 \item{gene_modules_file}{path to a tabular file (csv,tsv) with assignment of genes to gene modules. Should have a field named "gene" with the gene name and a field named "module" with the name of the gene module.}
 
-\item{gene_modules_k}{number of clusters for initial gene module calculation. If NULL - the number of clusters would be determined such that an gene module would contain 16 genes on average.}
+\item{gene_modules_k}{number of clusters for initial gene module calculation. If NULL - the number of clusters would be determined such that a gene module would contain 32 genes on average.}
 
 \item{calc_gg_cor}{Calculate top 30 correlated and anti-correlated genes for each gene. This computation can be heavy for large datasets or weaker machines, so you can set \code{calc_gg_cor=FALSE} to skip it. Note that then this feature would be missing from the app.}
 

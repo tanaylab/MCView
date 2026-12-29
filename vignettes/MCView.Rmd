@@ -50,7 +50,7 @@ This single command:
 2. Pre-processes the metacell dataset for viewing in the app
 3. Adds an `app.R` file, making the project deployment-ready
 
-The `anndata_file` points to the h5ad file we downloaded, and `cell_type_field` specifies the field in the h5ad object that contains pre-computed cluster assignments.
+The `anndata_file` points to the h5ad file we downloaded, and `cell_type_field` specifies the field in the h5ad object that contains the cell type of each metacell.
 
 > **Note**: Import may take a few minutes depending on the number of metacells. If it's too slow, set `calc_gg_cor = FALSE` to skip calculating gene correlations. This saves significant import time but makes this feature unavailable in the app.
 
@@ -82,7 +82,7 @@ run_app(launch.browser = TRUE)
 
 After working with the initial metacell model, you might want to update the annotations:
 
-1. Export your changes by pressing the "export" button in the upper left of the "Annotate" screen 
+1. Download your annotation with the download button in the "Annotate" tab 
 2. Update the annotations with:
 
 ```{r, eval=FALSE}
