@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 
 MCView is an app for exploring single-cell RNA-seq data that were grouped into metacells.
 
-A __metacell__ is a group of cells with very similar gene expression, analyzed together as one profile. It measures gene expression more precisely than single cells do, and still separates cell types and the states within them. Each point in the plots of this app is a metacell. The groups are computed by the [metacells](https://pypi.org/project/metacells/) package.
+A __metacell__ is a group of cells whose gene expression should differ only by sampling variance, as if they were repeated samples of the same cell state. They are analyzed together as one profile. It measures gene expression more precisely than single cells do, and still separates cell types and the states within them. Each point in the plots of this app is a metacell. The groups are computed by the [metacells](https://pypi.org/project/metacells/) package.
 
 See more about MCView in its [documentation](https://tanaylab.github.io/MCView), or [report a bug](https://github.com/tanaylab/MCView/issues).
 

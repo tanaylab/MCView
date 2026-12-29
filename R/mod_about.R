@@ -48,7 +48,7 @@ mod_about_ui <- function(id) {
                 collapsible = TRUE,
                 closable = FALSE,
                 width = 12,
-                p("Each point is a metacell: a group of cells with very similar gene expression, in the color of its cell type. Similar metacells are close to each other."),
+                p("Each point is a metacell: a group of cells whose gene expression should differ only by sampling variance. The color is its cell type. Similar metacells are close to each other."),
                 plotOutput(ns("about_2d_plot"), height = "450px")
             )
         )

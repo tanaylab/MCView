@@ -13,7 +13,7 @@ mod_qc_ui <- function(id) {
         # (the tab that apps without About usually open on)
         p(
             style = "color: #555;",
-            "The quality of the metacells: groups of cells with very similar gene expression, which are the points in the plots of the other tabs.",
+            "The quality of the metacells: groups of cells whose gene expression should differ only by sampling variance. They are the points in the plots of the other tabs.",
             if ("About" %in% config$tabs) "The About tab explains the app and where to start."
         ),
         value_box_row(

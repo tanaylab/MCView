@@ -36,7 +36,7 @@ plot_help <- function(help_id) {
         return(NULL)
     }
     below <- if (new_look) "above" else "below" # where the controls of a plot are
-    metacell <- p(strong("Metacell:"), "a group of cells with very similar gene expression, analyzed together as one profile. This gives a more precise measurement than single cells do.")
+    metacell <- p(strong("Metacell:"), "a group of cells whose gene expression should differ only by sampling variance, so they are analyzed together as one profile. This gives a more precise measurement than single cells do.")
     expression <- p(strong("Expression:"), "the fraction of the UMIs of the metacell that are from the gene, e.g. 1e-04 is 1 of every 10,000 UMIs. It is shown on a log scale, and 1e-05 is added to it, so 1e-05 means no UMIs.")
     settings <- p("The gears at the top of the box open the settings of the plot, the camera downloads it as an image, and the house resets the zoom.")
 
