@@ -209,8 +209,8 @@ top_correlated_selector_multiple_genes <- function(input, output, session, datas
         ),
         shinyWidgets::actionGroupButtons(ns(action_id), labels = action_label, size = "sm"),
         shiny::actionButton(
-            inputId = ns(glue("genecards_{id}")), label = glue("GeneCards: {gene}"),
-            size = "sm", onclick = glue("window.open('https://www.genecards.org/cgi-bin/carddisp.pl?gene={gene}')")
+            inputId = ns(glue("genecards_{id}")), label = glue("{gene_site(dataset())$name}: {gene}"),
+            size = "sm", onclick = glue("window.open('{gene_site(dataset())$url(gene)}')")
         )
     )
 }
@@ -235,9 +235,10 @@ top_correlated_selector <- function(gene_id, id, type_id, input, output, session
     output[[glue("top_correlated_select_{id}")]] <- renderUI({
         gene_buttons <- if (identical(input[[type_id]], "Gene")) {
             gene <- input[[gene_id]]
+            site <- gene_site(dataset())
             genecards <- shiny::actionButton(
-                inputId = ns(glue("genecards_{id}")), label = if (is_new_look()) "GeneCards" else glue("GeneCards: {gene}"),
-                size = "sm", onclick = glue("window.open('{genecards_url(gene)}')")
+                inputId = ns(glue("genecards_{id}")), label = if (is_new_look()) site$name else glue("{site$name}: {gene}"),
+                size = "sm", onclick = glue("window.open('{site$url(gene)}')")
             )
             if (is_new_look()) div(class = "mcv-side-gene", strong(gene), gene_tab_links(gene, ns), genecards) else genecards
         }

@@ -85,6 +85,24 @@ calc_ct_ct_gene_df <- function(dataset, cell_type1, cell_type2, metacell_types, 
     return(df)
 }
 
+# For each gene, the cell type with the highest expression among those that are not cell_type, and the log2 difference of
+# cell_type from it: a gene that is higher in cell_type than in all the other metacells together can still be higher in
+# one of the other types. NULL when there are no other types.
+calc_highest_other_type <- function(dataset, cell_type, metacell_types) {
+    types <- setdiff(unique(as.character(metacell_types$cell_type)), c(NA, "(Missing)"))
+    if (!(cell_type %in% types) || length(types) < 2) {
+        return(NULL)
+    }
+    egc <- log2(as.matrix(get_cell_types_egc(types, metacell_types, dataset)) + egc_epsilon)
+    others <- egc[, colnames(egc) != cell_type, drop = FALSE]
+    highest <- max.col(others, ties.method = "first")
+    tibble(
+        gene = rownames(egc),
+        type = colnames(others)[highest],
+        diff = unname(egc[, cell_type] - others[cbind(seq_along(highest), highest)])
+    )
+}
+
 #' calculate sample / sample gene expression dataframe
 #'
 #' @param dataset name of metacell object

@@ -135,7 +135,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB, metadata_groups)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
-            compares_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
+            compared_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
             warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
@@ -184,7 +184,15 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             # Differential expression
             output$plot_mc_mc_gene_scatter <- render_mc_mc_gene_plotly(input, output, session, ns, dataset, globals, gene_modules, mc_mc_gene_scatter_df, metacell_names, cell_type_colors)
 
-            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, higher_first = compares_type)
+            highest_other <- reactive({
+                req(compared_type())
+                types <- metacell_types()
+                if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) {
+                    types <- types %>% filter(metacell %in% globals$clipboard)
+                }
+                calc_highest_other_type(dataset(), compared_type(), types)
+            })
+            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, compared_type = compared_type, highest_other = highest_other)
 
             if (is_new_look()) clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
 
@@ -282,7 +290,8 @@ compared_metacell_marks <- function(mc2d, a, b) {
 }
 
 # Show the comparison that was chosen in another tab (globals$compare_types() and globals$compare_metacell()): two cell
-# types, the metacells of a cell type (group A) and all the others (group B), or a metacell and one to choose here. Returns a reactive: whether the groups are such ones.
+# types, the metacells of a cell type (group A) and all the others (group B), or a metacell and one to choose here. Returns a reactive: the type
+# that is compared to all the others, or NULL.
 comparison_observer <- function(input, output, session, metacell_types, globals, groupA, groupB) {
     type_groups <- reactiveVal()
 
@@ -334,13 +343,15 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
     })
 
     # until the user changes the groups
-    compares_type <- reactive({
-        isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
-            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())
+    compared_type <- reactive({
+        if (isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
+            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())) {
+            type_groups()$type
+        }
     })
 
     output$groups_note <- renderUI({
-        if (is_new_look() && !compares_type()) {
+        if (is_new_look() && is.null(compared_type())) {
             n <- c(length(groupA()), length(groupB()))
             req(input$mode == "Groups", sum(n) > 0)
             return(p(
@@ -351,7 +362,7 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
                 "To see them in the 2D projection, choose \"Color by: Selected\". Their lists are below."
             ))
         }
-        req(compares_type())
+        req(compared_type())
         groups <- type_groups()
         p(
             class = "mcv-groups-note",
@@ -360,7 +371,7 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
         )
     })
 
-    compares_type
+    compared_type
 }
 
 # The cell type (or metacell) that comparison_observer() chose for a picker that is rendered now

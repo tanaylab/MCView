@@ -84,3 +84,33 @@ test_that("a click on a metacell doesn't clear the cell types that are compared 
         expect_equal(updated, "mc13")
     })
 })
+
+test_that("the highest other cell type of a gene, and its difference from it", {
+    app <- local_toy_app()
+    mc_data$toy$mc_mat["g1", ] <- rep(c(200, 400, 1), each = 10) # higher in B than in NK and T together, but highest in NK
+    mc_data$toy$mc_mat["g2", ] <- rep(c(400, 1, 1), each = 10)
+    types <- isolate(app$metacell_types()) %>% mutate(cell_type = replace(cell_type, 30, "(Missing)"))
+    res <- calc_highest_other_type("toy", "B", types)
+    expect_identical(res$gene, rownames(mc_data$toy$mc_mat))
+    egc <- log2(get_cell_types_egc(c("B", "NK", "T"), types, "toy") + egc_epsilon)
+    expect_equal(res$diff, unname(egc[, "B"] - pmax(egc[, "NK"], egc[, "T"])))
+    expect_identical(res$type[1], "NK")
+    expect_lt(res$diff[1], 0)
+    expect_gt(res$diff[2], 3)
+    expect_null(calc_highest_other_type("toy", "B", types %>% filter(cell_type %in% c("B", "(Missing)"))))
+    expect_null(calc_highest_other_type("toy", "renamed", types))
+})
+
+test_that("the site of a gene fits the names of the genes", {
+    app <- local_toy_app()
+    site <- function(genes) {
+        local_mocked_bindings(gene_names = function(dataset, ...) genes)
+        gene_site("toy")
+    }
+    human <- site(c("DNMT3B", "CD8A", "HLA-A;HLA-B", "C1orf112", "AC0001.1"))
+    expect_identical(human$name, "GeneCards")
+    expect_identical(human$url(c("CD8A", "HLA-A;HLA-B")), paste0("https://www.genecards.org/cgi-bin/carddisp.pl?gene=", c("CD8A", "HLA-A")))
+    expect_identical(site(c("Dnmt3b", "Pou5f1", "mt-Nd1", "AK155692"))$name, "MGI")
+    expect_identical(site(c("cogent13307_i1", "glyt_cogent2778_i1"))$name, "NCBI Gene")
+    expect_identical(site(character(0))$name, "NCBI Gene")
+})

@@ -26,6 +26,8 @@
 * Diff. Expression: the plot names the genes that differ the most, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
 * Query: metacells can be selected in the type predictions by dragging or by cell type, compared with the atlas, copied and zoomed into (#124).
 * Heatmaps: "Order by" also takes categorical metadata (e.g. time or condition). The field is shown as a bar, and the bars have a legend and colors that don't change with the zoom.
+* Diff. Expression: when a cell type is compared to all the others, the table also shows the other type where each gene is highest, and the difference from it. A gene can be higher than in all the others together, and still not be specific to the type.
+* The link of a gene opens a site that fits the project: GeneCards for human, MGI for mouse, and NCBI Gene for others. Before, it was always GeneCards.
 * New option in config.yaml, `heatmap_metadata`: the metadata fields that the heatmaps show at the start.
 * New option in the settings, "Expression in %". It is off by default.
 

@@ -96,7 +96,7 @@ clicked_gene_links <- function(input, output, session, dataset, mc_mc_gene_scatt
         tagList(
             strong(gene),
             gene_tab_links(gene, session$ns),
-            tags$a(class = "btn btn-default btn-sm", href = genecards_url(gene), target = "_blank", "GeneCards")
+            tags$a(class = "btn btn-default btn-sm", href = gene_site(dataset())$url(gene), target = "_blank", gene_site(dataset())$name)
         )
     })
 }
@@ -126,6 +126,19 @@ clicked_type_links <- function(output, source, metacell_types, input = NULL) {
     })
 }
 
-genecards_url <- function(gene) {
-    paste0("https://www.genecards.org/cgi-bin/carddisp.pl?gene=", gene)
+# The site that describes the genes of a dataset, by how most of their names are written: as human genes (DNMT3B), as
+# mouse genes (Dnmt3b), or in another way (e.g. ids of transcripts). Genes of a rat are searched in the mouse's site.
+gene_site <- function(dataset) {
+    genes <- grep("^[A-Za-z]{3}", gene_names(dataset), value = TRUE)
+    is_human <- mean(grepl("^[A-Z]{3}", genes)) > 0.5
+    is_mouse <- mean(grepl("^[A-Z][a-z]{2}", genes)) > 0.5
+    site <- if (isTRUE(is_human)) {
+        c("GeneCards", "https://www.genecards.org/cgi-bin/carddisp.pl?gene=")
+    } else if (isTRUE(is_mouse)) {
+        c("MGI", "https://www.informatics.jax.org/quicksearch/summary?queryType=exactPhrase&query=")
+    } else {
+        c("NCBI Gene", "https://www.ncbi.nlm.nih.gov/gene/?term=")
+    }
+    # (a gene can have several names: Apoc2;Apoc4)
+    list(name = site[1], url = function(gene) paste0(site[2], utils::URLencode(sub(";.*", "", gene), reserved = TRUE, repeated = TRUE)))
 }

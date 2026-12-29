@@ -430,14 +430,16 @@ render_mc_mc_gene_plotly <- function(input, output, session, ns, dataset, global
     )
 }
 
-diff_expr_table_caption <- function(compared) {
+diff_expr_table_caption <- function(compared, type = NULL) {
+    specific <- if (!is.null(type)) glue(" \"Highest other type\" is the other cell type where the gene is highest. When \"Diff from it\" is near zero or negative, the gene is not specific to {type}.")
     if (!is_new_look()) {
-        return(glue("{compared[1]} vs. {compared[2]}: Diff (log2) is positive when the expression is higher in {compared[1]}. Only significant genes: at least 1.5 difference and p-value of 0.01 or less."))
+        return(glue("{compared[1]} vs. {compared[2]}: Diff (log2) is positive when the expression is higher in {compared[1]}. Only significant genes: at least 1.5 difference and p-value of 0.01 or less.{specific %||% ''}"))
     }
     tags$caption(
         tags$b(style = "color: darkred;", glue("Red (positive): higher in {compared[1]}.")),
         tags$b(style = "color: darkblue;", glue("Blue (negative): higher in {compared[2]}.")),
-        "Click \"Diff (log2)\" to start from the other side. Only genes with a difference of at least 1.5 and a p-value of 0.01 or less."
+        "Click \"Diff (log2)\" to start from the other side. Only genes with a difference of at least 1.5 and a p-value of 0.01 or less.",
+        specific
     )
 }
 
@@ -449,8 +451,9 @@ color_diff_by_side <- function(table) {
     DT::formatStyle(table, "Diff (log2)", color = DT::styleInterval(0, c("darkblue", "darkred")))
 }
 
-# higher_first: whether the table starts with the genes that are higher in the first of the two (and not in the second)
-render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL, higher_first = function() FALSE) {
+# compared_type: the cell type that is compared to all the others, if any. The table then starts with the genes that are
+# higher in it, and has the other type with the highest expression of each gene (highest_other, of calc_highest_other_type())
+render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc_mc_gene_scatter_df, metacell_types = NULL, group = NULL, compared_type = function() NULL, highest_other = function() NULL) {
     DT::renderDT(
         {
             # no table: NULL also clears its selection
@@ -473,12 +476,18 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
             df <- diff_expr_table_df(df, input, dataset, metacell_types, group)
 
             compared <- diff_expr_compared(input)
+            others <- if (!is.null(compared_type())) highest_other()
+            other_columns <- if (!is.null(others)) {
+                row <- match(df$gene, others$gene)
+                tibble(`Highest other type` = others$type[row], `Diff from it (log2)` = others$diff[row])
+            }
+            site <- gene_site(dataset())
             export_button <- function(type) {
                 list(
                     extend = type,
                     filename = gsub("[^A-Za-z0-9_.+-]+", "_", paste0("diff_expr-", paste(compared, collapse = "-vs-"))),
                     messageTop = "", # without the caption
-                    exportOptions = list(columns = 0:3)
+                    exportOptions = list(columns = seq_len(4 + length(other_columns)) - 1)
                 )
             }
 
@@ -486,21 +495,23 @@ render_mc_mc_gene_diff_table <- function(input, output, session, ns, dataset, mc
                 df %>%
                     mutate(type = annotate_genes(gene, dataset())) %>%
                     select(Gene = gene, `Diff (log2)` = diff, `P-value` = pval, Type = type) %>%
-                    mutate(GeneCards = glue("<a href='{link}' target='_blank'>Open</a>", link = genecards_url(Gene))),
+                    bind_cols(other_columns) %>%
+                    relocate(any_of(names(other_columns)), .after = "Diff (log2)") %>%
+                    mutate("{site$name}" := glue("<a href='{link}' target='_blank'>Open</a>", link = site$url(Gene))),
                 selection = "single",
                 escape = FALSE,
                 rownames = FALSE,
-                caption = diff_expr_table_caption(compared),
+                caption = diff_expr_table_caption(compared, if (!is.null(others)) compared_type()),
                 extensions = c("Buttons", "Responsive"),
                 options = list(
                     dom = "Bfrtip",
-                    order = if (higher_first()) list(list(1, "desc")) else list(),
+                    order = if (!is.null(compared_type())) list(list(1, "desc")) else list(),
                     # (the table starts with the lowest differences: the first click on the title shows the highest)
                     columnDefs = if (is_new_look()) list(list(targets = 1, orderSequence = c("desc", "asc"))) else list(),
                     buttons = purrr::map(c("copy", "csv", "excel"), export_button)
                 )
             ) %>%
-                DT::formatSignif(columns = c("Diff (log2)"), digits = 3) %>%
+                DT::formatSignif(columns = c("Diff (log2)", if (!is.null(others)) "Diff from it (log2)"), digits = 3) %>%
                 DT::formatSignif(columns = c("P-value"), digits = 2) %>%
                 color_diff_by_side()
         },
