@@ -12,34 +12,36 @@ mod_about_ui <- function(id) {
         return(previous_mod_about_ui(id))
     }
     ns <- NS(id)
+    start <- generic_box(
+        id = ns("start"),
+        title = "Where to start",
+        status = "primary",
+        solidHeader = TRUE,
+        collapsible = TRUE,
+        closable = FALSE,
+        width = 12,
+        textOutput(ns("dataset_summary"), container = h4),
+        about_start_ui(ns)
+    )
+    about_file <- project_about_file(project)
+    about <- generic_box(
+        id = ns("about"),
+        title = config$about_title %||% "About",
+        status = "primary",
+        solidHeader = TRUE,
+        collapsible = TRUE,
+        closable = FALSE,
+        width = 12,
+        includeRMarkdown(about_file)
+    )
+    # what the authors wrote about their data comes first, with "Where to start" beside it: their text can be long
+    own_text <- about_file != app_sys("default-config", "about_new_look.Rmd")
     # (in columns, as the boxes of the other tabs: directly in the row, the boxes ran to the right edge of the page)
     fluidRow(
+        generic_column(width = 6, if (!own_text) start, about),
         generic_column(
             width = 6,
-            generic_box(
-                id = ns("start"),
-                title = "Where to start",
-                status = "primary",
-                solidHeader = TRUE,
-                collapsible = TRUE,
-                closable = FALSE,
-                width = 12,
-                textOutput(ns("dataset_summary"), container = h4),
-                about_start_ui(ns)
-            ),
-            generic_box(
-                id = ns("about"),
-                title = config$about_title %||% "About",
-                status = "primary",
-                solidHeader = TRUE,
-                collapsible = TRUE,
-                closable = FALSE,
-                width = 12,
-                includeRMarkdown(project_about_file(project))
-            )
-        ),
-        generic_column(
-            width = 6,
+            if (own_text) start,
             generic_box(
                 id = ns("projection"),
                 title = "The metacells",

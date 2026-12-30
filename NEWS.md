@@ -9,7 +9,7 @@
 ## The new look
 
 * Genes, axes, colors and comparisons are chosen at the top of each plot, the sidebars are short, and the controls look and work the same in every tab.
-* About starts with a gene/gene plot of two genes that you choose, the heatmap of the marker genes, and questions such as which genes differ between cell types.
+* About starts with a gene/gene plot of two genes that you choose, the heatmap of the marker genes, and questions such as which genes differ between cell types. In a project with an `about.Rmd` of its own, that text comes first, with these beside it.
 * Genes: a button swaps the axes. The chosen cell types are shown when their menu is closed.
 * Heatmaps: "Find a gene" marks the row of a gene, or adds the gene.
 * Query: a table shows which atlas cell types each cell type was matched to.
