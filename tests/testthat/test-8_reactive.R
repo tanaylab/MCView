@@ -97,6 +97,30 @@ test_that("an annotation file can have several colors of a cell type, or no cell
     })
 })
 
+test_that("a file without colors can have new cell types", {
+    app <- local_toy_app()
+    file <- withr::local_tempfile(fileext = ".tsv")
+    test_annotate(app, {
+        session$flushReact()
+        before <- cell_type_colors()
+        # all the metacells of the first cell type get two new names
+        first <- before$cell_type[1]
+        df <- metacell_types() %>% select(metacell, cell_type)
+        mcs <- df$metacell[df$cell_type == first]
+        df$cell_type[df$cell_type == first] <- "type 10"
+        df$cell_type[df$metacell == mcs[1]] <- "type 2"
+        df$cell_type[nrow(df)] <- ""
+        fwrite(df, file, sep = "\t")
+        session$setInputs(metacell_types_fn = list(datapath = file))
+        expect_identical(as.character(cell_type_colors()$cell_type), c(as.character(before$cell_type[-1]), "type 2", "type 10"))
+        expect_identical(cell_type_colors()$color[seq_len(nrow(before) - 1)], before$color[-1])
+        expect_false(anyDuplicated(cell_type_colors()$color) > 0)
+        no_type_without_color(metacell_types(), cell_type_colors())
+        loaded <- metacell_types()$cell_type[match(df$metacell, metacell_types()$metacell)]
+        expect_identical(loaded, replace(df$cell_type, nrow(df), "(Missing)"))
+    })
+})
+
 test_that("cell types can be moved after one was deleted", {
     app <- local_toy_app()
     test_annotate(app, {

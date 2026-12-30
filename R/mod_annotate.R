@@ -167,6 +167,10 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                     input_ok <- FALSE
                 }
 
+                if (input_ok) {
+                    new_metacell_types <- new_metacell_types %>% mutate(cell_type = replace(cell_type, !nzchar(trimws(cell_type)), NA))
+                }
+
                 metacells <- dataset_metacell_names(dataset())
 
                 unknown_metacells <- new_metacell_types$metacell[!(new_metacell_types$metacell %in% metacells)]
@@ -191,6 +195,12 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
                             showNotification("Some cell types have more than one color in the file: their first color is used", type = "warning")
                         }
                         cell_type_colors(new_cell_type_colors$colors)
+                    } else {
+                        added <- add_file_cell_types(cell_type_colors(), metacell_types()$cell_type, new_metacell_types$cell_type)
+                        cell_type_colors(added$colors)
+                        if (length(added$new) > 0) {
+                            showNotification(added$text, type = "message", duration = 10)
+                        }
                     }
 
                     cur_metacell_types <- metacell_types()
@@ -967,6 +977,45 @@ file_cell_type_colors <- function(metacell_types, current_order) {
             distinct(cell_type, .keep_all = TRUE) %>%
             arrange(match(cell_type, current_order), cell_type) %>%
             mutate(order = seq_len(n()))
+    )
+}
+
+# The cell types after loading a file without colors: cell types that are new in the file get colors that differ from the
+# others, and those that lost all their metacells to new ones are removed (as with the numbered clusters of the import).
+# current and loaded are the cell types of the metacells before and in the file.
+add_file_cell_types <- function(cell_type_colors, current, loaded) {
+    known <- as.character(cell_type_colors$cell_type)
+    new <- setdiff(unique(loaded), c(known, "(Missing)", NA))
+    if (length(new) == 0) {
+        return(list(colors = cell_type_colors, new = new))
+    }
+    new <- new[natural_order_cell_types(new)]
+    removed <- setdiff(intersect(known, current), loaded)
+    kept <- cell_type_colors %>%
+        arrange(order) %>%
+        filter(!(cell_type %in% removed)) %>%
+        mutate(cell_type = as.character(cell_type))
+
+    lab <- function(colors) grDevices::convertColor(t(grDevices::col2rgb(colors)) / 255, "sRGB", "Lab")
+    colors <- chameleon::distinct_colors(max(length(new) + nrow(kept), 2))$name
+    # (similar colors follow each other there, and here they would be neighbors in the legend)
+    colors <- colors[order(seq_along(colors) %% 7)]
+    if (nrow(kept) > 0) {
+        # the ones that are the farthest from the colors in use
+        used <- lab(kept$color)
+        distance <- apply(lab(colors), 1, function(x) min(colSums((t(used) - x)^2)))
+        colors <- colors[order(-distance)]
+    }
+
+    types <- function(x) glue("{length(x)} cell type{if (length(x) > 1) 's' else ''}")
+    text <- glue("{types(new)} of the file {if (length(new) > 1) 'are' else 'is'} new and got a color: {paste(utils::head(new, 5), collapse = ', ')}{if (length(new) > 5) glue(' and {length(new) - 5} more') else ''}.")
+    if (length(removed) > 0) {
+        text <- glue("{text} {types(removed)} without metacells {if (length(removed) > 1) 'were' else 'was'} removed.")
+    }
+    list(
+        colors = bind_rows(kept, tibble(cell_type = new, color = colors[seq_along(new)])) %>% mutate(order = seq_len(n())),
+        new = new,
+        text = glue("{text} Press Undo to go back.")
     )
 }
 

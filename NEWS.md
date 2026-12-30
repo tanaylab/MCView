@@ -21,6 +21,8 @@
 
 ## New in both looks
 
+* Annotate: a loaded file can have cell types that the project doesn't have. They get colors, also when the file has no `color` column. Before, their metacells became "(Missing)".
+* The gene lists also search the later parts of a name: "Sox10" finds `AK215788;Sox10`.
 * Points of metacells are larger, and their size follows the size of the plot and the number of metacells. A size that is set in the config (`scatters_point_size`, `projection_point_size`) or by the user is kept.
 * Diff. Expression: "Metadata" compares the metacells of two categories of a metadata field (e.g. treated and control), or of one and all the others, optionally only within chosen cell types.
 * Diff. Expression: the plot names the genes that differ the most, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
