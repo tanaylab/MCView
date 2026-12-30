@@ -11,7 +11,7 @@ run_www_js <- function(files, code) {
         global.document = { createElement: function() { return { getContext: function(type) {
             return type === "webgl" ? (webgl ? {} : null) : { measureText: function(s) { return { width: 6 * s.length }; } }; } }; } };
         global.Plotly = { relayout: function(el, update) { relayouts.push(update); } };
-        function classes() { return { contains: function(x) { return x === "plotly"; } }; }
+        function classes() { return { contains: function(x) { return x === "plotly"; }, toggle: function() {}, remove: function() {} }; }
         function send(el, value) { handlers["shiny:value"].forEach(function(f) { f({ target: el, value: value }); }); }
     '
     file <- withr::local_tempfile(fileext = ".js")
@@ -56,7 +56,7 @@ test_that("the automatic legend is below narrow plots, if there is room", {
         function legend(width, height) {
             var data = ["B", "NK", "T GZMK+ TRADD+ cells"].map(function(name) { return { name: name }; });
             var x = { autoLegend: true, data: data, layout: {} };
-            window.mcviewSetLegend({ offsetWidth: width, offsetHeight: height }, x);
+            window.mcviewSetLegend({ classList: classes(), offsetWidth: width, offsetHeight: height }, x);
             return x.layout.legend.orientation || "v";
         }
         console.log(JSON.stringify([legend(346, 591), legend(346, 300), legend(1000, 591)]));

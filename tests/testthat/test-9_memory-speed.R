@@ -10,7 +10,7 @@ test_that("metacell_fractions() divides each metacell by its sum", {
     expect_identical(colSums(mc_mat), mc_sum)
 })
 
-test_that("col_maxs() and count_positive_by_row() are the same for sparse and dense matrices", {
+test_that("col_maxs() is the same for sparse and dense matrices", {
     mat <- cbind(a = c(0, 2, 5), b = c(-1, -2, -3), c = 0, d = c(-1, 0, NA), e = NA_real_)
     rownames(mat) <- paste0("g", 1:3)
     expected <- suppressWarnings(apply(mat, 2, max, na.rm = TRUE))
@@ -18,10 +18,6 @@ test_that("col_maxs() and count_positive_by_row() are the same for sparse and de
     expect_identical(col_maxs(mat), expected)
     expect_identical(col_maxs(sparse), expected)
     expect_identical(col_maxs(methods::as(sparse, "TsparseMatrix")), expected)
-
-    counts <- matrixStats::rowSums2(mat[, 1:3] > 0, useNames = TRUE)
-    expect_identical(count_positive_by_row(mat[, 1:3]), counts)
-    expect_identical(count_positive_by_row(sparse[, 1:3]), counts)
 })
 
 test_that("calc_zero_folds() gives the same folds by blocks of genes as at once", {

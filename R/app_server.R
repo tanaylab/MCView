@@ -36,11 +36,6 @@ app_server <- function(input, output, session) {
     tab_of_link <- isolate(link_tab(session$clientData$url_search, dataset()))
     globals <- reactiveValues(active_tabs = if (all(tab_of_link %in% config$tabs)) config$tabs else order_tabs(c(config$tabs, tab_of_link)), plotly_scale = 1, plotly_format = "svg")
 
-    observe({
-        globals$screen_width <- input$screen_width
-        globals$screen_height <- input$screen_height
-    })
-
     # Old browsers can't decompress plots (see plotly_to_json()). Such a session has its own cache of
     # uncompressed plots.
     observeEvent(input$no_plot_compression, {

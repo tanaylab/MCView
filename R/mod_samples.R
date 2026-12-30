@@ -135,7 +135,7 @@ mod_samples_server <- function(id, dataset, metacell_types, cell_type_colors, ge
 
             output$plot_sample_stacked_types <- plot_sample_stacked_types(dataset, globals, metacell_types, cell_type_colors, input)
 
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
 
             output$sample_select_ui <- renderUI({

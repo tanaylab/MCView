@@ -218,7 +218,7 @@ mc2d_collapse_edges_hoverinfo <- function(fig) {
     fig
 }
 
-render_2d_plotly <- function(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, source, buttons = c("select2d", "lasso2d", "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"), dragmode = NULL, refresh_on_gene_change = FALSE, atlas = FALSE, query_types = NULL, group = NULL, groupA = NULL, groupB = NULL, selected_metacell_types = NULL, selected_cell_types = NULL) {
+render_2d_plotly <- function(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, source, buttons = c("select2d", "lasso2d", "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"), dragmode = NULL, refresh_on_gene_change = FALSE, atlas = FALSE, query_types = NULL, group = NULL, groupA = NULL, groupB = NULL, selected_metacell_types = NULL, selected_cell_types = NULL, notify_render = FALSE) {
     # Unless coloring by "Selected", input$mode changes only the drag mode (select in the group
     # modes). A reactiveVal invalidates the plot only when its value changes, so switching between
     # e.g. MC and Type doesn't draw and send the plot again.
@@ -518,6 +518,7 @@ render_2d_plotly <- function(input, output, session, dataset, metacell_types, ce
 
         # (a recomputed projection has other coordinates)
         fig <- keep_zoom(fig, dataset(), atlas, mc2d$mc_x, mc2d$mc_y)
+        if (notify_render) fig <- notify_plotly_render(fig)
 
         return(fig)
     })
@@ -535,24 +536,15 @@ proj_color_var <- function(input) {
     )
 }
 
-initial_proj_point_size <- function(dataset, screen_width = NULL, screen_height = NULL, weight = 1, atlas = FALSE) {
+# width, height: of the plot, in pixels. weight: of the size that is set in the config.
+initial_proj_point_size <- function(dataset, width = 600, height = 450, weight = 1, atlas = FALSE) {
     if (!is.null(config$datasets[[dataset]]$projection_point_size)) {
         return(config$datasets[[dataset]]$projection_point_size * weight)
     } else if (!is.null(config$projection_point_size)) {
         return(config$projection_point_size * weight)
     }
-    n_metacells <- length(get_mc_data(dataset, "mc_sum", atlas = atlas))
-    initial_proj_point_size_value(n_metacells, screen_width, screen_height, weight)
-}
-
-initial_proj_point_size_value <- function(n_metacells, screen_width = NULL, screen_height = NULL, weight = 1) {
-    screen_width <- screen_width %||% 1920
-    screen_height <- screen_height %||% 1080
-    desired_area <- (screen_width * screen_height) / (n_metacells * 100) * weight
-    size_pixels <- sqrt(desired_area / pi)
-
-    # rounded: the size is in the cache key of the plots and shown in the point size input
-    return(round(max(1, min(3, size_pixels)) * 4) / 4)
+    # (smaller than in the scatter plots, as the metacells are close to each other. A wide plot has empty sides.)
+    adaptive_point_size(length(get_mc_data(dataset, "mc_sum", atlas = atlas)) * 1.5, min(width, 1.3 * height), height)
 }
 
 initial_proj_stroke <- function(dataset) {

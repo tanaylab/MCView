@@ -11,7 +11,8 @@ heatmap_box <- function(id,
                         gene_select_choices = c("X axis", "Y axis"),
                         legend_width = 2,
                         height = heatmap_height(),
-                        find_gene = TRUE) {
+                        find_gene = TRUE,
+                        note = NULL) { # what the values are, beside the controls (in the new look)
     ns <- NS(id)
     tagList(
         # Setup clipboard functionality
@@ -134,7 +135,8 @@ heatmap_box <- function(id,
                                 div(class = "mcv-find-gene", shinyWidgets::virtualSelectInput(ns("find_gene"), "Find a gene", choices = c(), multiple = FALSE, autoSelectFirstOption = FALSE, search = TRUE, markSearchResults = TRUE, searchByStartsWith = TRUE, placeholder = "Choose a gene", dropboxWrapper = "body"))
                             )
                         },
-                        uiOutput(ns("mat_value_ui"), class = "mcv-control")
+                        uiOutput(ns("mat_value_ui"), class = "mcv-control"),
+                        if (!is.null(note)) p(class = "mcv-heatmap-note", note)
                     )
                 },
                 uiOutput(ns("plotting_area"))
@@ -1066,7 +1068,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     ns("heatmap"),
                     height = height,
                     dblclick = dblclickOpts(ns("heatmap_dblclick"), clip = TRUE),
-                    hover = hoverOpts(ns("heatmap_hover"), delay = 250, delayType = "debounce"),
+                    # (clip: the new look also shows the cell type of the bar below the heatmap, see controls.js)
+                    hover = hoverOpts(ns("heatmap_hover"), delay = 250, delayType = "debounce", clip = !is_new_look(), nullOutside = !is_new_look()),
                     brush = brushOpts(
                         id = ns("heatmap_brush"),
                         direction = "x",
@@ -1117,16 +1120,24 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                 metadata_legend_colors(dataset(), shown_metadata())
             })
 
+            # The cell types in the legend: in the new look only those that are chosen
+            legend_cell_types <- function() {
+                types <- unique(metacell_types()$cell_type)
+                if (is_new_look()) types <- types[types %in% (applied_params()$selected_cell_types %||% types)]
+                types
+            }
+
             # The genes legend above the cell types legend, laid out to fit the plot (see heatmap_legend_grob()).
-            # The legend is drawn at the exact size of the output rather than at a size of plot_size_policy that
-            # the browser scales down, so that its text keeps its size and it fills the height of the heatmap.
+            # The legend is drawn at the proportions of the output rather than at a size of plot_size_policy, so that its text
+            # keeps its size and it fills the height of the heatmap. It has twice the pixels of the output (and res), as the
+            # letters of such small text are uneven otherwise.
             output$markers_legend <- renderPlot(
                 {
                     req(cell_type_colors())
                     req(input$plot_legend)
                     colors <- NULL
                     if (isTRUE(input$plot_cell_type_legend)) {
-                        colors <- cell_type_colors() %>% filter(cell_type %in% metacell_types()$cell_type)
+                        colors <- cell_type_colors() %>% filter(cell_type %in% legend_cell_types())
                     }
                     gene_colors <- NULL
                     if (isTRUE(input$plot_genes_legend)) {
@@ -1138,8 +1149,8 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                     size <- grDevices::dev.size("in")
                     cowplot::ggdraw(heatmap_legend_grob(colors$cell_type, colors$color, gene_colors, width = size[1], height = size[2], metadata = legend_metadata()))
                 },
-                res = 96
-            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), unique(metacell_types()$cell_type), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, legend_metadata(), is_new_look(), sizePolicy = function(dims) pmax(round(dims), 1))
+                res = 2 * 96
+            ) %>% bindCache(req_plot_size(), id, dataset(), cell_type_colors(), legend_cell_types(), input$plot_legend, input$plot_cell_type_legend, input$plot_genes_legend, input$highlight_color, legend_metadata(), is_new_look(), sizePolicy = function(dims) pmax(2 * round(dims), 1))
 
             # We use this reactive in order to invalidate the cache only when input$filter_by_clipboard is TRUE
             clipboard_changed <- reactive({
@@ -1268,7 +1279,9 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
 
                 hover <- input$heatmap_hover
                 m <- filter_heatmap_by_metacell(m, metacell_filter())
-                gene <- get_gene_by_heatmap_coord(m, hover$y)
+                req(hover$x)
+                on_bar <- isTRUE(hover$bar) # a bar of the cell types or of metadata, and not a gene
+                gene <- if (on_bar) rownames(m)[1] else get_gene_by_heatmap_coord(m, hover$y)
                 metacell <- get_metacell_by_heatmap_coord(m, hover$x)
                 value <- m[gene, metacell]
 
@@ -1326,6 +1339,11 @@ heatmap_reactives <- function(id, dataset, metacell_types, gene_modules, cell_ty
                         mcell_tooltip <- c(mcell_tooltip, purrr::map_chr(colnames(mc_md), ~
                             htmltools::htmlEscape(glue("{.x}: {format(mc_md[[.x]][1], digits = 4)}"))))
                     }
+                }
+
+                if (on_bar) {
+                    # without the gene (the first line) and its value (the third)
+                    mcell_tooltip <- mcell_tooltip[-c(1, 3)]
                 }
 
                 wellPanel(

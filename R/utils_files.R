@@ -2,6 +2,13 @@ command_file_path <- function(path) {
     fs::path(path, "config", "IMPORT_COMMAND.R")
 }
 
+# The import commands without the user's login name and working directory, for the users of the app
+read_import_command <- function(file) {
+    lines <- readLines(file, warn = FALSE)
+    lines <- lines[!grepl('^setwd\\(".*"\\)$', lines)]
+    sub("^# Command was run by .* at ([0-9: -]+)$", "# Command was run at \\1", lines)
+}
+
 #' Save function call to a file
 #'
 #' This helper function captures the calling function's arguments and

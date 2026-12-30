@@ -160,7 +160,7 @@ mod_gene_modules_server <- function(id, dataset, metacell_types, cell_type_color
             selected_module <- reactiveVal()
             selected_genes <- reactiveVal() # selected genes at the diff. expr plot
 
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
 
             output$shown_gene_modules_ui <- gene_modules_selector(
                 dataset,

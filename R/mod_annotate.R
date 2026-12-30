@@ -145,7 +145,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             # gene selectors
             values <- reactiveValues(file_status = NULL)
             top_correlated_selectors(input, output, session, dataset, metacell_types, ns, gene_modules = gene_modules, selected_cell_types = selected_cell_types)
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
 
             observeEvent(input$metacell_types_fn, {
                 values$file_status <- "uploaded"
@@ -763,6 +763,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 
             observeEvent(input$submit_new_color, {
                 rows <- input$cell_type_table_rows_selected
+                req(rows, input$selected_new_color) # the color is "" when its field was cleared
                 new_data <- cell_type_colors()
                 new_data$color[rows] <- input$selected_new_color
                 cell_type_colors(new_data)
@@ -891,7 +892,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
             observer_mc_select_event("gene_time_mc_plot2_annot", input, cell_type_colors, metacell_types, selected_metacell_types)
 
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
 
             # Projection plots
             output$plot_gene_proj_2d <- render_2d_plotly(
@@ -956,7 +957,7 @@ mod_annotate_server <- function(id, dataset, metacell_types, cell_type_colors, g
 # types have several colors. Cell types that are in current_order keep that order, the others follow, sorted.
 file_cell_type_colors <- function(metacell_types, current_order) {
     colors <- metacell_types %>%
-        mutate(color = as.character(color)) %>%
+        mutate(color = replace(as.character(color), invalid_colors(color), NA)) %>%
         distinct(cell_type, color) %>%
         filter(cell_type != "(Missing)") %>%
         arrange(is.na(color))
@@ -1034,7 +1035,8 @@ observe_mc_click_event <- function(source, input, session, cell_type_colors, met
 
         selected_metacell_types(add_to_selected_metacells(selected_metacell_types(), new_selected_annot))
 
-        shinyWidgets::updatePickerInput(session, "metacell1", selected = selected_metacell)
+        # (the pickers of the comparison have metacells only in the MCs mode: in the Types mode a metacell would clear them)
+        if (isTRUE(input$mode == "MCs")) shinyWidgets::updatePickerInput(session, "metacell1", selected = selected_metacell)
     })
 }
 

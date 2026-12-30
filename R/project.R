@@ -206,9 +206,9 @@ create_project_config_file <- function(project_dir,
     # Append default commented parameters if they're not in other_params
     default_params <- c(
         "min_d: 0.3 # default minimal edge distance to show in projection plots",
-        "projection_point_size: 1 # Default size for projection points",
+        "projection_point_size: 1 # Size of the projection points. By default it follows the size of the plot",
         "projection_stroke: 0.1 # Default line stroke for projection points",
-        "scatters_point_size: 2 # Default size for scatter plot (such as gene gene plots)",
+        "scatters_point_size: 2 # Size of the points in scatter plots (such as gene gene plots). By default it follows the size of the plot",
         "scatters_stroke_size: 0.1 # Default line stroke for scatter plot (such as gene gene plots)",
         "scatters_log_labels: false # Logarithmic scale for scatter plot labels",
         paste0(heatmap_metadata_option, ": [\"age\", \"sex\"] # Metadata fields that the heatmaps show at the start")
@@ -412,6 +412,22 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
         fs::dir_copy(target, link)
     }
 
+    # the data file is a link to the file that was imported, unless copy_source_file = TRUE
+    data_file <- source_metacells_file_path(bundle_dir)
+    if (fs::link_exists(data_file)) {
+        fs::link_delete(data_file)
+        if (file.exists(source_metacells_file_path(project))) {
+            fs::file_copy(fs::path_real(source_metacells_file_path(project)), data_file)
+            cli::cli_alert_info("Copied the data file ({fs::file_size(data_file)}), for {.field Download data}. To leave it out, delete {.file {data_file}}")
+        } else {
+            cli::cli_alert_warning("The data file that the project was imported from was not found, so {.field Download data} would not include it.")
+        }
+    }
+    command_file <- command_file_path(bundle_dir)
+    if (fs::file_exists(command_file)) {
+        writeLines(read_import_command(command_file), command_file)
+    }
+
     if (light_version) {
         add_to_config(project_config_file(bundle_dir), light_version = TRUE)
         cli::cli_alert("Creating a light version of the bundle.")
@@ -442,7 +458,7 @@ create_bundle <- function(project, path = getwd(), name = "MCView_bundle", overw
             cli::cli_abort("{.field permissions} must be a character string.")
         }
         files <- fs::dir_ls(bundle_dir, all = TRUE, recurse = TRUE)
-        # not the source h5ad file, which config/metacells.h5ad links to
+        # not the files that links point to
         fs::file_chmod(c(bundle_dir, files[!fs::link_exists(files)]), mode = permissions)
         cli::cli_li("Changing permissions to {.field {permissions}}")
     }

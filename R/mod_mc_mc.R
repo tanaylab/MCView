@@ -126,7 +126,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             metacell_names <- metacell_names_reactive(dataset)
             metacell_colors <- metacell_colors_reactive(dataset, metacell_names, metacell_types, cell_type_colors)
 
-            projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
+            projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6, plot_id = "plot_mc_proj_2d")
             group_selectors(input, output, session, dataset, ns, groupA, groupB, metacell_types, cell_type_colors, globals)
             metacell_selectors(input, output, session, dataset, ns, metacell_names, metacell_colors, metacell_types, cell_type_colors, groupA, groupB)
 
@@ -135,7 +135,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             mc_mc_gene_scatter_df <- mc_mc_gene_scatter_df_reactive(dataset, input, output, session, metacell_types, cell_type_colors, globals, groupA, groupB, metadata_groups)
 
             diff_expr_switch_metacells(dataset, input, output, session, groupA, groupB)
-            compares_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
+            compared_type <- comparison_observer(input, output, session, metacell_types, globals, groupA, groupB)
             warn_empty_clipboard_filter(input, globals)
             mod_mc_mc_globals_observers(input, session, globals)
 
@@ -173,13 +173,26 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     req(FALSE)
                 }
 
-                choice_buttons(ns("proj_select_main"), label, choices)
+                selected <- NULL
+                if (input$mode == "MCs" && isTRUE(session$userData$select_metacell_b)) {
+                    selected <- "Metacell B"
+                    session$userData$select_metacell_b <- NULL
+                }
+                choice_buttons(ns("proj_select_main"), label, choices, selected = selected)
             })
 
             # Differential expression
             output$plot_mc_mc_gene_scatter <- render_mc_mc_gene_plotly(input, output, session, ns, dataset, globals, gene_modules, mc_mc_gene_scatter_df, metacell_names, cell_type_colors)
 
-            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, higher_first = compares_type)
+            highest_other <- reactive({
+                req(compared_type())
+                types <- metacell_types()
+                if (isTRUE(input$filter_by_clipboard) && length(globals$clipboard) > 0) {
+                    types <- types %>% filter(metacell %in% globals$clipboard)
+                }
+                calc_highest_other_type(dataset(), compared_type(), types)
+            })
+            output$diff_expr_table <- render_mc_mc_gene_diff_table(input, output, session, ns, dataset, mc_mc_gene_scatter_df, compared_type = compared_type, highest_other = highest_other)
 
             if (is_new_look()) clicked_gene_links(input, output, session, dataset, mc_mc_gene_scatter_df)
 
@@ -194,7 +207,7 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             compared_a <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$a else groupA()
             compared_b <- function() if (isTRUE(input$mode == "Metadata")) metadata_groups()$b else groupB()
 
-            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = compared_a, groupB = compared_b, source = "proj_mc_plot") %>%
+            output$plot_mc_proj_2d <- render_2d_plotly(input, output, session, dataset, metacell_types, cell_type_colors, gene_modules, globals, groupA = compared_a, groupB = compared_b, source = "proj_mc_plot", notify_render = is_new_look()) %>%
                 bindCache(
                     "proj_mc_plot", # the projections of other tabs have the same code, other sources and buttons
                     dataset(),
@@ -225,6 +238,8 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
                     globals$plotly_scale
                 )
 
+            if (is_new_look()) mark_compared_metacells(input, session, dataset, globals)
+
             diff_expr_auto_update_globals(mc_mc_gene_scatter_df, globals, input, dataset)
 
             # metacell click observers
@@ -245,15 +260,60 @@ mod_mc_mc_server <- function(id, dataset, metacell_types, cell_type_colors, gene
     )
 }
 
-# Show the comparison that was chosen in another tab (globals$compare_types()): two cell types, or the metacells of a
-# cell type (group A) and all the others (group B). Returns a reactive: whether the groups are such ones.
+# "A" and "B" at the compared metacells in the 2D projection, in the colors of the axes of the comparison. Without drawing
+# the projection again, and again each time it is drawn.
+mark_compared_metacells <- function(input, session, dataset, globals) {
+    proxy <- plotly::plotlyProxy("plot_mc_proj_2d", session)
+    observe({
+        req(input$plot_mc_proj_2d_rendered)
+        marks <- list()
+        if (isTRUE(input$mode == "MCs")) {
+            marks <- compared_metacell_marks(globals$mc2d %||% get_mc_data(dataset(), "mc2d"), input$metacell1, input$metacell2)
+        }
+        plotly::plotlyProxyInvoke(proxy, "relayout", list(annotations = marks))
+    })
+}
+
+compared_metacell_marks <- function(mc2d, a, b) {
+    mark <- function(metacell, label, color, side) {
+        i <- match(metacell %||% NA, mc2d$mc_id)
+        if (is.na(i)) {
+            return(NULL)
+        }
+        list(
+            x = mc2d$mc_x[[i]], y = mc2d$mc_y[[i]], text = paste0("<b>", label, "</b>"),
+            ax = side * 22, ay = -22, arrowhead = 0, arrowwidth = 1.5, arrowcolor = color,
+            font = list(size = 13, color = "white"), bgcolor = color, borderpad = 2
+        )
+    }
+    purrr::compact(list(mark(a, "A", "darkred", -1), mark(b, "B", "darkblue", 1)))
+}
+
+# Show the comparison that was chosen in another tab (globals$compare_types() and globals$compare_metacell()): two cell
+# types, the metacells of a cell type (group A) and all the others (group B), or a metacell and one to choose here. Returns a reactive: the type
+# that is compared to all the others, or NULL.
 comparison_observer <- function(input, output, session, metacell_types, globals, groupA, groupB) {
     type_groups <- reactiveVal()
 
     observeEvent(globals$comparison, {
         type <- globals$comparison$type
         other <- globals$comparison$other
+        metacell <- globals$comparison$metacell
         globals$comparison <- NULL
+        if (!is.null(metacell)) {
+            # the next click in the 2D projection chooses the other one
+            if (isTRUE(input$mode == "MCs")) {
+                updateSelectInput(session, "metacell1", selected = metacell)
+                shinyWidgets::updatePrettyRadioButtons(session, "proj_select_main", selected = "Metacell B")
+            } else {
+                session$userData$chosen_types[session$ns("metacell1")] <- list(metacell)
+                session$userData$select_metacell_b <- TRUE # (when its buttons are rendered)
+            }
+            shinyWidgets::updateRadioGroupButtons(session, "mode", selected = "MCs")
+            shinyWidgets::updatePrettySwitch(session, "show_diff_expr_table", value = TRUE)
+            showNotification(glue("Metacell A: {metacell}. Click a metacell in the 2D projection to choose metacell B."), duration = 10)
+            return()
+        }
         select_types <- function() {
             updateSelectInput(session, "metacell1", selected = type)
             updateSelectInput(session, "metacell2", selected = other)
@@ -283,18 +343,26 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
     })
 
     # until the user changes the groups
-    compares_type <- reactive({
-        isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
-            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())
+    compared_type <- reactive({
+        if (isTRUE(input$mode == "Groups") && !is.null(type_groups()) &&
+            identical(type_groups()$a, groupA()) && identical(type_groups()$b, groupB())) {
+            type_groups()$type
+        }
     })
 
     output$groups_note <- renderUI({
-        if (is_new_look() && !compares_type()) {
+        if (is_new_look() && is.null(compared_type())) {
             n <- c(length(groupA()), length(groupB()))
             req(input$mode == "Groups", sum(n) > 0)
-            return(p(class = "mcv-groups-note", glue("Metacells: {scales::comma(n[1])} in group A, {scales::comma(n[2])} in group B")))
+            return(p(
+                class = "mcv-groups-note",
+                glue("Metacells: {scales::comma(n[1])} in group A, {scales::comma(n[2])} in group B"),
+                if (n[1] > 0) actionLink(session$ns("clear_groupA"), "Clear A"),
+                if (n[2] > 0) actionLink(session$ns("clear_groupB"), "Clear B"), br(),
+                "To see them in the 2D projection, choose \"Color by: Selected\". Their lists are below."
+            ))
         }
-        req(compares_type())
+        req(compared_type())
         groups <- type_groups()
         p(
             class = "mcv-groups-note",
@@ -303,10 +371,10 @@ comparison_observer <- function(input, output, session, metacell_types, globals,
         )
     })
 
-    compares_type
+    compared_type
 }
 
-# The cell type that comparison_observer() chose for a picker that is rendered now
+# The cell type (or metacell) that comparison_observer() chose for a picker that is rendered now
 chosen_type <- function(session, id) {
     session$userData$chosen_types[[session$ns(id)]]
 }
@@ -408,7 +476,7 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
             metacell_select_input(ns("metacell1"), "Metacell A",
                 choices = choices,
                 colors = metacell_colors(),
-                selected = keep_selected(isolate(input$metacell1), metacell_names(), link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1]))
+                selected = keep_selected(chosen_type(session, "metacell1") %||% isolate(input$metacell1), metacell_names(), link_value(session, "metacell1", metacell_names(), config$selected_mc1 %||% metacell_names()[1]))
             )
         } else if (input$mode == "Types") {
             req(cell_type_colors())
@@ -493,6 +561,11 @@ metacell_selectors <- function(input, output, session, dataset, ns, metacell_nam
                 filter(metacell == !!metacell) %>%
                 slice(1) %>%
                 pull(cell_type)
+            # (not one of the choices of the pickers, which it would clear)
+            if (!isTRUE(cell_type %in% cell_type_colors()$cell_type)) {
+                showNotification(glue("Metacell {metacell} has no cell type. To compare it, choose \"Compare: MCs\"."), type = "warning")
+                req(FALSE)
+            }
             if (input$proj_select_main == "Cell type A") {
                 updateSelectInput(session, "metacell1", selected = cell_type)
                 showNotification(glue("Selected Cell type A: {cell_type}"))
@@ -659,13 +732,9 @@ group_selectors <- function(input, output, session, dataset, ns, groupA, groupB,
         }
     })
 
-    observeEvent(input$reset_groupA, {
-        groupA(NULL)
-    })
-
-    observeEvent(input$reset_groupB, {
-        groupB(NULL)
-    })
+    # ("clear": the links of comparison_observer())
+    purrr::walk(c("reset_groupA", "clear_groupA"), ~ observeEvent(input[[.x]], groupA(NULL)))
+    purrr::walk(c("reset_groupB", "clear_groupB"), ~ observeEvent(input[[.x]], groupB(NULL)))
 
     observeEvent(plotly::event_data("plotly_selected", source = "proj_mc_plot"), {
         el <- plotly::event_data("plotly_selected", source = "proj_mc_plot")

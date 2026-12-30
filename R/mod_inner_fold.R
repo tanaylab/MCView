@@ -13,7 +13,7 @@ mod_inner_fold_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 12,
-                heatmap_box(ns("inner_fold_heatmap"), "Inner-Fold Heatmap")
+                heatmap_box(ns("inner_fold_heatmap"), "Inner-Fold Heatmap", note = "For each gene in each metacell: the cell that differs the most from its metacell. Red: this cell is higher, blue: it is lower. Strong colors of both kinds are differences between the cells of the metacell.")
             )
         )
     )

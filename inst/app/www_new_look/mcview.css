@@ -1921,3 +1921,37 @@ input[type="checkbox"]:focus-visible,
     display: block;
     margin: 6px 5px 6px 15px;
 }
+
+/* ---- Following a task from one tab to another ---- */
+
+.mcv-groups-note a {
+    text-decoration: underline;
+}
+
+/* Shown when the legend of the plot above it doesn't fit in the box (see legend_orientation.js) */
+.mcv-legend-note {
+    display: none;
+    margin: 4px 0 0;
+    color: var(--mcv-text-2);
+}
+
+.box-body:has(.mcv-legend-left-out) .mcv-legend-note {
+    display: block;
+}
+
+.mcv-module-genes {
+    max-height: 5.7em;
+    margin: 4px 0 0;
+    padding: 0 15px;
+    overflow-y: auto;
+    color: var(--mcv-text-2);
+}
+
+/* (in the row of the controls, so that the heatmap keeps its height) */
+.mcv-heatmap-note {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--mcv-text-2);
+}

@@ -1147,10 +1147,10 @@ top_fold_genes <- function(mat, min_fold = 3) {
 
 # computed from the folds and not read from the cache: projects that were imported before 0.2.73 have a list that misses
 # genes and is in another order
-get_top_fold_genes <- function(dataset, name) {
+get_top_fold_genes <- function(dataset, name, min_fold = 3) {
     key <- paste0("top_genes_", name)
     if (is.null(mc_data[[dataset]][[key]])) {
-        genes <- top_fold_genes(get_mc_data(dataset, name))
+        genes <- top_fold_genes(get_mc_data(dataset, name), min_fold)
         mc_data[[dataset]][[key]] <<- genes
     }
     mc_data[[dataset]][[key]]
@@ -1172,7 +1172,7 @@ get_marker_genes <- function(dataset, mode = "Markers") {
             }
             req(FALSE)
         }
-        return(get_mc_data(dataset, "marker_genes_inner_stdev"))
+        return(get_top_fold_genes(dataset, "inner_stdev_mat", min_fold = 1)) # (a standard deviation of 1 is large)
     } else if (mode == "Proj") {
         if (!has_mc_data(dataset, "projected_fold")) {
             if ("Projected-fold" %in% config$original_tabs) {

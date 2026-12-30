@@ -39,7 +39,8 @@ scatter_box <- function(ns, id, title = "Gene/Gene", x_selected = "Gene", y_sele
         uiOutput(ns("use_corrected_ui")),
         shinycssloaders::withSpinner(
             plotly::plotlyOutput(ns("plot_gene_gene_mc"))
-        )
+        ),
+        p(class = "mcv-legend-note", "The legend doesn't fit here: put the mouse on a point to see what its color is, or drag the corner of the box to enlarge it.")
     )
 }
 
@@ -194,6 +195,9 @@ scatter_box_outputs <- function(input, output, session, dataset, metacell_types,
                 plotly::layout(dragmode = dragmode)
         }
 
+        # (small enough for the correlation not to reach the buttons of the plot)
+        if (is_new_look()) fig$x$layout$title$font$size <- 15
+
         fig <- keep_zoom(fig, dataset(), atlas, input$x_axis_type, input$x_axis_var, input$y_axis_type, input$y_axis_var, input$use_atlas_limits, input$gene_gene_fixed_limits, input$use_corrected)
 
         # The legend is below the plot: on its right it took ~40% of the plot's width with long cell
@@ -324,15 +328,13 @@ axis_vars_ok <- function(dataset, input, md_id, gene_modules, axes = c("x_axis",
     return(all(vars_ok))
 }
 
-scatter_selectors <- function(ns, dataset, output, globals, prefix = "gene_gene") {
+scatter_selectors <- function(ns, dataset, input, output, session, prefix = "gene_gene", plot_id = "plot_gene_gene_mc", atlas = FALSE) {
     output[[glue("{prefix}_log_labels_ui")]] <- renderUI({
         checkboxInput(ns("log_labels"), "Log2", value = default_scatters_log_labels(dataset()))
     })
 
-    output[[glue("{prefix}_point_size_ui")]] <- renderUI({
-        req(globals$screen_width)
-        req(globals$screen_height)
-        numericInput(ns(glue("{prefix}_point_size")), label = "Point size", value = initial_scatters_point_size(dataset(), globals$screen_width, globals$screen_height), min = 0.05, max = 3, step = 0.1)
+    output[[glue("{prefix}_point_size_ui")]] <- point_size_input(input, session, dataset, glue("{prefix}_point_size"), plot_id, function(width, height) {
+        initial_scatters_point_size(dataset(), width, height, atlas = atlas)
     })
 
     output[[glue("{prefix}_stroke_ui")]] <- renderUI({

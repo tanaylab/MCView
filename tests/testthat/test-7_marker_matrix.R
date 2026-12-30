@@ -316,7 +316,9 @@ test_that("get_marker_genes returns the markers of each heatmap, and stops silen
     expect_identical(get_marker_genes("toy"), stored$marker_genes)
     expect_identical(get_marker_genes("toy", mode = "Markers"), stored$marker_genes)
     expect_identical(get_marker_genes("toy", mode = "Inner"), top_fold_genes(data$inner_fold_mat))
-    expect_identical(get_marker_genes("toy", mode = "Stdev"), stored$marker_genes_inner_stdev)
+    expect_identical(get_marker_genes("toy", mode = "Stdev"), top_fold_genes(data$inner_stdev_mat, min_fold = 1))
+    # a gene that varies a lot in one metacell comes before one that varies a little in all of them
+    expect_identical(top_fold_genes(rbind(little = c(0.1, 0.1, 0.1), much = c(0, 0, 2)), min_fold = 1)$gene, c("much", "little"))
     expect_identical(get_marker_genes("toy", mode = "Proj"), stored$marker_genes_projected)
     expect_identical(get_marker_genes("toy", mode = "Outliers"), top_fold_genes(data$deviant_fold_mat))
 

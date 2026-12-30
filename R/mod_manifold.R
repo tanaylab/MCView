@@ -13,7 +13,7 @@ mod_manifold_ui <- function(id) {
         fluidRow(
             generic_column(
                 width = 12,
-                projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE, additional_elements = uiOutput(ns("type_links"), class = "mcv-links"))
+                projection_box(ns, "gene_projection", title = "2D Projection", collapsed_accordion = FALSE, show_legend = TRUE, color_choices = c("Cell type", "Gene", "Gene module", "Metadata"), plotly_height = "70vh", height = "70vh", help = TRUE, additional_elements = tagList(uiOutput(ns("module_genes")), uiOutput(ns("type_links"), class = "mcv-links")))
             )
         )
     )
@@ -201,7 +201,15 @@ mod_manifold_server <- function(id, dataset, metacell_types, cell_type_colors, g
             help_observers(input, "gene_projection")
             top_correlated_selector("color_proj_gene", "color_proj", "color_proj", input, output, session, dataset, ns, button_labels = "2D", ids = "proj2d", gene_modules = gene_modules, metacell_types = metacell_types)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session)
-            if (is_new_look()) clicked_type_links(output, "proj_manifold_plot", metacell_types)
+            if (is_new_look()) clicked_type_links(output, "proj_manifold_plot", metacell_types, input)
+
+            # the genes of the gene module that colors the projection
+            output$module_genes <- renderUI({
+                req(is_new_look(), input$color_proj == "Gene module", input$color_proj_gene_module)
+                genes <- get_module_genes(input$color_proj_gene_module, gene_modules())
+                req(length(genes) > 0)
+                p(class = "mcv-module-genes", strong(glue("Genes of {input$color_proj_gene_module} ({length(genes)}): ")), paste(genes, collapse = ", "))
+            })
 
             clipboard_changed <- clipboard_changed_2d_reactive(input, globals)
 

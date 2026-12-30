@@ -150,15 +150,6 @@ app_ui <- function(request) {
         ),
     )
 
-    screen_size_jscode <-
-        '$(document).on("shiny:connected", function(e) {
-         var screenWidth = screen.width;
-         var screenHeight = screen.height;
-        Shiny.onInputChange("screen_width", screenWidth)
-        Shiny.onInputChange("screen_height", screenHeight)
-        });
-    '
-
     # Make the generic_box() boxes resizable, as shinyjqui::jqui_resizable() does, once shiny bound
     # the outputs of the page, and again when renderUI adds boxes
     resizable_boxes_jscode <- '(function() {
@@ -182,7 +173,6 @@ app_ui <- function(request) {
 
     tagList(
         profiler,
-        tags$script(screen_size_jscode),
         # (shinyjqui's scripts: those jqui_resizable() adds)
         htmltools::findDependencies(shinyjqui::jqui_resizable(tags$div())),
         tags$script(HTML(resizable_boxes_jscode)),

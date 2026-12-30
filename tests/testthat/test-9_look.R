@@ -89,6 +89,18 @@ test_that("an about.Rmd that was not edited is shown in the text of the look, an
     for (new_look in c(FALSE, TRUE)) expect_equal(as.character(project_about_file(project, new_look)), as.character(fn))
 })
 
+test_that("About starts with the text of the authors, if they wrote one", {
+    local_toy_app()
+    withr::local_options(mcview_new_look = TRUE)
+    withr::local_envvar(TMPDIR = tempdir())
+    config_dir <- fs::dir_create(withr::local_tempdir(), "config")
+    local_mocked_bindings(project = fs::path_dir(config_dir))
+    boxes <- function() stringr::str_extract_all(as.character(mod_about_ui("about")), 'id="about-(start|about)"')[[1]]
+    expect_equal(boxes(), c('id="about-start"', 'id="about-about"'))
+    writeLines("Our paper", fs::path(config_dir, "about.Rmd"))
+    expect_equal(boxes(), c('id="about-about"', 'id="about-start"'))
+})
+
 test_that("the cached selectors of Query are those of the look of the session", {
     local_toy_app()
     withr::local_options(lifecycle_verbosity = "quiet")

@@ -9,23 +9,34 @@
 ## The new look
 
 * Genes, axes, colors and comparisons are chosen at the top of each plot, the sidebars are short, and the controls look and work the same in every tab.
-* About starts with a gene/gene plot of two genes that you choose, the heatmap of the marker genes, and questions such as which genes differ between cell types.
+* About starts with a gene/gene plot of two genes that you choose, the heatmap of the marker genes, and questions such as which genes differ between cell types. In a project with an `about.Rmd` of its own, that text comes first, with these beside it.
 * Genes: a button swaps the axes. The chosen cell types are shown when their menu is closed.
 * Heatmaps: "Find a gene" marks the row of a gene, or adds the gene.
 * Query: a table shows which atlas cell types each cell type was matched to.
 * A cell type can be compared to all the others, and buttons show the same gene in another tab.
+* Manifold: a metacell can be compared to another one, and the genes of the shown gene module are listed.
+* Diff. Expression: metacells A and B are marked in the 2D projection, the differences in the table are colored by the side that is higher, and groups can be cleared with a click.
+* The lists of cell types are longer and say how many are chosen. The correlation of the gene/gene plot says of how many metacells it is.
+* Heatmaps: the mouse over the bar of the cell types shows the cell type, and the legend has only the cell types that are shown. Inner-fold and Stdev-fold say what their colors mean.
 
 ## New in both looks
 
+* Points of metacells are larger, and their size follows the size of the plot and the number of metacells. A size that is set in the config (`scatters_point_size`, `projection_point_size`) or by the user is kept.
 * Diff. Expression: "Metadata" compares the metacells of two categories of a metadata field (e.g. treated and control), or of one and all the others, optionally only within chosen cell types.
 * Diff. Expression: the plot names the genes that differ the most, marks lateral genes with hollow points, and shows with dashed lines how large a difference has to be. The hover text has the difference also as a ratio (e.g. 8x).
 * Query: metacells can be selected in the type predictions by dragging or by cell type, compared with the atlas, copied and zoomed into (#124).
 * Heatmaps: "Order by" also takes categorical metadata (e.g. time or condition). The field is shown as a bar, and the bars have a legend and colors that don't change with the zoom.
+* Diff. Expression: when a cell type is compared to all the others, the table also shows the other type where each gene is highest, and the difference from it. A gene can be higher than in all the others together, and still not be specific to the type.
+* The link of a gene opens a site that fits the project: GeneCards for human, MGI for mouse, and NCBI Gene for others. Before, it was always GeneCards.
 * New option in config.yaml, `heatmap_metadata`: the metadata fields that the heatmaps show at the start.
 * New option in the settings, "Expression in %". It is off by default.
 
 ## Fixed
 
+* The text of the heatmaps' legend is sharper.
+* Metacells without a value of a numeric metadata field had the color of the highest values. They are gray now.
+* A click on a metacell doesn't clear the cell types that are compared in Annotate.
+* Stdev-fold: the default genes are those that vary the most within metacells. They were those with any variation in the largest number of metacells, e.g. housekeeping genes.
 * Inner-fold and Outliers: genes with a high fold in some metacells were missing when their folds sum to a negative number (e.g. GNLY and NKG7 in PBMC).
 * Query: the red line of the correction factor was in the wrong place. Metacells whose cell type has no color in the atlas are shown, in gray. "Use corrected" says when a gene is not in the atlas, instead of showing zero.
 * A cell type with two rows in the file of colors counted its metacells twice.
@@ -35,6 +46,10 @@
 * `update_metacell_types()` with a file from Annotate keeps the order of the cell types, and the colors of those that are not in the file. The update functions refuse a dataset that doesn't exist.
 * `import_dataset()` keeps metacells that the file of cell types lacks, refuses invalid colors, repeated metacells and repeated gene names, and warns about arguments that an existing project ignores.
 * Bundles include a linked atlas, and self-contained bundles don't need a GitHub key.
+* Bundles include the data file, so "Download data" also works on another server. Before, they had only a link to it. They are larger by the size of this file.
+* "Run locally" failed when the data file was a link to a file that doesn't exist on the server.
+* "Download data", "Run locally" and bundles don't show the login name and working directory of whoever imported the project.
+* Annotate: "Change color" with an empty color, or a file with an empty or invalid color, broke the tab.
 * Annotate and Gene modules: a double click on "OK", "Remove" or "Move" changed also the next cell type or gene.
 * Changes of the annotation don't reset the filters of the cell types in the other tabs.
 * Samples: cell types that were renamed can be chosen.

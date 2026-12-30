@@ -225,7 +225,7 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
             })
 
 
-            scatter_selectors(ns, dataset, output, globals)
+            scatter_selectors(ns, dataset, input, output, session)
             projection_selectors(ns, dataset, output, input, gene_modules, globals, session, weight = 0.6)
             top_correlated_selector("axis_var", "axis", "axis_type", input, output, session, dataset, ns, button_labels = c("Axes", "Color"), ids = c("axis", "color"), gene_modules = gene_modules)
 
@@ -375,11 +375,6 @@ mod_query_server <- function(id, dataset, metacell_types, cell_type_colors, gene
 
                 return(fig)
             }) %>% bindCache(dataset(), input$axis_var, input$axis_type, input$color_by_type, input$color_by_var, metacell_types(), cell_type_colors(), input$gene_gene_point_size, input$gene_gene_stroke, group_mode(), globals$plotly_format, globals$plotly_width, globals$plotly_height, globals$plotly_scale, globals$expr_percent)
-
-            # Point size selector
-            output$point_size_ui <- renderUI({
-                numericInput(ns("point_size"), label = "Point size", value = initial_proj_point_size(dataset(), globals$screen_width, globals$screen_height, weight = 0.6), min = 0.1, max = 3, step = 0.1)
-            })
 
             # Minimal edge length selector
             output$edge_distance_ui <- renderUI({
